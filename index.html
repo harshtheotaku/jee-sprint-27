@@ -7,19 +7,20 @@
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="default" />
   <meta name="apple-mobile-web-app-title" content="JEE Sprint '27" />
-  <title>JEE Sprint '27 — Jan Session Revision Hub</title>
+  <title>JEE Sprint '27 — Jan Session Revision Studio</title>
   <link rel="manifest" href="manifest.json" />
-  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%2318181b'/%3E%3Ctext x='32' y='43' font-family='sans-serif' font-weight='800' font-size='28' fill='%23fff' text-anchor='middle'%3E27%3C/text%3E%3C/svg%3E" />
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Cdefs%3E%3ClinearGradient id='g' x1='0' y1='0' x2='1' y2='1'%3E%3Cstop offset='0%25' stop-color='%234f46e5'/%3E%3Cstop offset='100%25' stop-color='%237c3aed'/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect width='64' height='64' rx='16' fill='url(%23g)'/%3E%3Ctext x='32' y='43' font-family='sans-serif' font-weight='800' font-size='27' fill='%23fff' text-anchor='middle'%3E27%3C/text%3E%3C/svg%3E" />
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap" rel="stylesheet">
-  <!-- KaTeX for crisp LaTeX formula rendering -->
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@500;600;700&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css" crossorigin="anonymous">
   <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.js" crossorigin="anonymous"></script>
   <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/contrib/auto-render.min.js" crossorigin="anonymous"></script>
   <link rel="stylesheet" href="styles.css" />
 </head>
 <body>
+  <div class="ambient-glow" aria-hidden="true"></div>
+
   <div class="app-shell">
     <!-- Sidebar Navigation (Desktop & Landscape Tablet) -->
     <aside class="sidebar">
@@ -27,43 +28,45 @@
         <div class="brand-mark">27</div>
         <div class="brand-text">
           <span class="brand-title">JEE Sprint '27</span>
-          <span class="brand-sub">Jan Session Hub</span>
+          <span class="brand-sub">Jan Session Studio</span>
         </div>
       </div>
 
-      <div class="countdown-pill" id="sidebarCountdown" title="Click to change target exam date">
-        <div class="countdown-num" id="daysLeftNum">--</div>
+      <button class="countdown-pill" id="sidebarCountdown" title="Click to change target exam date" type="button">
+        <div class="countdown-ring">
+          <span class="countdown-num" id="daysLeftNum">--</span>
+        </div>
         <div class="countdown-meta">
-          <span class="countdown-label">days to Jan Attempt</span>
+          <span class="countdown-label">Days to JEE Main</span>
           <span class="countdown-date" id="targetDateLabel">Jan 22, 2027</span>
         </div>
-      </div>
+      </button>
 
       <nav class="nav-list" aria-label="Main Navigation">
         <button class="nav-item active" data-view="dashboard">
-          <span class="nav-icon">◈</span>
+          <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="9" rx="2"/><rect x="14" y="3" width="7" height="5" rx="2"/><rect x="14" y="12" width="7" height="9" rx="2"/><rect x="3" y="16" width="7" height="5" rx="2"/></svg>
           <span>Dashboard</span>
         </button>
         <button class="nav-item" data-view="flashcards">
-          <span class="nav-icon">⚡</span>
+          <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></svg>
           <span>Flashcards</span>
           <span class="nav-badge" id="dueBadge">0</span>
         </button>
         <button class="nav-item" data-view="notes">
-          <span class="nav-icon">∑</span>
+          <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 19.5v-15A2.5 2.5 0 0 1 6.5 2H20v20H6.5a2.5 2.5 0 0 1 0-5H20"/><path d="M8 7h8"/><path d="M8 11h6"/></svg>
           <span>Formula Sheets</span>
         </button>
         <button class="nav-item" data-view="mocks">
-          <span class="nav-icon">↗</span>
-          <span>NTA Mocks & PYPs</span>
+          <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 3v18h18"/><path d="m19 9-5 5-4-4-3 3"/></svg>
+          <span>NTA Mocks &amp; PYPs</span>
         </button>
         <button class="nav-item" data-view="syllabus">
-          <span class="nav-icon">☑</span>
+          <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 11l3 3L22 4"/><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/></svg>
           <span>Syllabus Tracker</span>
         </button>
       </nav>
 
-      <!-- Persistent Study / Mock Timer -->
+      <!-- Sleek Persistent Study / Mock Timer -->
       <div class="timer-widget">
         <div class="timer-header">
           <span class="timer-title" id="timerModeLabel">Focus Sprint</span>
@@ -81,10 +84,17 @@
       </div>
 
       <div class="sidebar-footer">
-        <button class="icon-action" id="themeToggleBtn" title="Toggle Dark/Light Mode">◐ Theme</button>
-        <button class="icon-action" id="exportBtn" title="Backup data as JSON">↓ Backup</button>
-        <label class="icon-action" title="Restore JSON backup">
-          ↑ Restore
+        <button class="icon-action" id="themeToggleBtn" title="Toggle Dark / Light Theme">
+          <svg class="ico-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M4.93 4.93l1.41 1.41m11.32 11.32 1.41 1.41M2 12h2m16 0h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"/></svg>
+          <span>Theme</span>
+        </button>
+        <button class="icon-action" id="exportBtn" title="Download JSON Backup">
+          <svg class="ico-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+          <span>Backup</span>
+        </button>
+        <label class="icon-action" title="Restore JSON Backup">
+          <svg class="ico-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>
+          <span>Restore</span>
           <input type="file" id="importInput" accept=".json" hidden />
         </label>
       </div>
@@ -94,35 +104,80 @@
     <main class="main-content">
       <!-- ==================== VIEW: DASHBOARD ==================== -->
       <section class="view active" id="view-dashboard">
-        <header class="view-header">
-          <div>
-            <h1>Command Center</h1>
-            <p class="subtitle">2,200+ chapter-wise flashcards, formula sheets, and NTA-style mock auto-analysis.</p>
+        <!-- Hero Banner -->
+        <div class="hero-banner">
+          <div class="hero-copy">
+            <span class="hero-eyebrow">JEE MAIN 2027 · JANUARY ATTEMPT</span>
+            <h1>Your High-ROI Revision Studio</h1>
+            <p>2,268 chapter-wise flashcards, 40 vector diagrams, rationalized formula sheets, and NTA CBT mocks with automatic post-test diagnostics.</p>
+            <div class="hero-actions">
+              <button class="btn btn-hero-primary" data-jump="flashcards">
+                <svg class="ico-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></svg>
+                Study Chapter Cards
+              </button>
+              <button class="btn btn-hero-glass" data-jump="mocks">
+                <svg class="ico-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M3 3v18h18"/><path d="m19 9-5 5-4-4-3 3"/></svg>
+                Launch NTA CBT Mock
+              </button>
+              <button class="btn btn-hero-glass" data-jump="notes">
+                <svg class="ico-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M4 19.5v-15A2.5 2.5 0 0 1 6.5 2H20v20H6.5a2.5 2.5 0 0 1 0-5H20"/></svg>
+                Formula Sheets
+              </button>
+            </div>
           </div>
-          <div class="header-actions">
-            <button class="btn btn-secondary" data-jump="mocks">Take NTA Mock →</button>
-            <button class="btn btn-primary" data-jump="flashcards">Chapter Flashcards →</button>
+          <div class="hero-ring-wrap">
+            <svg class="progress-ring" viewBox="0 0 120 120">
+              <circle class="ring-track" cx="60" cy="60" r="50" />
+              <circle class="ring-fill" id="heroReadinessArc" cx="60" cy="60" r="50" stroke-dasharray="314.16" stroke-dashoffset="314.16" />
+            </svg>
+            <div class="hero-ring-center">
+              <span class="hero-ring-pct" id="heroReadinessPct">0%</span>
+              <span class="hero-ring-lbl">Readiness</span>
+            </div>
           </div>
-        </header>
+        </div>
 
         <div class="kpi-grid">
-          <div class="kpi-card">
-            <span class="kpi-label">Weighted Readiness</span>
+          <div class="kpi-card kpi-phy">
+            <div class="kpi-top">
+              <span class="kpi-label">Weighted Readiness</span>
+              <span class="kpi-icon-well phy">
+                <svg class="ico-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 11l3 3L22 4"/><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/></svg>
+              </span>
+            </div>
             <div class="kpi-value" id="kpiReadiness">0%</div>
             <span class="kpi-foot" id="kpiChaptersDone">0 / 63 chapters done</span>
           </div>
-          <div class="kpi-card">
-            <span class="kpi-label">Flashcards Bank</span>
+
+          <div class="kpi-card kpi-indigo">
+            <div class="kpi-top">
+              <span class="kpi-label">Flashcards Bank</span>
+              <span class="kpi-icon-well indigo">
+                <svg class="ico-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></svg>
+              </span>
+            </div>
             <div class="kpi-value accent-indigo" id="kpiDueCards">0</div>
             <span class="kpi-foot" id="kpiReviewedToday">0 reviewed today</span>
           </div>
-          <div class="kpi-card">
-            <span class="kpi-label">Latest Mock Score</span>
+
+          <div class="kpi-card kpi-chem">
+            <div class="kpi-top">
+              <span class="kpi-label">Latest Mock Score</span>
+              <span class="kpi-icon-well chem">
+                <svg class="ico-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 3v18h18"/><path d="m19 9-5 5-4-4-3 3"/></svg>
+              </span>
+            </div>
             <div class="kpi-value accent-emerald" id="kpiLatestMock">—</div>
             <span class="kpi-foot" id="kpiEstPercentile">Take or log a mock</span>
           </div>
-          <div class="kpi-card">
-            <span class="kpi-label">Open Mistakes</span>
+
+          <div class="kpi-card kpi-rose">
+            <div class="kpi-top">
+              <span class="kpi-label">Open Mistakes</span>
+              <span class="kpi-icon-well rose">
+                <svg class="ico-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3Z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>
+              </span>
+            </div>
             <div class="kpi-value accent-rose" id="kpiOpenMistakes">0</div>
             <span class="kpi-foot" id="kpiTopErrorType">Auto-captured from mocks</span>
           </div>
@@ -131,14 +186,14 @@
         <div class="dash-grid">
           <div class="card">
             <div class="card-head">
-              <h2>Subject Readiness (Weightage-Adjusted)</h2>
+              <h2>Subject Readiness</h2>
               <button class="link-btn" data-jump="syllabus">Open Tracker →</button>
             </div>
             <div id="subjectBars" class="subject-bars"></div>
             <div class="tier-legend">
-              <span class="dot phy"></span> Physics
-              <span class="dot chem"></span> Chemistry
-              <span class="dot math"></span> Mathematics
+              <span><i class="dot phy"></i>Physics</span>
+              <span><i class="dot chem"></i>Chemistry</span>
+              <span><i class="dot math"></i>Mathematics</span>
             </div>
           </div>
 
@@ -167,10 +222,13 @@
           <header class="view-header">
             <div>
               <h1>Chapter-Wise Flashcards</h1>
-              <p class="subtitle" id="fcBankSubtitle">35+ exam-grade cards per chapter — formulas, equations, graphs, diagrams & JEE traps.</p>
+              <p class="subtitle" id="fcBankSubtitle">36 exam-grade cards per chapter — formulas, equations, graphs, diagrams &amp; JEE traps.</p>
             </div>
             <div class="header-actions">
-              <button class="btn btn-secondary" id="studyAllGraphsBtn">📈 Drill All Graphs & Diagrams</button>
+              <button class="btn btn-secondary" id="studyAllGraphsBtn">
+                <svg class="ico-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 3v18h18"/><path d="M7 16l4-8 4 5 5-9"/></svg>
+                Drill Graphs &amp; Diagrams
+              </button>
               <button class="btn btn-primary" id="addCardModalBtn">+ Custom Card</button>
             </div>
           </header>
@@ -186,14 +244,17 @@
               <select id="fcTagFilter" class="select-input">
                 <option value="all">All Card Types</option>
                 <option value="Formula">Formulas</option>
-                <option value="Graph">Graphs & Diagrams</option>
+                <option value="Graph">Graphs &amp; Diagrams</option>
                 <option value="JEE Trap">JEE Traps</option>
                 <option value="Reaction">Reactions</option>
                 <option value="Shortcut">Shortcuts</option>
                 <option value="Concept">Concepts</option>
                 <option value="NCERT Fact">NCERT Facts</option>
               </select>
-              <input type="search" id="fcChapterSearch" class="search-input" placeholder="Search chapter or card topic..." />
+              <div class="search-wrap">
+                <svg class="search-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>
+                <input type="search" id="fcChapterSearch" class="search-input" placeholder="Search chapter or topic..." />
+              </div>
             </div>
           </div>
 
@@ -204,14 +265,14 @@
         <div id="fcPlayerView" hidden>
           <header class="view-header">
             <div>
-              <button class="btn btn-ghost btn-sm" id="fcBackToDecksBtn" style="margin-bottom:6px;padding-left:0;">← All Chapters</button>
+              <button class="btn btn-ghost btn-sm" id="fcBackToDecksBtn" style="margin-bottom:6px;padding-left:0;">← Back to All Chapters</button>
               <h1 id="fcDeckTitle">Chapter Deck</h1>
               <p class="subtitle" id="fcDeckMeta">Tap card or press <kbd>Space</kbd> to flip · Swipe right (Good) / left (Again) on tablet · Keys <kbd>1</kbd>–<kbd>4</kbd></p>
             </div>
             <div class="header-actions">
               <button class="btn btn-secondary" id="cramModeBtn">Mode: Due Queue</button>
-              <button class="btn btn-secondary" id="shuffleDeckBtn">🔀 Shuffle</button>
-              <button class="btn btn-primary" id="addCardToChapterBtn">+ Add Card Here</button>
+              <button class="btn btn-secondary" id="shuffleDeckBtn">Shuffle</button>
+              <button class="btn btn-primary" id="addCardToChapterBtn">+ Add Card</button>
             </div>
           </header>
 
@@ -219,7 +280,7 @@
             <div class="segmented" id="fcDeckTagTabs">
               <button class="seg-btn active" data-tag="all">All</button>
               <button class="seg-btn" data-tag="Formula">Formulas</button>
-              <button class="seg-btn" data-tag="Graph">Graphs/Diagrams</button>
+              <button class="seg-btn" data-tag="Graph">Graphs &amp; Diagrams</button>
               <button class="seg-btn" data-tag="JEE Trap">Traps</button>
               <button class="seg-btn" data-tag="Shortcut">Shortcuts</button>
             </div>
@@ -238,14 +299,14 @@
       <section class="view" id="view-notes">
         <header class="view-header">
           <div>
-            <h1>High-Yield Formula Sheets & Short Notes</h1>
-            <p class="subtitle">Rationalized JEE Main 2027 syllabus — formulas, NCERT exceptions, and exam traps.</p>
+            <h1>High-Yield Formula Sheets</h1>
+            <p class="subtitle">Rationalized JEE Main 2027 syllabus — crisp formulas, NCERT exceptions &amp; exam traps.</p>
           </div>
           <div class="header-actions">
             <button class="btn btn-secondary" id="blurModeBtn" title="Hide formulas to test active recall">
-              👁 Recall Blur: OFF
+              Recall Blur: OFF
             </button>
-            <button class="btn btn-secondary" id="printNotesBtn">🖨 Print View</button>
+            <button class="btn btn-secondary" id="printNotesBtn">Print View</button>
             <button class="btn btn-primary" id="addNoteModalBtn">+ Add Formula</button>
           </div>
         </header>
@@ -260,9 +321,12 @@
           <div class="toolbar-right">
             <label class="toggle-chip">
               <input type="checkbox" id="bookmarksOnlyToggle" />
-              <span>★ Bookmarked Only</span>
+              <span>★ Bookmarked</span>
             </label>
-            <input type="search" id="notesSearch" class="search-input" placeholder="Search formula, reaction, trap..." />
+            <div class="search-wrap">
+              <svg class="search-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>
+              <input type="search" id="notesSearch" class="search-input" placeholder="Search formula, reaction, trap..." />
+            </div>
           </div>
         </div>
 
@@ -273,18 +337,18 @@
       <section class="view" id="view-mocks">
         <header class="view-header">
           <div>
-            <h1>NTA Mock Tests, PYPs & Auto-Analyzer</h1>
-            <p class="subtitle">Take built-in NTA CBT mocks with instant automatic analysis, or launch official NTA portals & PYP OMR companion.</p>
+            <h1>NTA Mock Tests, PYPs &amp; Auto-Analyzer</h1>
+            <p class="subtitle">Take built-in NTA CBT mocks with instant automatic analysis, or launch official NTA portals &amp; OMR analyzer.</p>
           </div>
           <div class="header-actions">
             <button class="btn btn-secondary" id="addMistakeBtn">+ Log Mistake</button>
-            <button class="btn btn-secondary" id="openOmrCompanionBtn">📋 External NTA OMR Analyzer</button>
-            <button class="btn btn-primary" id="addMockBtn">+ Manual Score Log</button>
+            <button class="btn btn-secondary" id="openOmrCompanionBtn">External NTA OMR Analyzer</button>
+            <button class="btn btn-primary" id="addMockBtn">+ Manual Score</button>
           </div>
         </header>
 
         <div class="segmented subtab-bar" id="mocksSubtabs">
-          <button class="seg-btn active" data-subtab="cbt-hub">NTA Mocks & PYPs</button>
+          <button class="seg-btn active" data-subtab="cbt-hub">NTA Mocks &amp; PYPs</button>
           <button class="seg-btn" data-subtab="auto-report">Auto-Analysis Report</button>
           <button class="seg-btn" data-subtab="mock-log">Score History</button>
           <button class="seg-btn" data-subtab="mistake-log">Mistake Notebook</button>
@@ -292,27 +356,27 @@
 
         <!-- Subtab 1: NTA Mocks & PYPs Hub -->
         <div class="subtab-panel active" id="panel-cbt-hub">
-          <div class="card" style="margin-bottom:16px;">
+          <div class="card" style="margin-bottom:18px;">
             <div class="card-head">
-              <h2>Direct Official NTA & JEE Main Portals</h2>
-              <span class="pill-muted">Opens in new tab</span>
+              <h2>Direct Official NTA &amp; JEE Main Portals</h2>
+              <span class="pill-muted">Official external links</span>
             </div>
             <div id="ntaPortalsGrid" class="portal-grid"></div>
           </div>
 
-          <div class="card" style="margin-bottom:16px;">
+          <div class="card" style="margin-bottom:18px;">
             <div class="card-head">
-              <h2>Built-In Interactive NTA CBT Mocks (Auto-Analyzed on Submit!)</h2>
-              <span class="tag tier1">+4 / −1 Marking</span>
+              <h2>Built-In Interactive NTA CBT Mocks</h2>
+              <span class="tag tier1">+4 / −1 · Auto-Analyzed</span>
             </div>
             <div id="builtinMocksGrid" class="mock-cards-grid"></div>
           </div>
 
           <div class="card table-card">
-            <div style="padding:16px 20px;border-bottom:1px solid var(--border);display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;">
+            <div class="table-card-head">
               <div>
-                <h2 style="font-size:15.5px;">Last Years' JEE Main Shift Papers (2024 – 2026)</h2>
-                <p style="font-size:12.5px;color:var(--ink-secondary);margin-top:2px;">Open on official NTA archive or launch our Synced OMR Companion to auto-score & analyze your attempt.</p>
+                <h2>Last Years' JEE Main Shift Papers (2024 – 2026)</h2>
+                <p>Open on the official NTA archive or score your attempt with our Synced OMR Auto-Analyzer.</p>
               </div>
             </div>
             <table class="syllabus-table">
@@ -340,12 +404,12 @@
             <div class="card span-2">
               <div class="card-head">
                 <h2>Score Trend (/ 300)</h2>
-                <span class="pill-muted">Jan-session percentile estimates are approximate</span>
+                <span class="pill-muted">Approximate Jan-session percentile bands</span>
               </div>
               <div id="mocksDetailChart" class="chart-box"></div>
             </div>
           </div>
-          <div class="card table-card" style="margin-top: 16px;">
+          <div class="card table-card" style="margin-top: 18px;">
             <table class="syllabus-table">
               <thead>
                 <tr>
@@ -367,7 +431,7 @@
 
         <!-- Subtab 4: Mistake Notebook -->
         <div class="subtab-panel" id="panel-mistake-log">
-          <div class="dash-grid" style="margin-bottom: 16px;">
+          <div class="dash-grid" style="margin-bottom: 18px;">
             <div class="card span-2">
               <div class="card-head">
                 <h2>Where Are You Losing Marks?</h2>
@@ -396,8 +460,8 @@
       <section class="view" id="view-syllabus">
         <header class="view-header">
           <div>
-            <h1>JEE Main 2027 Syllabus & Weightage Tracker</h1>
-            <p class="subtitle">Track status, confidence, PYQs (2022–2026), and jump straight into any chapter's 35+ flashcards.</p>
+            <h1>JEE Main 2027 Syllabus &amp; Weightage</h1>
+            <p class="subtitle">Track status, confidence, PYQs (2022–2026), and launch any chapter's 36-card deck in one tap.</p>
           </div>
           <div class="header-actions">
             <button class="btn btn-secondary" id="markAllRevisionReadyBtn">Quick Preset: Syllabus Done</button>
@@ -419,7 +483,10 @@
               <option value="pyq-pending">PYQs Pending</option>
               <option value="stale">Stale (&gt;10d since revision)</option>
             </select>
-            <input type="search" id="sylSearch" class="search-input" placeholder="Search chapter..." />
+            <div class="search-wrap">
+              <svg class="search-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>
+              <input type="search" id="sylSearch" class="search-input" placeholder="Search chapter..." />
+            </div>
           </div>
         </div>
 
@@ -441,13 +508,28 @@
       </section>
     </main>
 
-    <!-- Tablet / Mobile Bottom Navigation Bar -->
+    <!-- Tablet / Mobile Floating Glass Bottom Dock -->
     <nav class="bottom-nav" aria-label="Mobile Navigation">
-      <button class="bnav-item active" data-view="dashboard"><span>◈</span><small>Home</small></button>
-      <button class="bnav-item" data-view="flashcards"><span>⚡</span><small>Cards</small></button>
-      <button class="bnav-item" data-view="notes"><span>∑</span><small>Notes</small></button>
-      <button class="bnav-item" data-view="mocks"><span>↗</span><small>Mocks</small></button>
-      <button class="bnav-item" data-view="syllabus"><span>☑</span><small>Syllabus</small></button>
+      <button class="bnav-item active" data-view="dashboard">
+        <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="9" rx="2"/><rect x="14" y="3" width="7" height="5" rx="2"/><rect x="14" y="12" width="7" height="9" rx="2"/><rect x="3" y="16" width="7" height="5" rx="2"/></svg>
+        <small>Home</small>
+      </button>
+      <button class="bnav-item" data-view="flashcards">
+        <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></svg>
+        <small>Cards</small>
+      </button>
+      <button class="bnav-item" data-view="notes">
+        <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 19.5v-15A2.5 2.5 0 0 1 6.5 2H20v20H6.5a2.5 2.5 0 0 1 0-5H20"/></svg>
+        <small>Notes</small>
+      </button>
+      <button class="bnav-item" data-view="mocks">
+        <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 3v18h18"/><path d="m19 9-5 5-4-4-3 3"/></svg>
+        <small>Mocks</small>
+      </button>
+      <button class="bnav-item" data-view="syllabus">
+        <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 11l3 3L22 4"/><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/></svg>
+        <small>Syllabus</small>
+      </button>
     </nav>
   </div>
 
@@ -481,7 +563,7 @@
         <div class="cbt-q-footer">
           <div style="display:flex;gap:8px;flex-wrap:wrap;">
             <button class="btn btn-secondary" id="cbtMarkReviewBtn">Mark for Review &amp; Next</button>
-            <button class="btn btn-ghost" id="cbtClearBtn">Clear Response</button>
+            <button class="btn btn-ghost" id="cbtClearBtn">Clear</button>
           </div>
           <div style="display:flex;gap:8px;">
             <button class="btn btn-secondary" id="cbtPrevBtn">← Prev</button>

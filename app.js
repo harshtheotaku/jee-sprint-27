@@ -294,6 +294,13 @@ function renderDashboard() {
   const overall = computeSubjectStats();
   document.getElementById('kpiReadiness').textContent = `${overall.pct}%`;
   document.getElementById('kpiChaptersDone').textContent = `${overall.doneCount} / ${overall.totalCount} chapters done`;
+  const heroPct = document.getElementById('heroReadinessPct');
+  const heroArc = document.getElementById('heroReadinessArc');
+  if (heroPct) heroPct.textContent = `${overall.pct}%`;
+  if (heroArc) {
+    const circ = 314.16;
+    heroArc.style.strokeDashoffset = String(circ * (1 - overall.pct / 100));
+  }
 
   const allCards = getAllCards();
   document.getElementById('kpiDueCards').textContent = allCards.length.toLocaleString();
@@ -493,11 +500,11 @@ function renderChapterDeckBrowser() {
     const tierClass = `tier${ch.weight}`;
     const tierTxt = ch.weight === 1 ? 'Tier 1' : ch.weight === 2 ? 'Tier 2' : 'Tier 3';
     return `
-      <article class="deck-card">
+      <article class="deck-card subj-${ch.subject}">
         <div class="deck-card-top">
           <span class="tag ${ch.subject}">${ch.subject}</span>
           <div style="display:flex;gap:5px;align-items:center;">
-            ${diagrams ? `<span class="pill-muted">📈 ${diagrams}</span>` : ''}
+            ${diagrams ? `<span class="pill-muted">${diagrams} Visuals</span>` : ''}
             <span class="tag ${tierClass}">${tierTxt}</span>
           </div>
         </div>
@@ -2100,7 +2107,7 @@ function bindEvents() {
   document.getElementById('blurModeBtn').addEventListener('click', () => {
     ui.blurMode = !ui.blurMode;
     document.body.classList.toggle('blur-mode', ui.blurMode);
-    document.getElementById('blurModeBtn').textContent = `👁 Recall Blur: ${ui.blurMode ? 'ON' : 'OFF'}`;
+    document.getElementById('blurModeBtn').textContent = `Recall Blur: ${ui.blurMode ? 'ON' : 'OFF'}`;
     document.querySelectorAll('.formula-math.revealed').forEach(el => el.classList.remove('revealed'));
   });
   document.getElementById('printNotesBtn').addEventListener('click', () => window.print());
