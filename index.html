@@ -12,7 +12,7 @@
   <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='16' fill='%23000000'/%3E%3Ctext x='32' y='43' font-family='-apple-system,sans-serif' font-weight='700' font-size='26' fill='%23F4F4F6' text-anchor='middle'%3E27%3C/text%3E%3C/svg%3E" />
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@500;600;700&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@500;600;700&family=Noto+Sans+Devanagari:wght@400;500;600;700&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css" crossorigin="anonymous">
   <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.js" crossorigin="anonymous"></script>
   <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/contrib/auto-render.min.js" crossorigin="anonymous"></script>
@@ -22,11 +22,18 @@
   <div class="app-shell">
     <!-- Sidebar Navigation (Desktop & Landscape Tablet) -->
     <aside class="sidebar">
-      <div class="brand">
-        <div class="brand-mark">27</div>
-        <div class="brand-text">
-          <span class="brand-title">JEE Sprint '27</span>
-          <span class="brand-sub">Jan Session Studio</span>
+      <div class="sidebar-top-row">
+        <div class="brand">
+          <div class="brand-mark">27</div>
+          <div class="brand-text">
+            <span class="brand-title">JEE Sprint '27</span>
+            <span class="brand-sub" data-i18n="brandSub">Jan Session Studio</span>
+          </div>
+        </div>
+        <!-- Apple-Style Language Pill Switcher -->
+        <div class="lang-switch" id="langSwitch" role="group" aria-label="Language">
+          <button class="lang-btn active" data-lang="en">EN</button>
+          <button class="lang-btn" data-lang="hi">हिन्दी</button>
         </div>
       </div>
 
@@ -35,7 +42,7 @@
           <span class="countdown-num" id="daysLeftNum">--</span>
         </div>
         <div class="countdown-meta">
-          <span class="countdown-label">Days to JEE Main</span>
+          <span class="countdown-label" data-i18n="daysToExam">Days to JEE Main</span>
           <span class="countdown-date" id="targetDateLabel">Jan 22, 2027</span>
         </div>
       </button>
@@ -43,56 +50,61 @@
       <nav class="nav-list" aria-label="Main Navigation">
         <button class="nav-item active" data-view="dashboard">
           <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="9" rx="2"/><rect x="14" y="3" width="7" height="5" rx="2"/><rect x="14" y="12" width="7" height="9" rx="2"/><rect x="3" y="16" width="7" height="5" rx="2"/></svg>
-          <span>Dashboard</span>
+          <span data-i18n="navDashboard">Dashboard</span>
+        </button>
+        <button class="nav-item" data-view="shortnotes">
+          <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14.5 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7.5L14.5 2z"/><polyline points="14 2 14 8 20 8"/><line x1="8" y1="13" x2="16" y2="13"/><line x1="8" y1="17" x2="13" y2="17"/></svg>
+          <span data-i18n="navShortNotes">Manzil Notes</span>
+          <span class="nav-badge">63</span>
         </button>
         <button class="nav-item" data-view="flashcards">
           <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></svg>
-          <span>Flashcards</span>
+          <span data-i18n="navFlashcards">Flashcards</span>
           <span class="nav-badge" id="dueBadge">0</span>
         </button>
         <button class="nav-item" data-view="notes">
           <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 19.5v-15A2.5 2.5 0 0 1 6.5 2H20v20H6.5a2.5 2.5 0 0 1 0-5H20"/><path d="M8 7h8"/><path d="M8 11h6"/></svg>
-          <span>Formula Sheets</span>
+          <span data-i18n="navNotes">Formula Sheets</span>
         </button>
         <button class="nav-item" data-view="mocks">
           <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 3v18h18"/><path d="m19 9-5 5-4-4-3 3"/></svg>
-          <span>NTA Mocks &amp; PYPs</span>
+          <span data-i18n="navMocks">NTA Mocks &amp; PYPs</span>
         </button>
         <button class="nav-item" data-view="syllabus">
           <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 11l3 3L22 4"/><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/></svg>
-          <span>Syllabus Tracker</span>
+          <span data-i18n="navSyllabus">Syllabus Tracker</span>
         </button>
       </nav>
 
-      <!-- Sleek Persistent Study / Mock Timer -->
+      <!-- Persistent Study / Mock Timer -->
       <div class="timer-widget">
         <div class="timer-header">
-          <span class="timer-title" id="timerModeLabel">Focus Sprint</span>
+          <span class="timer-title" id="timerModeLabel" data-i18n="focusSprint">Focus Sprint</span>
           <div class="timer-presets">
-            <button class="preset-btn active" data-mins="25" data-label="Focus Sprint">25m</button>
-            <button class="preset-btn" data-mins="50" data-label="Deep Block">50m</button>
-            <button class="preset-btn" data-mins="180" data-label="NTA Mock">3h</button>
+            <button class="preset-btn active" data-mins="25" data-label="focusSprint">25m</button>
+            <button class="preset-btn" data-mins="50" data-label="deepBlock">50m</button>
+            <button class="preset-btn" data-mins="180" data-label="ntaMock">3h</button>
           </div>
         </div>
         <div class="timer-display" id="timerDisplay">25:00</div>
         <div class="timer-controls">
-          <button class="btn btn-primary btn-sm" id="timerToggleBtn">Start</button>
-          <button class="btn btn-ghost btn-sm" id="timerResetBtn">Reset</button>
+          <button class="btn btn-primary btn-sm" id="timerToggleBtn" data-i18n="start">Start</button>
+          <button class="btn btn-ghost btn-sm" id="timerResetBtn" data-i18n="reset">Reset</button>
         </div>
       </div>
 
       <div class="sidebar-footer">
         <button class="icon-action" id="themeToggleBtn" title="Toggle Dark / Light Theme">
           <svg class="ico-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M4.93 4.93l1.41 1.41m11.32 11.32 1.41 1.41M2 12h2m16 0h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"/></svg>
-          <span>Theme</span>
+          <span data-i18n="theme">Theme</span>
         </button>
         <button class="icon-action" id="exportBtn" title="Download JSON Backup">
           <svg class="ico-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
-          <span>Backup</span>
+          <span data-i18n="backup">Backup</span>
         </button>
         <label class="icon-action" title="Restore JSON Backup">
           <svg class="ico-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>
-          <span>Restore</span>
+          <span data-i18n="restore">Restore</span>
           <input type="file" id="importInput" accept=".json" hidden />
         </label>
       </div>
@@ -102,25 +114,15 @@
     <main class="main-content">
       <!-- ==================== VIEW: DASHBOARD ==================== -->
       <section class="view active" id="view-dashboard">
-        <!-- Hero Banner -->
         <div class="hero-banner">
           <div class="hero-copy">
-            <span class="hero-eyebrow">JEE MAIN 2027 · JANUARY</span>
-            <h1>Focus. Recall. Execute.</h1>
-            <p>2,268 chapter-wise flashcards, 40 vector graphs, formula sheets, and NTA CBT mocks with instant post-test analysis.</p>
+            <span class="hero-eyebrow" data-i18n="heroEyebrow">JEE MAIN 2027 · JANUARY</span>
+            <h1 data-i18n="heroTitle">Focus. Recall. Execute.</h1>
+            <p data-i18n="heroDesc">Manzil 2027 one-shot short notes for all 63 chapters, 2,583 flashcards, 40 vector graphs, and NTA CBT mocks — in English &amp; Hindi.</p>
             <div class="hero-actions">
-              <button class="btn btn-hero-primary" data-jump="flashcards">
-                <svg class="ico-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></svg>
-                Study Chapter Cards
-              </button>
-              <button class="btn btn-hero-glass" data-jump="mocks">
-                <svg class="ico-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M3 3v18h18"/><path d="m19 9-5 5-4-4-3 3"/></svg>
-                Launch NTA CBT Mock
-              </button>
-              <button class="btn btn-hero-glass" data-jump="notes">
-                <svg class="ico-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M4 19.5v-15A2.5 2.5 0 0 1 6.5 2H20v20H6.5a2.5 2.5 0 0 1 0-5H20"/></svg>
-                Formula Sheets
-              </button>
+              <button class="btn btn-hero-primary" data-jump="shortnotes" data-i18n="ctaShortNotes">Manzil 2027 Short Notes</button>
+              <button class="btn btn-hero-glass" data-jump="flashcards" data-i18n="ctaCards">Chapter Flashcards</button>
+              <button class="btn btn-hero-glass" data-jump="mocks" data-i18n="ctaMocks">NTA CBT Mock</button>
             </div>
           </div>
           <div class="hero-ring-wrap">
@@ -130,16 +132,16 @@
             </svg>
             <div class="hero-ring-center">
               <span class="hero-ring-pct" id="heroReadinessPct">0%</span>
-              <span class="hero-ring-lbl">Readiness</span>
+              <span class="hero-ring-lbl" data-i18n="readiness">Readiness</span>
             </div>
           </div>
         </div>
 
         <div class="kpi-grid">
-          <div class="kpi-card kpi-phy">
+          <div class="kpi-card">
             <div class="kpi-top">
-              <span class="kpi-label">Weighted Readiness</span>
-              <span class="kpi-icon-well phy">
+              <span class="kpi-label" data-i18n="kpiReadiness">Weighted Readiness</span>
+              <span class="kpi-icon-well">
                 <svg class="ico-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 11l3 3L22 4"/><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/></svg>
               </span>
             </div>
@@ -147,10 +149,10 @@
             <span class="kpi-foot" id="kpiChaptersDone">0 / 63 chapters done</span>
           </div>
 
-          <div class="kpi-card kpi-indigo">
+          <div class="kpi-card">
             <div class="kpi-top">
-              <span class="kpi-label">Flashcards Bank</span>
-              <span class="kpi-icon-well indigo">
+              <span class="kpi-label" data-i18n="kpiCards">Flashcards Bank</span>
+              <span class="kpi-icon-well">
                 <svg class="ico-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></svg>
               </span>
             </div>
@@ -158,10 +160,10 @@
             <span class="kpi-foot" id="kpiReviewedToday">0 reviewed today</span>
           </div>
 
-          <div class="kpi-card kpi-chem">
+          <div class="kpi-card">
             <div class="kpi-top">
-              <span class="kpi-label">Latest Mock Score</span>
-              <span class="kpi-icon-well chem">
+              <span class="kpi-label" data-i18n="kpiLatestMock">Latest Mock Score</span>
+              <span class="kpi-icon-well">
                 <svg class="ico-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 3v18h18"/><path d="m19 9-5 5-4-4-3 3"/></svg>
               </span>
             </div>
@@ -169,9 +171,9 @@
             <span class="kpi-foot" id="kpiEstPercentile">Take or log a mock</span>
           </div>
 
-          <div class="kpi-card kpi-rose">
+          <div class="kpi-card">
             <div class="kpi-top">
-              <span class="kpi-label">Open Mistakes</span>
+              <span class="kpi-label" data-i18n="kpiOpenMistakes">Open Mistakes</span>
               <span class="kpi-icon-well rose">
                 <svg class="ico-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3Z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>
               </span>
@@ -184,63 +186,105 @@
         <div class="dash-grid">
           <div class="card">
             <div class="card-head">
-              <h2>Subject Readiness</h2>
-              <button class="link-btn" data-jump="syllabus">Open Tracker →</button>
+              <h2 data-i18n="subjectReadiness">Subject Readiness</h2>
+              <button class="link-btn" data-jump="syllabus" data-i18n="openTracker">Open Tracker →</button>
             </div>
             <div id="subjectBars" class="subject-bars"></div>
             <div class="tier-legend">
-              <span><i class="dot phy"></i>Physics</span>
-              <span><i class="dot chem"></i>Chemistry</span>
-              <span><i class="dot math"></i>Mathematics</span>
+              <span><i class="dot phy"></i><span data-i18n="physics">Physics</span></span>
+              <span><i class="dot chem"></i><span data-i18n="chemistry">Chemistry</span></span>
+              <span><i class="dot math"></i><span data-i18n="maths">Mathematics</span></span>
             </div>
           </div>
 
           <div class="card">
             <div class="card-head">
-              <h2>Highest-ROI Next Actions</h2>
-              <span class="pill-muted">Auto-prioritized</span>
+              <h2 data-i18n="nextActions">Highest-ROI Next Actions</h2>
+              <span class="pill-muted" data-i18n="autoPrioritized">Auto-prioritized</span>
             </div>
             <ul class="action-list" id="roiRecommendations"></ul>
           </div>
 
           <div class="card span-2">
             <div class="card-head">
-              <h2>Mock Score Progression (/ 300)</h2>
-              <button class="link-btn" data-jump="mocks">Open NTA Mocks →</button>
+              <h2 data-i18n="mockProgression">Mock Score Progression (/ 300)</h2>
+              <button class="link-btn" data-jump="mocks" data-i18n="openMocks">Open NTA Mocks →</button>
             </div>
             <div id="dashMockChart" class="chart-box"></div>
           </div>
         </div>
       </section>
 
+      <!-- ==================== VIEW: MANZIL 2027 SHORT NOTES ==================== -->
+      <section class="view" id="view-shortnotes">
+        <!-- Mode A: Chapter Short Notes Browser -->
+        <div id="snBrowserView">
+          <header class="view-header">
+            <div>
+              <h1 data-i18n="snTitle">Manzil 2027 Short Notes</h1>
+              <p class="subtitle" data-i18n="snSubtitle">All 63 chapters in easy one-shot language — concepts, formulas, star tricks &amp; PYQ focus inspired by PW JEE Wallah Manzil 2027.</p>
+            </div>
+            <div class="header-actions">
+              <a class="btn btn-primary" href="https://www.youtube.com/@PW-JEEWallah" target="_blank" rel="noopener noreferrer" data-i18n="snChannelBtn">
+                PW JEE Wallah YouTube ↗
+              </a>
+            </div>
+          </header>
+
+          <div class="toolbar">
+            <div class="segmented" id="snSubjectFilter">
+              <button class="seg-btn active" data-subject="all" data-i18n="all">All</button>
+              <button class="seg-btn" data-subject="physics" data-i18n="physics">Physics</button>
+              <button class="seg-btn" data-subject="chemistry" data-i18n="chemistry">Chemistry</button>
+              <button class="seg-btn" data-subject="maths" data-i18n="maths">Mathematics</button>
+            </div>
+            <div class="toolbar-right">
+              <select id="snTierFilter" class="select-input">
+                <option value="all">All ROI Tiers</option>
+                <option value="1">Tier 1 — High ROI</option>
+                <option value="2">Tier 2 — Core</option>
+                <option value="3">Tier 3 — Bonus</option>
+              </select>
+              <div class="search-wrap">
+                <svg class="search-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>
+                <input type="search" id="snSearch" class="search-input" placeholder="Search chapter, formula, trick..." />
+              </div>
+            </div>
+          </div>
+
+          <div id="snChapterGrid" class="chapter-deck-grid"></div>
+        </div>
+
+        <!-- Mode B: Single Chapter Short Note Reader -->
+        <div id="snReaderView" hidden>
+          <div id="snReaderContent"></div>
+        </div>
+      </section>
+
       <!-- ==================== VIEW: CHAPTER-WISE FLASHCARDS ==================== -->
       <section class="view" id="view-flashcards">
-        <!-- Mode A: Chapter Deck Browser -->
         <div id="fcBrowserView">
           <header class="view-header">
             <div>
-              <h1>Chapter-Wise Flashcards</h1>
+              <h1 data-i18n="fcTitle">Chapter-Wise Flashcards</h1>
               <p class="subtitle" id="fcBankSubtitle">36 exam-grade cards per chapter — formulas, equations, graphs, diagrams &amp; JEE traps.</p>
             </div>
             <div class="header-actions">
-              <button class="btn btn-secondary" id="studyAllGraphsBtn">
-                <svg class="ico-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 3v18h18"/><path d="M7 16l4-8 4 5 5-9"/></svg>
-                Drill Graphs &amp; Diagrams
-              </button>
-              <button class="btn btn-primary" id="addCardModalBtn">+ Custom Card</button>
+              <button class="btn btn-secondary" id="studyAllGraphsBtn" data-i18n="fcDrillGraphs">Drill Graphs &amp; Diagrams</button>
+              <button class="btn btn-primary" id="addCardModalBtn" data-i18n="fcCustomCard">+ Custom Card</button>
             </div>
           </header>
 
           <div class="toolbar">
             <div class="segmented" id="fcSubjectFilter">
-              <button class="seg-btn active" data-subject="all">All</button>
-              <button class="seg-btn" data-subject="physics">Physics</button>
-              <button class="seg-btn" data-subject="chemistry">Chemistry</button>
-              <button class="seg-btn" data-subject="maths">Mathematics</button>
+              <button class="seg-btn active" data-subject="all" data-i18n="all">All</button>
+              <button class="seg-btn" data-subject="physics" data-i18n="physics">Physics</button>
+              <button class="seg-btn" data-subject="chemistry" data-i18n="chemistry">Chemistry</button>
+              <button class="seg-btn" data-subject="maths" data-i18n="maths">Mathematics</button>
             </div>
             <div class="toolbar-right">
               <select id="fcTagFilter" class="select-input">
-                <option value="all">All Card Types</option>
+                <option value="all" data-i18n="fcAllTypes">All Card Types</option>
                 <option value="Formula">Formulas</option>
                 <option value="Graph">Graphs &amp; Diagrams</option>
                 <option value="JEE Trap">JEE Traps</option>
@@ -259,24 +303,23 @@
           <div id="fcChapterGrid" class="chapter-deck-grid"></div>
         </div>
 
-        <!-- Mode B: Active Study Deck Player -->
         <div id="fcPlayerView" hidden>
           <header class="view-header">
             <div>
-              <button class="btn btn-ghost btn-sm" id="fcBackToDecksBtn" style="margin-bottom:6px;padding-left:0;">← Back to All Chapters</button>
+              <button class="btn btn-ghost btn-sm" id="fcBackToDecksBtn" style="margin-bottom:6px;padding-left:0;" data-i18n="fcBackDecks">← Back to All Chapters</button>
               <h1 id="fcDeckTitle">Chapter Deck</h1>
-              <p class="subtitle" id="fcDeckMeta">Tap card or press <kbd>Space</kbd> to flip · Swipe right (Good) / left (Again) on tablet · Keys <kbd>1</kbd>–<kbd>4</kbd></p>
+              <p class="subtitle" id="fcDeckMeta">Tap card or press <kbd>Space</kbd> to flip · Swipe right (Good) / left (Again) · Keys <kbd>1</kbd>–<kbd>4</kbd></p>
             </div>
             <div class="header-actions">
               <button class="btn btn-secondary" id="cramModeBtn">Mode: Due Queue</button>
-              <button class="btn btn-secondary" id="shuffleDeckBtn">Shuffle</button>
-              <button class="btn btn-primary" id="addCardToChapterBtn">+ Add Card</button>
+              <button class="btn btn-secondary" id="shuffleDeckBtn" data-i18n="fcShuffle">Shuffle</button>
+              <button class="btn btn-primary" id="addCardToChapterBtn" data-i18n="fcAddCard">+ Add Card</button>
             </div>
           </header>
 
           <div class="toolbar">
             <div class="segmented" id="fcDeckTagTabs">
-              <button class="seg-btn active" data-tag="all">All</button>
+              <button class="seg-btn active" data-tag="all" data-i18n="all">All</button>
               <button class="seg-btn" data-tag="Formula">Formulas</button>
               <button class="seg-btn" data-tag="Graph">Graphs &amp; Diagrams</button>
               <button class="seg-btn" data-tag="JEE Trap">Traps</button>
@@ -297,29 +340,27 @@
       <section class="view" id="view-notes">
         <header class="view-header">
           <div>
-            <h1>High-Yield Formula Sheets</h1>
-            <p class="subtitle">Rationalized JEE Main 2027 syllabus — crisp formulas, NCERT exceptions &amp; exam traps.</p>
+            <h1 data-i18n="fsTitle">High-Yield Formula Sheets</h1>
+            <p class="subtitle" data-i18n="fsSubtitle">Rationalized JEE Main 2027 syllabus — crisp formulas, NCERT exceptions &amp; exam traps.</p>
           </div>
           <div class="header-actions">
-            <button class="btn btn-secondary" id="blurModeBtn" title="Hide formulas to test active recall">
-              Recall Blur: OFF
-            </button>
-            <button class="btn btn-secondary" id="printNotesBtn">Print View</button>
-            <button class="btn btn-primary" id="addNoteModalBtn">+ Add Formula</button>
+            <button class="btn btn-secondary" id="blurModeBtn" data-i18n="fsBlurOff">Recall Blur: OFF</button>
+            <button class="btn btn-secondary" id="printNotesBtn" data-i18n="printView">Print View</button>
+            <button class="btn btn-primary" id="addNoteModalBtn" data-i18n="fsAddFormula">+ Add Formula</button>
           </div>
         </header>
 
         <div class="toolbar">
           <div class="segmented" id="notesSubjectFilter">
-            <button class="seg-btn active" data-subject="all">All</button>
-            <button class="seg-btn" data-subject="physics">Physics</button>
-            <button class="seg-btn" data-subject="chemistry">Chemistry</button>
-            <button class="seg-btn" data-subject="maths">Mathematics</button>
+            <button class="seg-btn active" data-subject="all" data-i18n="all">All</button>
+            <button class="seg-btn" data-subject="physics" data-i18n="physics">Physics</button>
+            <button class="seg-btn" data-subject="chemistry" data-i18n="chemistry">Chemistry</button>
+            <button class="seg-btn" data-subject="maths" data-i18n="maths">Mathematics</button>
           </div>
           <div class="toolbar-right">
             <label class="toggle-chip">
               <input type="checkbox" id="bookmarksOnlyToggle" />
-              <span>★ Bookmarked</span>
+              <span data-i18n="fsBookmarked">★ Bookmarked</span>
             </label>
             <div class="search-wrap">
               <svg class="search-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>
@@ -335,36 +376,35 @@
       <section class="view" id="view-mocks">
         <header class="view-header">
           <div>
-            <h1>NTA Mock Tests, PYPs &amp; Auto-Analyzer</h1>
-            <p class="subtitle">Take built-in NTA CBT mocks with instant automatic analysis, or launch official NTA portals &amp; OMR analyzer.</p>
+            <h1 data-i18n="mkTitle">NTA Mock Tests, PYPs &amp; Auto-Analyzer</h1>
+            <p class="subtitle" data-i18n="mkSubtitle">Take built-in NTA CBT mocks with instant automatic analysis, or launch official NTA portals &amp; OMR analyzer.</p>
           </div>
           <div class="header-actions">
-            <button class="btn btn-secondary" id="addMistakeBtn">+ Log Mistake</button>
-            <button class="btn btn-secondary" id="openOmrCompanionBtn">External NTA OMR Analyzer</button>
-            <button class="btn btn-primary" id="addMockBtn">+ Manual Score</button>
+            <button class="btn btn-secondary" id="addMistakeBtn" data-i18n="mkLogMistake">+ Log Mistake</button>
+            <button class="btn btn-secondary" id="openOmrCompanionBtn" data-i18n="mkOmrBtn">External NTA OMR Analyzer</button>
+            <button class="btn btn-primary" id="addMockBtn" data-i18n="mkManualBtn">+ Manual Score</button>
           </div>
         </header>
 
         <div class="segmented subtab-bar" id="mocksSubtabs">
-          <button class="seg-btn active" data-subtab="cbt-hub">NTA Mocks &amp; PYPs</button>
-          <button class="seg-btn" data-subtab="auto-report">Auto-Analysis Report</button>
-          <button class="seg-btn" data-subtab="mock-log">Score History</button>
-          <button class="seg-btn" data-subtab="mistake-log">Mistake Notebook</button>
+          <button class="seg-btn active" data-subtab="cbt-hub" data-i18n="mkTabHub">NTA Mocks &amp; PYPs</button>
+          <button class="seg-btn" data-subtab="auto-report" data-i18n="mkTabReport">Auto-Analysis Report</button>
+          <button class="seg-btn" data-subtab="mock-log" data-i18n="mkTabHistory">Score History</button>
+          <button class="seg-btn" data-subtab="mistake-log" data-i18n="mkTabMistakes">Mistake Notebook</button>
         </div>
 
-        <!-- Subtab 1: NTA Mocks & PYPs Hub -->
         <div class="subtab-panel active" id="panel-cbt-hub">
           <div class="card" style="margin-bottom:18px;">
             <div class="card-head">
-              <h2>Direct Official NTA &amp; JEE Main Portals</h2>
-              <span class="pill-muted">Official external links</span>
+              <h2 data-i18n="mkPortalsTitle">Direct Official NTA &amp; JEE Main Portals</h2>
+              <span class="pill-muted">Official links</span>
             </div>
             <div id="ntaPortalsGrid" class="portal-grid"></div>
           </div>
 
           <div class="card" style="margin-bottom:18px;">
             <div class="card-head">
-              <h2>Built-In Interactive NTA CBT Mocks</h2>
+              <h2 data-i18n="mkBuiltinTitle">Built-In Interactive NTA CBT Mocks</h2>
               <span class="tag tier1">+4 / −1 · Auto-Analyzed</span>
             </div>
             <div id="builtinMocksGrid" class="mock-cards-grid"></div>
@@ -373,7 +413,7 @@
           <div class="card table-card">
             <div class="table-card-head">
               <div>
-                <h2>Last Years' JEE Main Shift Papers (2024 – 2026)</h2>
+                <h2 data-i18n="mkPypTitle">Last Years' JEE Main Shift Papers (2024 – 2026)</h2>
                 <p>Open on the official NTA archive or score your attempt with our Synced OMR Auto-Analyzer.</p>
               </div>
             </div>
@@ -391,12 +431,10 @@
           </div>
         </div>
 
-        <!-- Subtab 2: Auto-Analysis Report -->
         <div class="subtab-panel" id="panel-auto-report">
           <div id="autoAnalysisContainer"></div>
         </div>
 
-        <!-- Subtab 3: Score History -->
         <div class="subtab-panel" id="panel-mock-log">
           <div class="dash-grid">
             <div class="card span-2">
@@ -427,7 +465,6 @@
           </div>
         </div>
 
-        <!-- Subtab 4: Mistake Notebook -->
         <div class="subtab-panel" id="panel-mistake-log">
           <div class="dash-grid" style="margin-bottom: 18px;">
             <div class="card span-2">
@@ -435,10 +472,10 @@
                 <h2>Where Are You Losing Marks?</h2>
                 <div class="toolbar-right">
                   <select id="mistakeSubjectFilter" class="select-input">
-                    <option value="all">All Subjects</option>
-                    <option value="physics">Physics</option>
-                    <option value="chemistry">Chemistry</option>
-                    <option value="maths">Mathematics</option>
+                    <option value="all" data-i18n="all">All</option>
+                    <option value="physics" data-i18n="physics">Physics</option>
+                    <option value="chemistry" data-i18n="chemistry">Chemistry</option>
+                    <option value="maths" data-i18n="maths">Mathematics</option>
                   </select>
                   <select id="mistakeStatusFilter" class="select-input">
                     <option value="open">Open Mistakes</option>
@@ -458,20 +495,20 @@
       <section class="view" id="view-syllabus">
         <header class="view-header">
           <div>
-            <h1>JEE Main 2027 Syllabus &amp; Weightage</h1>
-            <p class="subtitle">Track status, confidence, PYQs (2022–2026), and launch any chapter's 36-card deck in one tap.</p>
+            <h1 data-i18n="sylTitle">JEE Main 2027 Syllabus &amp; Weightage</h1>
+            <p class="subtitle" data-i18n="sylSubtitle">Track status, confidence, PYQs (2022–2026), and launch any chapter's Manzil Notes or Flashcards.</p>
           </div>
           <div class="header-actions">
-            <button class="btn btn-secondary" id="markAllRevisionReadyBtn">Quick Preset: Syllabus Done</button>
+            <button class="btn btn-secondary" id="markAllRevisionReadyBtn" data-i18n="sylPresetBtn">Quick Preset: Syllabus Done</button>
           </div>
         </header>
 
         <div class="toolbar">
           <div class="segmented" id="sylSubjectFilter">
-            <button class="seg-btn active" data-subject="all">All (63)</button>
-            <button class="seg-btn" data-subject="physics">Physics</button>
-            <button class="seg-btn" data-subject="chemistry">Chemistry</button>
-            <button class="seg-btn" data-subject="maths">Mathematics</button>
+            <button class="seg-btn active" data-subject="all" data-i18n="all">All</button>
+            <button class="seg-btn" data-subject="physics" data-i18n="physics">Physics</button>
+            <button class="seg-btn" data-subject="chemistry" data-i18n="chemistry">Chemistry</button>
+            <button class="seg-btn" data-subject="maths" data-i18n="maths">Mathematics</button>
           </div>
           <div class="toolbar-right">
             <select id="sylSmartFilter" class="select-input">
@@ -492,12 +529,12 @@
           <table class="syllabus-table">
             <thead>
               <tr>
-                <th>Chapter</th>
-                <th>ROI Tier</th>
-                <th>Status</th>
-                <th>Confidence</th>
-                <th>PYQs</th>
-                <th>Last Revised</th>
+                <th data-i18n="sylColChapter">Chapter</th>
+                <th data-i18n="sylColTier">ROI Tier</th>
+                <th data-i18n="sylColStatus">Status</th>
+                <th data-i18n="sylColConf">Confidence</th>
+                <th data-i18n="sylColPyq">PYQs</th>
+                <th data-i18n="sylColRevised">Last Revised</th>
               </tr>
             </thead>
             <tbody id="syllabusTbody"></tbody>
@@ -506,27 +543,31 @@
       </section>
     </main>
 
-    <!-- Tablet / Mobile Floating Glass Bottom Dock -->
+    <!-- Tablet / Mobile Floating Glass Bottom Dock (6 items) -->
     <nav class="bottom-nav" aria-label="Mobile Navigation">
       <button class="bnav-item active" data-view="dashboard">
         <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="9" rx="2"/><rect x="14" y="3" width="7" height="5" rx="2"/><rect x="14" y="12" width="7" height="9" rx="2"/><rect x="3" y="16" width="7" height="5" rx="2"/></svg>
-        <small>Home</small>
+        <small data-i18n="navDashboard">Home</small>
+      </button>
+      <button class="bnav-item" data-view="shortnotes">
+        <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14.5 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7.5L14.5 2z"/><polyline points="14 2 14 8 20 8"/></svg>
+        <small data-i18n="navShortNotes">Manzil</small>
       </button>
       <button class="bnav-item" data-view="flashcards">
         <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></svg>
-        <small>Cards</small>
+        <small data-i18n="navFlashcards">Cards</small>
       </button>
       <button class="bnav-item" data-view="notes">
         <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 19.5v-15A2.5 2.5 0 0 1 6.5 2H20v20H6.5a2.5 2.5 0 0 1 0-5H20"/></svg>
-        <small>Notes</small>
+        <small data-i18n="navNotes">Formulas</small>
       </button>
       <button class="bnav-item" data-view="mocks">
         <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 3v18h18"/><path d="m19 9-5 5-4-4-3 3"/></svg>
-        <small>Mocks</small>
+        <small data-i18n="navMocks">Mocks</small>
       </button>
       <button class="bnav-item" data-view="syllabus">
         <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 11l3 3L22 4"/><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/></svg>
-        <small>Syllabus</small>
+        <small data-i18n="navSyllabus">Syllabus</small>
       </button>
     </nav>
   </div>
@@ -540,8 +581,8 @@
       </div>
       <div class="cbt-topbar-right">
         <div class="cbt-timer" id="cbtTimerDisplay">01:00:00</div>
-        <button class="btn btn-danger btn-sm" id="cbtExitBtn">Exit</button>
-        <button class="btn btn-primary btn-sm" id="cbtSubmitBtn">Submit &amp; Auto-Analyze</button>
+        <button class="btn btn-danger btn-sm" id="cbtExitBtn" data-i18n="cbtExit">Exit</button>
+        <button class="btn btn-primary btn-sm" id="cbtSubmitBtn" data-i18n="cbtSubmit">Submit &amp; Auto-Analyze</button>
       </div>
     </div>
 
@@ -560,23 +601,23 @@
         <div class="cbt-q-options" id="cbtQOptions"></div>
         <div class="cbt-q-footer">
           <div style="display:flex;gap:8px;flex-wrap:wrap;">
-            <button class="btn btn-secondary" id="cbtMarkReviewBtn">Mark for Review &amp; Next</button>
-            <button class="btn btn-ghost" id="cbtClearBtn">Clear</button>
+            <button class="btn btn-secondary" id="cbtMarkReviewBtn" data-i18n="cbtMarkReview">Mark for Review &amp; Next</button>
+            <button class="btn btn-ghost" id="cbtClearBtn" data-i18n="cbtClear">Clear</button>
           </div>
           <div style="display:flex;gap:8px;">
-            <button class="btn btn-secondary" id="cbtPrevBtn">← Prev</button>
-            <button class="btn btn-primary" id="cbtSaveNextBtn">Save &amp; Next →</button>
+            <button class="btn btn-secondary" id="cbtPrevBtn" data-i18n="cbtPrev">← Prev</button>
+            <button class="btn btn-primary" id="cbtSaveNextBtn" data-i18n="cbtSaveNext">Save &amp; Next →</button>
           </div>
         </div>
       </div>
 
       <aside class="cbt-palette-pane">
-        <h3>Question Palette</h3>
+        <h3 data-i18n="cbtPalette">Question Palette</h3>
         <div class="palette-legend">
-          <span><i class="pal-dot answered"></i> Answered</span>
-          <span><i class="pal-dot not-answered"></i> Not Answered</span>
-          <span><i class="pal-dot marked"></i> Review</span>
-          <span><i class="pal-dot not-visited"></i> Not Visited</span>
+          <span><i class="pal-dot answered"></i> <span data-i18n="cbtAnswered">Answered</span></span>
+          <span><i class="pal-dot not-answered"></i> <span data-i18n="cbtNotAnswered">Not Answered</span></span>
+          <span><i class="pal-dot marked"></i> <span data-i18n="cbtReview">Review</span></span>
+          <span><i class="pal-dot not-visited"></i> <span data-i18n="cbtNotVisited">Not Visited</span></span>
         </div>
         <div class="palette-grid" id="cbtPaletteGrid"></div>
       </aside>
