@@ -1,0 +1,514 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="light">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="theme-color" content="#4f46e5" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+  <meta name="apple-mobile-web-app-title" content="JEE Sprint '27" />
+  <title>JEE Sprint '27 — Jan Session Revision Hub</title>
+  <link rel="manifest" href="manifest.json" />
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%2318181b'/%3E%3Ctext x='32' y='43' font-family='sans-serif' font-weight='800' font-size='28' fill='%23fff' text-anchor='middle'%3E27%3C/text%3E%3C/svg%3E" />
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap" rel="stylesheet">
+  <!-- KaTeX for crisp LaTeX formula rendering -->
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css" crossorigin="anonymous">
+  <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.js" crossorigin="anonymous"></script>
+  <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/contrib/auto-render.min.js" crossorigin="anonymous"></script>
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <div class="app-shell">
+    <!-- Sidebar Navigation (Desktop & Landscape Tablet) -->
+    <aside class="sidebar">
+      <div class="brand">
+        <div class="brand-mark">27</div>
+        <div class="brand-text">
+          <span class="brand-title">JEE Sprint '27</span>
+          <span class="brand-sub">Jan Session Hub</span>
+        </div>
+      </div>
+
+      <div class="countdown-pill" id="sidebarCountdown" title="Click to change target exam date">
+        <div class="countdown-num" id="daysLeftNum">--</div>
+        <div class="countdown-meta">
+          <span class="countdown-label">days to Jan Attempt</span>
+          <span class="countdown-date" id="targetDateLabel">Jan 22, 2027</span>
+        </div>
+      </div>
+
+      <nav class="nav-list" aria-label="Main Navigation">
+        <button class="nav-item active" data-view="dashboard">
+          <span class="nav-icon">◈</span>
+          <span>Dashboard</span>
+        </button>
+        <button class="nav-item" data-view="flashcards">
+          <span class="nav-icon">⚡</span>
+          <span>Flashcards</span>
+          <span class="nav-badge" id="dueBadge">0</span>
+        </button>
+        <button class="nav-item" data-view="notes">
+          <span class="nav-icon">∑</span>
+          <span>Formula Sheets</span>
+        </button>
+        <button class="nav-item" data-view="mocks">
+          <span class="nav-icon">↗</span>
+          <span>NTA Mocks & PYPs</span>
+        </button>
+        <button class="nav-item" data-view="syllabus">
+          <span class="nav-icon">☑</span>
+          <span>Syllabus Tracker</span>
+        </button>
+      </nav>
+
+      <!-- Persistent Study / Mock Timer -->
+      <div class="timer-widget">
+        <div class="timer-header">
+          <span class="timer-title" id="timerModeLabel">Focus Sprint</span>
+          <div class="timer-presets">
+            <button class="preset-btn active" data-mins="25" data-label="Focus Sprint">25m</button>
+            <button class="preset-btn" data-mins="50" data-label="Deep Block">50m</button>
+            <button class="preset-btn" data-mins="180" data-label="NTA Mock">3h</button>
+          </div>
+        </div>
+        <div class="timer-display" id="timerDisplay">25:00</div>
+        <div class="timer-controls">
+          <button class="btn btn-primary btn-sm" id="timerToggleBtn">Start</button>
+          <button class="btn btn-ghost btn-sm" id="timerResetBtn">Reset</button>
+        </div>
+      </div>
+
+      <div class="sidebar-footer">
+        <button class="icon-action" id="themeToggleBtn" title="Toggle Dark/Light Mode">◐ Theme</button>
+        <button class="icon-action" id="exportBtn" title="Backup data as JSON">↓ Backup</button>
+        <label class="icon-action" title="Restore JSON backup">
+          ↑ Restore
+          <input type="file" id="importInput" accept=".json" hidden />
+        </label>
+      </div>
+    </aside>
+
+    <!-- Main Content Viewport -->
+    <main class="main-content">
+      <!-- ==================== VIEW: DASHBOARD ==================== -->
+      <section class="view active" id="view-dashboard">
+        <header class="view-header">
+          <div>
+            <h1>Command Center</h1>
+            <p class="subtitle">2,200+ chapter-wise flashcards, formula sheets, and NTA-style mock auto-analysis.</p>
+          </div>
+          <div class="header-actions">
+            <button class="btn btn-secondary" data-jump="mocks">Take NTA Mock →</button>
+            <button class="btn btn-primary" data-jump="flashcards">Chapter Flashcards →</button>
+          </div>
+        </header>
+
+        <div class="kpi-grid">
+          <div class="kpi-card">
+            <span class="kpi-label">Weighted Readiness</span>
+            <div class="kpi-value" id="kpiReadiness">0%</div>
+            <span class="kpi-foot" id="kpiChaptersDone">0 / 63 chapters done</span>
+          </div>
+          <div class="kpi-card">
+            <span class="kpi-label">Flashcards Bank</span>
+            <div class="kpi-value accent-indigo" id="kpiDueCards">0</div>
+            <span class="kpi-foot" id="kpiReviewedToday">0 reviewed today</span>
+          </div>
+          <div class="kpi-card">
+            <span class="kpi-label">Latest Mock Score</span>
+            <div class="kpi-value accent-emerald" id="kpiLatestMock">—</div>
+            <span class="kpi-foot" id="kpiEstPercentile">Take or log a mock</span>
+          </div>
+          <div class="kpi-card">
+            <span class="kpi-label">Open Mistakes</span>
+            <div class="kpi-value accent-rose" id="kpiOpenMistakes">0</div>
+            <span class="kpi-foot" id="kpiTopErrorType">Auto-captured from mocks</span>
+          </div>
+        </div>
+
+        <div class="dash-grid">
+          <div class="card">
+            <div class="card-head">
+              <h2>Subject Readiness (Weightage-Adjusted)</h2>
+              <button class="link-btn" data-jump="syllabus">Open Tracker →</button>
+            </div>
+            <div id="subjectBars" class="subject-bars"></div>
+            <div class="tier-legend">
+              <span class="dot phy"></span> Physics
+              <span class="dot chem"></span> Chemistry
+              <span class="dot math"></span> Mathematics
+            </div>
+          </div>
+
+          <div class="card">
+            <div class="card-head">
+              <h2>Highest-ROI Next Actions</h2>
+              <span class="pill-muted">Auto-prioritized</span>
+            </div>
+            <ul class="action-list" id="roiRecommendations"></ul>
+          </div>
+
+          <div class="card span-2">
+            <div class="card-head">
+              <h2>Mock Score Progression (/ 300)</h2>
+              <button class="link-btn" data-jump="mocks">Open NTA Mocks →</button>
+            </div>
+            <div id="dashMockChart" class="chart-box"></div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ==================== VIEW: CHAPTER-WISE FLASHCARDS ==================== -->
+      <section class="view" id="view-flashcards">
+        <!-- Mode A: Chapter Deck Browser -->
+        <div id="fcBrowserView">
+          <header class="view-header">
+            <div>
+              <h1>Chapter-Wise Flashcards</h1>
+              <p class="subtitle" id="fcBankSubtitle">35+ exam-grade cards per chapter — formulas, equations, graphs, diagrams & JEE traps.</p>
+            </div>
+            <div class="header-actions">
+              <button class="btn btn-secondary" id="studyAllGraphsBtn">📈 Drill All Graphs & Diagrams</button>
+              <button class="btn btn-primary" id="addCardModalBtn">+ Custom Card</button>
+            </div>
+          </header>
+
+          <div class="toolbar">
+            <div class="segmented" id="fcSubjectFilter">
+              <button class="seg-btn active" data-subject="all">All</button>
+              <button class="seg-btn" data-subject="physics">Physics</button>
+              <button class="seg-btn" data-subject="chemistry">Chemistry</button>
+              <button class="seg-btn" data-subject="maths">Mathematics</button>
+            </div>
+            <div class="toolbar-right">
+              <select id="fcTagFilter" class="select-input">
+                <option value="all">All Card Types</option>
+                <option value="Formula">Formulas</option>
+                <option value="Graph">Graphs & Diagrams</option>
+                <option value="JEE Trap">JEE Traps</option>
+                <option value="Reaction">Reactions</option>
+                <option value="Shortcut">Shortcuts</option>
+                <option value="Concept">Concepts</option>
+                <option value="NCERT Fact">NCERT Facts</option>
+              </select>
+              <input type="search" id="fcChapterSearch" class="search-input" placeholder="Search chapter or card topic..." />
+            </div>
+          </div>
+
+          <div id="fcChapterGrid" class="chapter-deck-grid"></div>
+        </div>
+
+        <!-- Mode B: Active Study Deck Player -->
+        <div id="fcPlayerView" hidden>
+          <header class="view-header">
+            <div>
+              <button class="btn btn-ghost btn-sm" id="fcBackToDecksBtn" style="margin-bottom:6px;padding-left:0;">← All Chapters</button>
+              <h1 id="fcDeckTitle">Chapter Deck</h1>
+              <p class="subtitle" id="fcDeckMeta">Tap card or press <kbd>Space</kbd> to flip · Swipe right (Good) / left (Again) on tablet · Keys <kbd>1</kbd>–<kbd>4</kbd></p>
+            </div>
+            <div class="header-actions">
+              <button class="btn btn-secondary" id="cramModeBtn">Mode: Due Queue</button>
+              <button class="btn btn-secondary" id="shuffleDeckBtn">🔀 Shuffle</button>
+              <button class="btn btn-primary" id="addCardToChapterBtn">+ Add Card Here</button>
+            </div>
+          </header>
+
+          <div class="toolbar">
+            <div class="segmented" id="fcDeckTagTabs">
+              <button class="seg-btn active" data-tag="all">All</button>
+              <button class="seg-btn" data-tag="Formula">Formulas</button>
+              <button class="seg-btn" data-tag="Graph">Graphs/Diagrams</button>
+              <button class="seg-btn" data-tag="JEE Trap">Traps</button>
+              <button class="seg-btn" data-tag="Shortcut">Shortcuts</button>
+            </div>
+            <div class="fc-stats" id="fcQueueStats">0 due · 0 mastered</div>
+          </div>
+
+          <div class="deck-progress-bar">
+            <div class="deck-progress-fill" id="fcDeckProgressFill"></div>
+          </div>
+
+          <div class="flashcard-stage" id="flashcardStage"></div>
+        </div>
+      </section>
+
+      <!-- ==================== VIEW: FORMULA SHEETS ==================== -->
+      <section class="view" id="view-notes">
+        <header class="view-header">
+          <div>
+            <h1>High-Yield Formula Sheets & Short Notes</h1>
+            <p class="subtitle">Rationalized JEE Main 2027 syllabus — formulas, NCERT exceptions, and exam traps.</p>
+          </div>
+          <div class="header-actions">
+            <button class="btn btn-secondary" id="blurModeBtn" title="Hide formulas to test active recall">
+              👁 Recall Blur: OFF
+            </button>
+            <button class="btn btn-secondary" id="printNotesBtn">🖨 Print View</button>
+            <button class="btn btn-primary" id="addNoteModalBtn">+ Add Formula</button>
+          </div>
+        </header>
+
+        <div class="toolbar">
+          <div class="segmented" id="notesSubjectFilter">
+            <button class="seg-btn active" data-subject="all">All</button>
+            <button class="seg-btn" data-subject="physics">Physics</button>
+            <button class="seg-btn" data-subject="chemistry">Chemistry</button>
+            <button class="seg-btn" data-subject="maths">Mathematics</button>
+          </div>
+          <div class="toolbar-right">
+            <label class="toggle-chip">
+              <input type="checkbox" id="bookmarksOnlyToggle" />
+              <span>★ Bookmarked Only</span>
+            </label>
+            <input type="search" id="notesSearch" class="search-input" placeholder="Search formula, reaction, trap..." />
+          </div>
+        </div>
+
+        <div id="notesContainer" class="notes-grid"></div>
+      </section>
+
+      <!-- ==================== VIEW: NTA MOCKS, PYPs & AUTO-ANALYZER ==================== -->
+      <section class="view" id="view-mocks">
+        <header class="view-header">
+          <div>
+            <h1>NTA Mock Tests, PYPs & Auto-Analyzer</h1>
+            <p class="subtitle">Take built-in NTA CBT mocks with instant automatic analysis, or launch official NTA portals & PYP OMR companion.</p>
+          </div>
+          <div class="header-actions">
+            <button class="btn btn-secondary" id="addMistakeBtn">+ Log Mistake</button>
+            <button class="btn btn-secondary" id="openOmrCompanionBtn">📋 External NTA OMR Analyzer</button>
+            <button class="btn btn-primary" id="addMockBtn">+ Manual Score Log</button>
+          </div>
+        </header>
+
+        <div class="segmented subtab-bar" id="mocksSubtabs">
+          <button class="seg-btn active" data-subtab="cbt-hub">NTA Mocks & PYPs</button>
+          <button class="seg-btn" data-subtab="auto-report">Auto-Analysis Report</button>
+          <button class="seg-btn" data-subtab="mock-log">Score History</button>
+          <button class="seg-btn" data-subtab="mistake-log">Mistake Notebook</button>
+        </div>
+
+        <!-- Subtab 1: NTA Mocks & PYPs Hub -->
+        <div class="subtab-panel active" id="panel-cbt-hub">
+          <div class="card" style="margin-bottom:16px;">
+            <div class="card-head">
+              <h2>Direct Official NTA & JEE Main Portals</h2>
+              <span class="pill-muted">Opens in new tab</span>
+            </div>
+            <div id="ntaPortalsGrid" class="portal-grid"></div>
+          </div>
+
+          <div class="card" style="margin-bottom:16px;">
+            <div class="card-head">
+              <h2>Built-In Interactive NTA CBT Mocks (Auto-Analyzed on Submit!)</h2>
+              <span class="tag tier1">+4 / −1 Marking</span>
+            </div>
+            <div id="builtinMocksGrid" class="mock-cards-grid"></div>
+          </div>
+
+          <div class="card table-card">
+            <div style="padding:16px 20px;border-bottom:1px solid var(--border);display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;">
+              <div>
+                <h2 style="font-size:15.5px;">Last Years' JEE Main Shift Papers (2024 – 2026)</h2>
+                <p style="font-size:12.5px;color:var(--ink-secondary);margin-top:2px;">Open on official NTA archive or launch our Synced OMR Companion to auto-score & analyze your attempt.</p>
+              </div>
+            </div>
+            <table class="syllabus-table">
+              <thead>
+                <tr>
+                  <th>Paper / Shift</th>
+                  <th>Difficulty</th>
+                  <th>99 %ile Mark</th>
+                  <th>Actions</th>
+                </tr>
+              </thead>
+              <tbody id="pypArchiveTbody"></tbody>
+            </table>
+          </div>
+        </div>
+
+        <!-- Subtab 2: Auto-Analysis Report -->
+        <div class="subtab-panel" id="panel-auto-report">
+          <div id="autoAnalysisContainer"></div>
+        </div>
+
+        <!-- Subtab 3: Score History -->
+        <div class="subtab-panel" id="panel-mock-log">
+          <div class="dash-grid">
+            <div class="card span-2">
+              <div class="card-head">
+                <h2>Score Trend (/ 300)</h2>
+                <span class="pill-muted">Jan-session percentile estimates are approximate</span>
+              </div>
+              <div id="mocksDetailChart" class="chart-box"></div>
+            </div>
+          </div>
+          <div class="card table-card" style="margin-top: 16px;">
+            <table class="syllabus-table">
+              <thead>
+                <tr>
+                  <th>Mock Test</th>
+                  <th>Date</th>
+                  <th>Physics</th>
+                  <th>Chemistry</th>
+                  <th>Maths</th>
+                  <th>Total / 300</th>
+                  <th>Est. %ile</th>
+                  <th>Accuracy</th>
+                  <th></th>
+                </tr>
+              </thead>
+              <tbody id="mocksTbody"></tbody>
+            </table>
+          </div>
+        </div>
+
+        <!-- Subtab 4: Mistake Notebook -->
+        <div class="subtab-panel" id="panel-mistake-log">
+          <div class="dash-grid" style="margin-bottom: 16px;">
+            <div class="card span-2">
+              <div class="card-head">
+                <h2>Where Are You Losing Marks?</h2>
+                <div class="toolbar-right">
+                  <select id="mistakeSubjectFilter" class="select-input">
+                    <option value="all">All Subjects</option>
+                    <option value="physics">Physics</option>
+                    <option value="chemistry">Chemistry</option>
+                    <option value="maths">Mathematics</option>
+                  </select>
+                  <select id="mistakeStatusFilter" class="select-input">
+                    <option value="open">Open Mistakes</option>
+                    <option value="all">All Mistakes</option>
+                    <option value="resolved">Resolved</option>
+                  </select>
+                </div>
+              </div>
+              <div id="errorBreakdownBars" class="error-bars"></div>
+            </div>
+          </div>
+          <div id="mistakesList" class="mistakes-grid"></div>
+        </div>
+      </section>
+
+      <!-- ==================== VIEW: SYLLABUS TRACKER ==================== -->
+      <section class="view" id="view-syllabus">
+        <header class="view-header">
+          <div>
+            <h1>JEE Main 2027 Syllabus & Weightage Tracker</h1>
+            <p class="subtitle">Track status, confidence, PYQs (2022–2026), and jump straight into any chapter's 35+ flashcards.</p>
+          </div>
+          <div class="header-actions">
+            <button class="btn btn-secondary" id="markAllRevisionReadyBtn">Quick Preset: Syllabus Done</button>
+          </div>
+        </header>
+
+        <div class="toolbar">
+          <div class="segmented" id="sylSubjectFilter">
+            <button class="seg-btn active" data-subject="all">All (63)</button>
+            <button class="seg-btn" data-subject="physics">Physics</button>
+            <button class="seg-btn" data-subject="chemistry">Chemistry</button>
+            <button class="seg-btn" data-subject="maths">Mathematics</button>
+          </div>
+          <div class="toolbar-right">
+            <select id="sylSmartFilter" class="select-input">
+              <option value="all">Filter: All Chapters</option>
+              <option value="tier1">Tier 1 (High ROI Only)</option>
+              <option value="weak">Weak / Low Confidence</option>
+              <option value="pyq-pending">PYQs Pending</option>
+              <option value="stale">Stale (&gt;10d since revision)</option>
+            </select>
+            <input type="search" id="sylSearch" class="search-input" placeholder="Search chapter..." />
+          </div>
+        </div>
+
+        <div class="card table-card">
+          <table class="syllabus-table">
+            <thead>
+              <tr>
+                <th>Chapter</th>
+                <th>ROI Tier</th>
+                <th>Status</th>
+                <th>Confidence</th>
+                <th>PYQs</th>
+                <th>Last Revised</th>
+              </tr>
+            </thead>
+            <tbody id="syllabusTbody"></tbody>
+          </table>
+        </div>
+      </section>
+    </main>
+
+    <!-- Tablet / Mobile Bottom Navigation Bar -->
+    <nav class="bottom-nav" aria-label="Mobile Navigation">
+      <button class="bnav-item active" data-view="dashboard"><span>◈</span><small>Home</small></button>
+      <button class="bnav-item" data-view="flashcards"><span>⚡</span><small>Cards</small></button>
+      <button class="bnav-item" data-view="notes"><span>∑</span><small>Notes</small></button>
+      <button class="bnav-item" data-view="mocks"><span>↗</span><small>Mocks</small></button>
+      <button class="bnav-item" data-view="syllabus"><span>☑</span><small>Syllabus</small></button>
+    </nav>
+  </div>
+
+  <!-- ==================== FULL-SCREEN NTA CBT EXAM OVERLAY ==================== -->
+  <div class="cbt-overlay" id="cbtOverlay" hidden>
+    <div class="cbt-topbar">
+      <div class="cbt-title-wrap">
+        <span class="cbt-badge">NTA CBT</span>
+        <strong id="cbtTestTitle">Mock Test</strong>
+      </div>
+      <div class="cbt-topbar-right">
+        <div class="cbt-timer" id="cbtTimerDisplay">01:00:00</div>
+        <button class="btn btn-danger btn-sm" id="cbtExitBtn">Exit</button>
+        <button class="btn btn-primary btn-sm" id="cbtSubmitBtn">Submit &amp; Auto-Analyze</button>
+      </div>
+    </div>
+
+    <div class="cbt-subject-bar" id="cbtSubjectBar"></div>
+
+    <div class="cbt-body">
+      <div class="cbt-question-pane">
+        <div class="cbt-q-head">
+          <span id="cbtQNumber" style="font-weight:700;">Question 1</span>
+          <div style="display:flex;gap:8px;align-items:center;">
+            <span class="pill-muted" id="cbtQChapter">Chapter</span>
+            <span class="tag tier1" id="cbtQMarking">+4 / −1</span>
+          </div>
+        </div>
+        <div class="cbt-q-stem" id="cbtQStem"></div>
+        <div class="cbt-q-options" id="cbtQOptions"></div>
+        <div class="cbt-q-footer">
+          <div style="display:flex;gap:8px;flex-wrap:wrap;">
+            <button class="btn btn-secondary" id="cbtMarkReviewBtn">Mark for Review &amp; Next</button>
+            <button class="btn btn-ghost" id="cbtClearBtn">Clear Response</button>
+          </div>
+          <div style="display:flex;gap:8px;">
+            <button class="btn btn-secondary" id="cbtPrevBtn">← Prev</button>
+            <button class="btn btn-primary" id="cbtSaveNextBtn">Save &amp; Next →</button>
+          </div>
+        </div>
+      </div>
+
+      <aside class="cbt-palette-pane">
+        <h3>Question Palette</h3>
+        <div class="palette-legend">
+          <span><i class="pal-dot answered"></i> Answered</span>
+          <span><i class="pal-dot not-answered"></i> Not Answered</span>
+          <span><i class="pal-dot marked"></i> Review</span>
+          <span><i class="pal-dot not-visited"></i> Not Visited</span>
+        </div>
+        <div class="palette-grid" id="cbtPaletteGrid"></div>
+      </aside>
+    </div>
+  </div>
+
+  <!-- ==================== MODALS & TOAST ==================== -->
+  <div class="modal-backdrop" id="modalBackdrop" hidden>
+    <div class="modal" role="dialog" aria-modal="true" id="modalContent"></div>
+  </div>
+  <div class="toast" id="toast" hidden></div>
+
+  <script type="module" src="app.js"></script>
+</body>
+</html>

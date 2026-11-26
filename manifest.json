@@ -1,0 +1,9 @@
+{
+  "name": "JEE Sprint '27 — Jan Session Revision Hub",
+  "short_name": "JEE Sprint '27",
+  "description": "2,200+ chapter-wise JEE Main 2027 flashcards with diagrams, formula sheets, syllabus tracker, and NTA CBT mock tests with auto-analysis.",
+  "start_url": "./index.html",
+  "display": "standalone",
+  "background_color": "#f6f5f1",
+  "theme_color": "#4f46e5"
+}
