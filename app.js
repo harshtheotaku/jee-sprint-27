@@ -9,6 +9,7 @@ import { DIAGRAMS } from './data/diagrams.js';
 import { NTA_PORTAL_LINKS, PYP_ARCHIVE, BUILTIN_MOCK_TESTS } from './data/mock_tests.js';
 import { MOCK_TESTS_HI } from './data/mock_tests_hi.js';
 import { UI_TEXT, CHAPTER_HI, FORMULA_SHEETS_HI, PORTALS_HI } from './data/i18n.js';
+import { loadChapterPyqs } from './data/pyq/engine.js';
 
 const STORAGE_KEY = 'jeeSprint27_state_v2';
 const BASE_NOTES = [...PHYSICS_NOTES, ...CHEMISTRY_NOTES, ...MATHS_NOTES];
@@ -34,7 +35,8 @@ function defaultState() {
     reviewedToday: { date: todayISO(), count: 0 },
     mocks: [],
     mockReports: [],
-    mistakes: []
+    mistakes: [],
+    pyqProgress: {}    // { [qId]: { chapterId, status: 'correct'|'wrong', userAnswer } }
   };
 }
 
@@ -66,6 +68,18 @@ let ui = {
   fcShuffledOrder: null,
   fcCurrentId: null,
   fcFlipped: false,
+
+  // Chapterwise PYQ Quiz
+  pyqMode: 'browser',      // 'browser' | 'runner'
+  pyqSubject: 'all',
+  pyqTier: 'all',
+  pyqSearch: '',
+  pyqActiveChapterId: null,
+  pyqYearFilter: 'all',    // 'all' | 'latest' | '2026' | '2025' | '2024' | 'older' | 'unsolved' | 'wrong'
+  pyqLoadedList: [],
+  pyqIndex: 0,
+  pyqSelectedOpt: null,    // transient selection before clicking Check
+  pyqChecked: false,
 
   // Syllabus
   sylSubject: 'all',
@@ -273,6 +287,7 @@ function renderCurrentView() {
   if (ui.view === 'dashboard') renderDashboard();
   if (ui.view === 'shortnotes') renderShortNotesView();
   if (ui.view === 'flashcards') renderFlashcardsView();
+  if (ui.view === 'pyq') renderPyqView();
   if (ui.view === 'notes') renderNotes();
   if (ui.view === 'mocks') renderMocksView();
   if (ui.view === 'syllabus') renderSyllabus();
@@ -613,6 +628,7 @@ function renderShortNoteReader() {
       <p class="sn-reader-tagline">${escapeHTML(loc.tagline)}</p>
       <div class="sn-reader-actions">
         <a class="btn btn-primary btn-sm" href="${ytUrl}" target="_blank" rel="noopener noreferrer">${t('snWatchPw', 'Watch Manzil 2027 on @PW-JEEWallah ↗')}</a>
+        <button class="btn btn-secondary btn-sm" onclick="window.__openChapterPyq('${note.chapterId}', 'latest')">${isHi() ? '100+ PYQ हल करें' : 'Solve 100+ PYQs'}</button>
         <button class="btn btn-secondary btn-sm" onclick="window.__openChapterDeck('${note.chapterId}', false)">${t('snPracticeCards', 'Practice Flashcards')}</button>
         <button class="btn btn-secondary btn-sm" id="snMarkRevBtn">${t('markRevised', '✓ Mark Revised')}</button>
         <button class="btn btn-ghost btn-sm" onclick="window.print()">${t('printView', 'Print / PDF')}</button>
@@ -1638,6 +1654,7 @@ function renderSyllabus() {
             <span class="tag ${ch.subject}" style="margin-right:4px;">${subjLabel(ch.subject).slice(0,3)}</span>
             ${escapeHTML(chTopic(ch.id, ch.topic))} · ~${ch.avgQs} Qs ·
             <button class="link-btn" style="font-size:11.5px;" onclick="window.__openShortNote('${ch.id}')">${isHi() ? 'मंज़िल नोट्स' : 'Manzil Notes'}</button> ·
+            <button class="link-btn" style="font-size:11.5px;" onclick="window.__openChapterPyq('${ch.id}', 'latest')">${isHi() ? '100+ PYQ' : '100+ PYQs'}</button> ·
             <button class="link-btn" style="font-size:11.5px;" onclick="window.__openChapterDeck('${ch.id}', false)">${t('navFlashcards', 'Flashcards')}</button>
           </span>
         </td>
@@ -1673,6 +1690,381 @@ function renderSyllabus() {
       </tr>
     `;
   }).join('');
+}
+
+// ==================== CHAPTERWISE PYQ QUIZ (100+ / CHAPTER) ====================
+function renderPyqView() {
+  const browser = document.getElementById('pyqBrowserView');
+  const runner = document.getElementById('pyqRunnerView');
+  if (ui.pyqMode === 'browser') {
+    browser.hidden = false;
+    runner.hidden = true;
+    renderPyqBrowser();
+  } else {
+    browser.hidden = true;
+    runner.hidden = false;
+    renderPyqRunner();
+  }
+}
+
+function renderPyqBrowser() {
+  const progEntries = Object.values(state.pyqProgress || {});
+  const totSolved = progEntries.length;
+  const totCorrect = progEntries.filter(p => p.status === 'correct').length;
+  const overallAcc = totSolved ? Math.round((totCorrect / totSolved) * 100) : 0;
+  document.getElementById('pyqOverallStats').textContent = isHi()
+    ? `${totSolved} हल किए · ${overallAcc}% सटीकता`
+    : `${totSolved} solved · ${overallAcc}% accuracy`;
+
+  const byChapter = {};
+  for (const p of progEntries) {
+    if (!byChapter[p.chapterId]) byChapter[p.chapterId] = { solved: 0, correct: 0 };
+    byChapter[p.chapterId].solved += 1;
+    if (p.status === 'correct') byChapter[p.chapterId].correct += 1;
+  }
+
+  const q = ui.pyqSearch.trim().toLowerCase();
+  const list = SYLLABUS_DATA.filter(ch => {
+    if (ui.pyqSubject !== 'all' && ch.subject !== ui.pyqSubject) return false;
+    if (ui.pyqTier !== 'all' && String(ch.weight) !== ui.pyqTier) return false;
+    if (!q) return true;
+    return `${ch.name} ${chName(ch.id)} ${ch.topic}`.toLowerCase().includes(q);
+  });
+
+  const grid = document.getElementById('pyqChapterGrid');
+  if (!list.length) {
+    grid.innerHTML = `<div class="card empty-state">${isHi() ? 'कोई अध्याय नहीं मिला।' : 'No chapters match this filter.'}</div>`;
+    return;
+  }
+
+  grid.innerHTML = list.map(ch => {
+    const st = byChapter[ch.id] || { solved: 0, correct: 0 };
+    const acc = st.solved ? Math.round((st.correct / st.solved) * 100) : 0;
+    const pct = Math.min(100, Math.round((st.solved / 100) * 100));
+    const tierTxt = ch.weight === 1 ? t('tier1', 'Tier 1') : ch.weight === 2 ? t('tier2', 'Tier 2') : t('tier3', 'Tier 3');
+    return `
+      <article class="deck-card">
+        <div class="deck-card-top">
+          <span class="tag ${ch.subject}">${subjLabel(ch.subject)}</span>
+          <div style="display:flex;gap:5px;align-items:center;">
+            <span class="pill-muted">100+ PYQs</span>
+            <span class="tag tier${ch.weight}">${tierTxt}</span>
+          </div>
+        </div>
+        <div class="deck-card-title">${escapeHTML(chName(ch.id, ch.name))}</div>
+        <div class="deck-card-stats">
+          <span>${isHi() ? '2026–2022 प्राथमिकता' : '2026 → 2022'}</span>
+          <span>·</span>
+          <span style="color:var(--ink);font-weight:700;">${st.solved} ${isHi() ? 'हल' : 'solved'}</span>
+          ${st.solved ? `<span>·</span><span>${acc}% ${isHi() ? 'सही' : 'acc'}</span>` : ''}
+        </div>
+        <div class="deck-mini-bar"><div class="deck-mini-fill" style="width:${pct}%"></div></div>
+        <div class="pyq-deck-actions">
+          <button class="btn btn-primary btn-sm" data-pyq-open="${ch.id}" data-pyq-filter="latest">${t('pyqLatestBtn', 'Latest 2026–25')}</button>
+          <button class="btn btn-secondary btn-sm" data-pyq-open="${ch.id}" data-pyq-filter="all">${t('pyqAllBtn', 'All 100+ PYQs')}</button>
+        </div>
+        <button class="btn btn-ghost btn-sm" style="width:100%;" data-pyq-cbt="${ch.id}">
+          ${t('pyqTimedBtn', '25Q Timed Chapter CBT (Auto-Analyzed)')}
+        </button>
+      </article>
+    `;
+  }).join('');
+}
+
+async function openChapterPyq(chapterId, yearFilter = 'latest') {
+  ui.pyqMode = 'runner';
+  ui.pyqActiveChapterId = chapterId;
+  ui.pyqYearFilter = yearFilter;
+  ui.pyqIndex = 0;
+  ui.pyqSelectedOpt = null;
+  ui.pyqChecked = false;
+  ui.pyqLoadedList = [];
+  switchView('pyq');
+
+  const el = document.getElementById('pyqRunnerContent');
+  el.innerHTML = `<div class="card empty-state">${isHi() ? '100+ सत्यापित PYQ लोड हो रहे हैं...' : 'Loading 100+ verified chapter PYQs...'}</div>`;
+
+  try {
+    ui.pyqLoadedList = await loadChapterPyqs(chapterId);
+    renderPyqRunner();
+  } catch (err) {
+    el.innerHTML = `<div class="card empty-state">Could not load chapter PYQ bank (${escapeHTML(err.message)}).</div>`;
+  }
+}
+
+function getFilteredPyqList() {
+  const list = ui.pyqLoadedList || [];
+  const prog = state.pyqProgress || {};
+  if (ui.pyqYearFilter === 'latest') return list.filter(q => q.year >= 2025);
+  if (ui.pyqYearFilter === '2026') return list.filter(q => q.year === 2026);
+  if (ui.pyqYearFilter === '2025') return list.filter(q => q.year === 2025);
+  if (ui.pyqYearFilter === '2024') return list.filter(q => q.year === 2024);
+  if (ui.pyqYearFilter === 'older') return list.filter(q => q.year <= 2023);
+  if (ui.pyqYearFilter === 'unsolved') return list.filter(q => !prog[q.id]);
+  if (ui.pyqYearFilter === 'wrong') return list.filter(q => prog[q.id]?.status === 'wrong');
+  return list;
+}
+
+function renderPyqRunner() {
+  const el = document.getElementById('pyqRunnerContent');
+  const all = ui.pyqLoadedList || [];
+  const filtered = getFilteredPyqList();
+  const prog = state.pyqProgress || {};
+
+  const chSolved = all.filter(q => prog[q.id]).length;
+  const chCorrect = all.filter(q => prog[q.id]?.status === 'correct').length;
+  const chWrong = chSolved - chCorrect;
+  const chScore = chCorrect * 4 - chWrong;
+  const chAcc = chSolved ? Math.round((chCorrect / chSolved) * 100) : 0;
+
+  if (ui.pyqIndex >= filtered.length) ui.pyqIndex = Math.max(0, filtered.length - 1);
+  const q = filtered[ui.pyqIndex];
+
+  const count26 = all.filter(x => x.year === 2026).length;
+  const count25 = all.filter(x => x.year === 2025).length;
+  const countLatest = count26 + count25;
+  const countWrong = all.filter(x => prog[x.id]?.status === 'wrong').length;
+
+  const filterBar = `
+    <div class="toolbar" style="margin-bottom:12px;">
+      <div class="segmented" id="pyqYearTabs">
+        <button class="seg-btn ${ui.pyqYearFilter === 'latest' ? 'active' : ''}" data-yf="latest">${isHi() ? '2026–25 नवीनतम' : 'Latest 2026–25'} (${countLatest})</button>
+        <button class="seg-btn ${ui.pyqYearFilter === 'all' ? 'active' : ''}" data-yf="all">${t('all', 'All')} (${all.length})</button>
+        <button class="seg-btn ${ui.pyqYearFilter === '2026' ? 'active' : ''}" data-yf="2026">2026 (${count26})</button>
+        <button class="seg-btn ${ui.pyqYearFilter === '2025' ? 'active' : ''}" data-yf="2025">2025 (${count25})</button>
+        <button class="seg-btn ${ui.pyqYearFilter === '2024' ? 'active' : ''}" data-yf="2024">2024</button>
+        <button class="seg-btn ${ui.pyqYearFilter === 'older' ? 'active' : ''}" data-yf="older">2023–22</button>
+        <button class="seg-btn ${ui.pyqYearFilter === 'unsolved' ? 'active' : ''}" data-yf="unsolved">${isHi() ? 'अनसुलझे' : 'Unsolved'}</button>
+        <button class="seg-btn ${ui.pyqYearFilter === 'wrong' ? 'active' : ''}" data-yf="wrong">${isHi() ? 'गलत' : 'Wrong'} (${countWrong})</button>
+      </div>
+    </div>
+  `;
+
+  const headerHtml = `
+    <div class="pyq-runner-head">
+      <div>
+        <button class="btn btn-ghost btn-sm" id="pyqBackBtn" style="padding-left:0;margin-bottom:4px;">${t('pyqBackBtn', '← All 63 Chapters')}</button>
+        <h2 style="font-size:21px;">${escapeHTML(chName(ui.pyqActiveChapterId))}</h2>
+        <p style="font-size:12.5px;color:var(--ink-secondary);margin-top:2px;">
+          ${all.length} ${isHi() ? 'सत्यापित PYQ · 2026 से 2022 क्रमबद्ध' : 'verified PYQs · sorted latest-first (2026 → 2022)'}
+        </p>
+      </div>
+      <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;">
+        <span class="fc-stats">${chSolved}/${all.length} · ${chAcc}% · ${chScore >= 0 ? '+' : ''}${chScore}</span>
+        <button class="btn btn-primary btn-sm" id="pyqLaunchCbtBtn">${t('pyqTimedBtn', '25Q Timed CBT')}</button>
+        <button class="btn btn-secondary btn-sm" onclick="window.__openShortNote('${ui.pyqActiveChapterId}')">${isHi() ? 'मंज़िल नोट्स' : 'Manzil Notes'}</button>
+      </div>
+    </div>
+  `;
+
+  if (!q) {
+    el.innerHTML = headerHtml + filterBar + `<div class="card empty-state">${isHi() ? 'इस फ़िल्टर में कोई प्रश्न नहीं बचा!' : 'No questions in this filter! Try switching to All.'}</div>`;
+    wirePyqRunnerCommon();
+    return;
+  }
+
+  const saved = prog[q.id];
+  const isRevealed = ui.pyqChecked || !!saved;
+  const userAns = saved ? saved.userAnswer : ui.pyqSelectedOpt;
+  const letters = ['A', 'B', 'C', 'D'];
+  let isRight = false;
+  if (isRevealed && userAns !== null && userAns !== undefined) {
+    isRight = q.type === 'mcq' ? userAns === q.answer : isNumericalMatch(userAns, q.answer);
+  }
+
+  const stripHtml = `
+    <div class="pyq-q-strip" id="pyqNumStrip">
+      ${filtered.map((item, idx) => {
+        const st = prog[item.id]?.status;
+        const cls = `${st === 'correct' ? 'ok' : st === 'wrong' ? 'bad' : ''} ${idx === ui.pyqIndex ? 'active' : ''}`;
+        return `<button class="pyq-num-pill ${cls}" data-pyq-jump="${idx}">${idx + 1}</button>`;
+      }).join('')}
+    </div>
+  `;
+
+  let inputHtml = '';
+  if (q.type === 'mcq') {
+    inputHtml = `<div class="pyq-opt-list">
+      ${q.options.map((opt, idx) => {
+        let cls = '';
+        if (isRevealed) {
+          if (idx === q.answer) cls = 'correct';
+          else if (idx === userAns) cls = 'wrong';
+        } else if (userAns === idx) {
+          cls = 'selected';
+        }
+        return `<button class="pyq-opt ${cls}" data-pyq-opt="${idx}" ${isRevealed ? 'disabled' : ''}>
+          <span class="pyq-opt-letter">${letters[idx]}</span>
+          <span>${escapeHTML(opt)}</span>
+        </button>`;
+      }).join('')}
+    </div>`;
+  } else {
+    inputHtml = `
+      <div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap;">
+        <input type="text" inputmode="decimal" id="pyqNumInput" class="field-input cbt-num-input"
+          value="${userAns !== null && userAns !== undefined ? escapeHTML(String(userAns)) : ''}"
+          placeholder="${isHi() ? 'संख्यात्मक उत्तर लिखें...' : 'Enter numerical answer...'}" ${isRevealed ? 'disabled' : ''} />
+        ${!isRevealed ? `<button class="btn btn-primary" id="pyqCheckNumBtn">${t('pyqCheckBtn', 'Check Answer')}</button>` : ''}
+      </div>
+    `;
+  }
+
+  const solHtml = isRevealed ? `
+    <div class="pyq-solution-box ${isRight ? 'is-correct' : 'is-wrong'}">
+      <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:8px;">
+        <strong style="color:${isRight ? 'var(--success)' : 'var(--danger)'};">
+          ${isRight ? (isHi() ? '✓ बिल्कुल सही (+4)' : '✓ Correct (+4)') : (isHi() ? '✕ गलत (−1)' : '✕ Incorrect (−1)')}
+          · ${isHi() ? 'सही उत्तर' : 'Answer'}: ${q.type === 'mcq' ? `(${letters[q.answer]})` : escapeHTML(String(q.answer))}
+        </strong>
+        <div style="display:flex;gap:6px;">
+          <button class="btn btn-ghost btn-sm" id="pyqRetryBtn">${isHi() ? 'पुनः प्रयास' : 'Retry'}</button>
+          <button class="btn btn-secondary btn-sm" id="pyqToMistakeBtn">${t('pyqSaveMistake', '+ Save to Mistakes & Cards')}</button>
+        </div>
+      </div>
+      <div><strong>${isHi() ? 'समाधान' : 'Solution'}:</strong> ${escapeHTML(q.solution)}</div>
+    </div>
+  ` : '';
+
+  el.innerHTML = headerHtml + filterBar + stripHtml + `
+    <div class="pyq-question-card">
+      <div class="pyq-q-meta">
+        <div style="display:flex;gap:7px;align-items:center;flex-wrap:wrap;">
+          <span class="pyq-shift-badge">${escapeHTML(q.shift)}</span>
+          <span class="pill-muted">Q${ui.pyqIndex + 1} / ${filtered.length}</span>
+          <span class="tag tier2">${q.type === 'num' ? (isHi() ? 'संख्यात्मक' : 'Numerical') : 'MCQ'} · +4/−1</span>
+          <span class="pill-muted">${escapeHTML(q.diff || 'Moderate')}</span>
+        </div>
+      </div>
+      <div class="pyq-stem">${escapeHTML(q.question)}</div>
+      ${inputHtml}
+      ${solHtml}
+      <div class="pyq-card-footer">
+        <button class="btn btn-secondary" id="pyqPrevBtn" ${ui.pyqIndex === 0 ? 'disabled' : ''}>← ${isHi() ? 'पिछला' : 'Previous'}</button>
+        <div style="display:flex;gap:8px;">
+          ${!isRevealed && q.type === 'mcq' ? `<button class="btn btn-primary" id="pyqCheckMcqBtn" ${userAns === null ? 'disabled' : ''}>${t('pyqCheckBtn', 'Check Answer')}</button>` : ''}
+          <button class="btn btn-primary" id="pyqNextBtn" ${ui.pyqIndex >= filtered.length - 1 ? 'disabled' : ''}>${isHi() ? 'अगला प्रश्न →' : 'Next Question →'}</button>
+        </div>
+      </div>
+    </div>
+  `;
+
+  renderMath(el);
+  wirePyqRunnerCommon();
+
+  // Keep active question pill scrolled into view
+  el.querySelector('.pyq-num-pill.active')?.scrollIntoView({ behavior: 'smooth', inline: 'center', block: 'nearest' });
+
+  el.querySelectorAll('[data-pyq-jump]').forEach(b => b.addEventListener('click', () => {
+    ui.pyqIndex = Number(b.dataset.pyqJump);
+    ui.pyqSelectedOpt = null; ui.pyqChecked = false;
+    renderPyqRunner();
+  }));
+
+  el.querySelectorAll('[data-pyq-opt]').forEach(b => b.addEventListener('click', () => {
+    ui.pyqSelectedOpt = Number(b.dataset.pyqOpt);
+    // Instant check on click for fast Marks-App practice feel!
+    const ok = ui.pyqSelectedOpt === q.answer;
+    state.pyqProgress[q.id] = { chapterId: q.chapterId, status: ok ? 'correct' : 'wrong', userAnswer: ui.pyqSelectedOpt };
+    ui.pyqChecked = true;
+    saveState();
+    renderPyqRunner();
+  }));
+
+  document.getElementById('pyqCheckNumBtn')?.addEventListener('click', () => {
+    const val = document.getElementById('pyqNumInput')?.value.trim();
+    if (!val) return;
+    const ok = isNumericalMatch(val, q.answer);
+    state.pyqProgress[q.id] = { chapterId: q.chapterId, status: ok ? 'correct' : 'wrong', userAnswer: val };
+    ui.pyqChecked = true;
+    saveState();
+    renderPyqRunner();
+  });
+
+  document.getElementById('pyqNumInput')?.addEventListener('keydown', (e) => {
+    if (e.key === 'Enter') document.getElementById('pyqCheckNumBtn')?.click();
+  });
+
+  document.getElementById('pyqRetryBtn')?.addEventListener('click', () => {
+    delete state.pyqProgress[q.id];
+    ui.pyqSelectedOpt = null; ui.pyqChecked = false;
+    saveState();
+    renderPyqRunner();
+  });
+
+  document.getElementById('pyqToMistakeBtn')?.addEventListener('click', () => {
+    const cname = chName(q.chapterId);
+    state.mistakes.unshift({
+      id: 'pyqerr-' + Date.now(), subject: q.subject, chapter: cname,
+      type: 'Conceptual Gap', question: `[${q.shift} PYQ] ${q.question}`, fix: q.solution,
+      resolved: false, convertedToCard: true, createdAt: todayISO()
+    });
+    state.customCards.unshift({
+      id: 'pyqcard-' + Date.now(), chapterId: q.chapterId, subject: q.subject,
+      chapter: cname, tag: 'JEE Trap', front: `[${q.shift} PYQ] ${q.question}`, back: q.solution
+    });
+    saveState(); updateDueBadge();
+    showToast(isHi() ? 'मिस्टेक नोटबुक और फ्लैशकार्ड्स में सहेजा गया!' : 'Saved to Mistake Notebook & Flashcards!');
+  });
+
+  document.getElementById('pyqPrevBtn')?.addEventListener('click', () => {
+    if (ui.pyqIndex > 0) { ui.pyqIndex--; ui.pyqSelectedOpt = null; ui.pyqChecked = false; renderPyqRunner(); }
+  });
+  document.getElementById('pyqNextBtn')?.addEventListener('click', () => {
+    if (ui.pyqIndex < filtered.length - 1) { ui.pyqIndex++; ui.pyqSelectedOpt = null; ui.pyqChecked = false; renderPyqRunner(); }
+  });
+}
+
+function wirePyqRunnerCommon() {
+  document.getElementById('pyqBackBtn')?.addEventListener('click', () => {
+    ui.pyqMode = 'browser';
+    renderPyqView();
+  });
+  document.querySelectorAll('#pyqYearTabs .seg-btn').forEach(b => b.addEventListener('click', () => {
+    ui.pyqYearFilter = b.dataset.yf;
+    ui.pyqIndex = 0; ui.pyqSelectedOpt = null; ui.pyqChecked = false;
+    renderPyqRunner();
+  }));
+  document.getElementById('pyqLaunchCbtBtn')?.addEventListener('click', () => {
+    startChapterTimedCbt(ui.pyqActiveChapterId);
+  });
+}
+
+async function startChapterTimedCbt(chapterId) {
+  const list = await loadChapterPyqs(chapterId);
+  if (!list.length) return;
+  // Prioritize latest 2026-2025 questions: pick top 25 (20 MCQ + 5 Numerical if available)
+  const mcqs = list.filter(q => q.type === 'mcq').slice(0, 20);
+  const nums = list.filter(q => q.type === 'num').slice(0, 5);
+  const picked = [...mcqs, ...nums];
+  if (picked.length < 25) {
+    for (const q of list) {
+      if (!picked.includes(q)) picked.push(q);
+      if (picked.length === 25) break;
+    }
+  }
+  const cname = chName(chapterId);
+  const syntheticTest = {
+    id: `chap-cbt-${chapterId}`,
+    title: `${cname} — Latest 25Q PYQ CBT`,
+    durationMinutes: 45,
+    totalMarks: picked.length * 4,
+    questions: picked.map(q => ({ ...q, chapter: cname }))
+  };
+  cbt = {
+    test: syntheticTest, index: 0, remainingSecs: 45 * 60, startedAt: Date.now(), qEnteredAt: Date.now(),
+    responses: {}, marked: {}, visited: { [syntheticTest.questions[0].id]: true }, timeSpent: {}, timerInterval: null
+  };
+  document.getElementById('cbtTestTitle').textContent = syntheticTest.title;
+  document.getElementById('cbtOverlay').hidden = false;
+  document.body.style.overflow = 'hidden';
+  updateCbtTimerDisplay();
+  cbt.timerInterval = setInterval(() => {
+    cbt.remainingSecs--;
+    updateCbtTimerDisplay();
+    if (cbt.remainingSecs <= 0) submitCbtMock(true);
+  }, 1000);
+  renderCbtQuestion();
 }
 
 // ==================== MODALS ====================
@@ -1895,6 +2287,7 @@ function importBackup(file) {
 // ==================== GLOBAL HELPERS & EVENT WIRING ====================
 window.__openChapterDeck = (cid, cram) => openChapterDeck(cid, !!cram);
 window.__openShortNote = (cid) => openShortNote(cid);
+window.__openChapterPyq = (cid, yf) => openChapterPyq(cid, yf || 'latest');
 window.__startCbt = (tid) => startCbtMock(tid);
 window.__jumpMocksSubtab = (sub) => { ui.mocksSubtab = sub; switchView('mocks'); };
 
@@ -1915,6 +2308,7 @@ function bindEvents() {
     btn.addEventListener('click', () => {
       if (btn.dataset.view === 'flashcards') ui.fcMode = 'browser';
       if (btn.dataset.view === 'shortnotes') ui.snMode = 'browser';
+      if (btn.dataset.view === 'pyq') ui.pyqMode = 'browser';
       switchView(btn.dataset.view);
     });
   });
@@ -1961,6 +2355,24 @@ function bindEvents() {
   document.getElementById('snChapterGrid').addEventListener('click', (e) => {
     const btn = e.target.closest('[data-open-sn]');
     if (btn) openShortNote(btn.dataset.openSn);
+  });
+
+  // Chapterwise PYQ Quiz Browser
+  document.querySelectorAll('#pyqSubjectFilter .seg-btn').forEach(btn => {
+    btn.addEventListener('click', () => {
+      document.querySelectorAll('#pyqSubjectFilter .seg-btn').forEach(b => b.classList.remove('active'));
+      btn.classList.add('active');
+      ui.pyqSubject = btn.dataset.subject;
+      renderPyqBrowser();
+    });
+  });
+  document.getElementById('pyqTierFilter').addEventListener('change', (e) => { ui.pyqTier = e.target.value; renderPyqBrowser(); });
+  document.getElementById('pyqChapterSearch').addEventListener('input', (e) => { ui.pyqSearch = e.target.value; renderPyqBrowser(); });
+  document.getElementById('pyqChapterGrid').addEventListener('click', (e) => {
+    const openBtn = e.target.closest('[data-pyq-open]');
+    if (openBtn) { openChapterPyq(openBtn.dataset.pyqOpen, openBtn.dataset.pyqFilter || 'latest'); return; }
+    const cbtBtn = e.target.closest('[data-pyq-cbt]');
+    if (cbtBtn) startChapterTimedCbt(cbtBtn.dataset.pyqCbt);
   });
 
   // Flashcards

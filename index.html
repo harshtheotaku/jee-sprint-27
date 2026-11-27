@@ -62,6 +62,11 @@
           <span data-i18n="navFlashcards">Flashcards</span>
           <span class="nav-badge" id="dueBadge">0</span>
         </button>
+        <button class="nav-item" data-view="pyq">
+          <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>
+          <span data-i18n="navPyq">PYQ Quiz</span>
+          <span class="nav-badge">6.6k</span>
+        </button>
         <button class="nav-item" data-view="notes">
           <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 19.5v-15A2.5 2.5 0 0 1 6.5 2H20v20H6.5a2.5 2.5 0 0 1 0-5H20"/><path d="M8 7h8"/><path d="M8 11h6"/></svg>
           <span data-i18n="navNotes">Formula Sheets</span>
@@ -120,7 +125,8 @@
             <h1 data-i18n="heroTitle">Focus. Recall. Execute.</h1>
             <p data-i18n="heroDesc">Manzil 2027 one-shot short notes for all 63 chapters, 2,583 flashcards, 40 vector graphs, and NTA CBT mocks — in English &amp; Hindi.</p>
             <div class="hero-actions">
-              <button class="btn btn-hero-primary" data-jump="shortnotes" data-i18n="ctaShortNotes">Manzil 2027 Short Notes</button>
+              <button class="btn btn-hero-primary" data-jump="pyq" data-i18n="navPyq">Chapterwise PYQ Quiz</button>
+              <button class="btn btn-hero-glass" data-jump="shortnotes" data-i18n="ctaShortNotes">Manzil 2027 Short Notes</button>
               <button class="btn btn-hero-glass" data-jump="flashcards" data-i18n="ctaCards">Chapter Flashcards</button>
               <button class="btn btn-hero-glass" data-jump="mocks" data-i18n="ctaMocks">NTA CBT Mock</button>
             </div>
@@ -333,6 +339,50 @@
           </div>
 
           <div class="flashcard-stage" id="flashcardStage"></div>
+        </div>
+      </section>
+
+      <!-- ==================== VIEW: CHAPTERWISE PYQ QUIZ ==================== -->
+      <section class="view" id="view-pyq">
+        <!-- Mode A: 63-Chapter PYQ Bank Browser -->
+        <div id="pyqBrowserView">
+          <header class="view-header">
+            <div>
+              <h1 data-i18n="pyqTitle">Chapterwise PYQ Quiz (100+ / Chapter)</h1>
+              <p class="subtitle" id="pyqBankSubtitle" data-i18n="pyqSubtitle">6,500+ verified JEE Main PYQ questions across all 63 chapters — prioritized 2026 → 2025 → 2024 → 2022.</p>
+            </div>
+            <div class="header-actions">
+              <span class="fc-stats" id="pyqOverallStats">0 solved · 0% acc</span>
+            </div>
+          </header>
+
+          <div class="toolbar">
+            <div class="segmented" id="pyqSubjectFilter">
+              <button class="seg-btn active" data-subject="all" data-i18n="all">All</button>
+              <button class="seg-btn" data-subject="physics" data-i18n="physics">Physics</button>
+              <button class="seg-btn" data-subject="chemistry" data-i18n="chemistry">Chemistry</button>
+              <button class="seg-btn" data-subject="maths" data-i18n="maths">Mathematics</button>
+            </div>
+            <div class="toolbar-right">
+              <select id="pyqTierFilter" class="select-input">
+                <option value="all">All ROI Tiers</option>
+                <option value="1">Tier 1 — High ROI</option>
+                <option value="2">Tier 2 — Core</option>
+                <option value="3">Tier 3 — Bonus</option>
+              </select>
+              <div class="search-wrap">
+                <svg class="search-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>
+                <input type="search" id="pyqChapterSearch" class="search-input" placeholder="Search chapter..." />
+              </div>
+            </div>
+          </div>
+
+          <div id="pyqChapterGrid" class="chapter-deck-grid"></div>
+        </div>
+
+        <!-- Mode B: Interactive Chapter PYQ Practice Runner -->
+        <div id="pyqRunnerView" hidden>
+          <div id="pyqRunnerContent"></div>
         </div>
       </section>
 
@@ -556,6 +606,10 @@
       <button class="bnav-item" data-view="flashcards">
         <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></svg>
         <small data-i18n="navFlashcards">Cards</small>
+      </button>
+      <button class="bnav-item" data-view="pyq">
+        <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><path d="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>
+        <small data-i18n="navPyq">PYQs</small>
       </button>
       <button class="bnav-item" data-view="notes">
         <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 19.5v-15A2.5 2.5 0 0 1 6.5 2H20v20H6.5a2.5 2.5 0 0 1 0-5H20"/></svg>

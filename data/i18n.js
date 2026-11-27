@@ -150,6 +150,17 @@ export const UI_TEXT = {
     pyqPending: 'Pending',
     reviseBtn: 'Revise Today',
 
+    // Chapterwise PYQ Quiz view
+    navPyq: 'PYQ Quiz',
+    pyqTitle: 'Chapterwise PYQ Quiz (100+ / Chapter)',
+    pyqSubtitle: '6,500+ verified JEE Main PYQ questions across all 63 chapters — prioritized 2026 → 2025 → 2024 → 2022.',
+    pyqLatestBtn: 'Latest 2026–25',
+    pyqAllBtn: 'All 100+ PYQs',
+    pyqTimedBtn: '25Q Timed CBT',
+    pyqBackBtn: '← All 63 Chapters',
+    pyqCheckBtn: 'Check Answer',
+    pyqSaveMistake: '+ Save to Mistakes & Cards',
+
     // Error Types map
     errTypes: {
       'Silly / Calc Mistake': 'Silly / Calc Mistake',
@@ -319,6 +330,17 @@ export const UI_TEXT = {
     pyqDone: 'PYQ पूर्ण',
     pyqPending: 'बाकी',
     reviseBtn: 'आज दोहराएँ',
+
+    // Chapterwise PYQ Quiz view
+    navPyq: 'PYQ क्विज़',
+    pyqTitle: 'अध्यायवार PYQ क्विज़ (100+ प्रश्न / अध्याय)',
+    pyqSubtitle: 'सभी 63 अध्यायों के 6,500+ सत्यापित JEE Main PYQ प्रश्न — नवीनतम 2026 → 2025 → 2024 → 2022 प्राथमिकता।',
+    pyqLatestBtn: 'नवीनतम 2026–25',
+    pyqAllBtn: 'सभी 100+ PYQ',
+    pyqTimedBtn: '25Q टाइम्ड CBT',
+    pyqBackBtn: '← सभी 63 अध्याय',
+    pyqCheckBtn: 'उत्तर जाँचें',
+    pyqSaveMistake: '+ मिस्टेक व कार्ड्स में जोड़ें',
 
     // Error Types map
     errTypes: {
