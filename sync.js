@@ -298,6 +298,17 @@ function unsubscribeRealtime() {
   realtimeChannel = null;
 }
 
+export async function signInWithGoogle() {
+  const client = await getClient();
+  const redirectTo = window.location.origin + window.location.pathname;
+  const { data, error } = await client.auth.signInWithOAuth({
+    provider: 'google',
+    options: { redirectTo }
+  });
+  if (error) throw error;
+  return data;
+}
+
 export async function signInWithEmail(email, password) {
   const client = await getClient();
   const { data, error } = await client.auth.signInWithPassword({ email, password });
@@ -376,6 +387,10 @@ export async function initAutoSync(opts) {
     const { data } = await client.auth.getSession();
     if (data?.session?.user) {
       currentUser = data.session.user;
+      // Clean OAuth hash/code params from URL bar after Google login redirect
+      if (window.location.hash.includes('access_token') || window.location.search.includes('code=')) {
+        try { window.history.replaceState({}, document.title, window.location.pathname); } catch {}
+      }
       await pullAndMergeCloud(true);
       await subscribeRealtime();
     } else {
@@ -386,6 +401,9 @@ export async function initAutoSync(opts) {
       if (event === 'SIGNED_IN' && session?.user) {
         const changed = !currentUser || currentUser.id !== session.user.id;
         currentUser = session.user;
+        if (window.location.hash.includes('access_token') || window.location.search.includes('code=')) {
+          try { window.history.replaceState({}, document.title, window.location.pathname); } catch {}
+        }
         if (changed) {
           await pullAndMergeCloud(true);
           await subscribeRealtime();

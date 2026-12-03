@@ -6,6 +6,7 @@ import {
   scheduleCloudPush,
   pullAndMergeCloud,
   pushStateNow,
+  signInWithGoogle,
   signInWithEmail,
   signUpWithEmail,
   signOutCloud,
@@ -437,7 +438,10 @@ function openMobileSidebar() {
   const btn = document.getElementById('mobileMenuBtn');
   if (!sb) return;
   sb.classList.add('open');
-  if (bd) bd.hidden = false;
+  if (bd) {
+    bd.hidden = false;
+    requestAnimationFrame(() => bd.classList.add('open'));
+  }
   if (btn) btn.setAttribute('aria-expanded', 'true');
   document.body.style.overflow = 'hidden';
 }
@@ -448,7 +452,13 @@ function closeMobileSidebar() {
   const btn = document.getElementById('mobileMenuBtn');
   if (!sb) return;
   sb.classList.remove('open');
-  if (bd) bd.hidden = true;
+  if (bd) {
+    bd.classList.remove('open');
+    clearTimeout(closeMobileSidebar._t);
+    closeMobileSidebar._t = setTimeout(() => {
+      if (!sb.classList.contains('open')) bd.hidden = true;
+    }, 260);
+  }
   if (btn) btn.setAttribute('aria-expanded', 'false');
   if (!cbt) document.body.style.overflow = '';
 }
@@ -3060,7 +3070,17 @@ function showCloudSyncModal(initialMode = 'signin') {
   const renderAuthModal = (errMsg = '', infoMsg = '') => {
     openModal(`
       <h2 style="margin-bottom:4px;">${isHi() ? 'स्वचालित क्लाउड सिंक चालू करें' : 'Enable Automatic Cloud Sync'}</h2>
-      <p class="subtitle" style="margin-bottom:12px;">${isHi() ? 'इस डिवाइस पर डेटा अपने-आप सेव हो रहा है। एक बार साइन-इन करें ताकि फोन, टैबलेट और लैपटॉप पर सब ऑटो-सिंक रहे।' : 'Progress auto-saves locally already. Sign in once to automatically sync across your laptop, phone & tablet in real time.'}</p>
+      <p class="subtitle" style="margin-bottom:14px;">${isHi() ? 'इस डिवाइस पर डेटा अपने-आप सेव हो रहा है। एक बार साइन-इन करें ताकि फोन, टैबलेट और लैपटॉप पर सब ऑटो-सिंक रहे।' : 'Progress auto-saves locally already. Sign in once to automatically sync across your laptop, phone & tablet in real time.'}</p>
+      <button type="button" class="btn google-auth-btn" id="googleSignInBtn">
+        <svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true">
+          <path fill="currentColor" d="M21.8 12.23c0-.72-.06-1.41-.18-2.08H12v3.94h5.5a4.7 4.7 0 0 1-2.04 3.08v2.56h3.3c1.93-1.78 3.04-4.4 3.04-7.5Z"/>
+          <path fill="currentColor" opacity=".82" d="M12 22c2.76 0 5.07-.91 6.76-2.47l-3.3-2.56c-.91.61-2.08.97-3.46.97-2.66 0-4.91-1.8-5.72-4.21H2.87v2.64A10.2 10.2 0 0 0 12 22Z"/>
+          <path fill="currentColor" opacity=".64" d="M6.28 13.73a6.12 6.12 0 0 1 0-3.46V7.63H2.87a10.2 10.2 0 0 0 0 8.74l3.41-2.64Z"/>
+          <path fill="currentColor" opacity=".92" d="M12 6.06c1.5 0 2.85.52 3.91 1.53l2.93-2.93C17.06 2.99 14.76 2 12 2A10.2 10.2 0 0 0 2.87 7.63l3.41 2.64C7.09 7.86 9.34 6.06 12 6.06Z"/>
+        </svg>
+        <span>${isHi() ? 'Google से लॉगिन करें' : 'Continue with Google'}</span>
+      </button>
+      <div class="auth-or-divider"><span>${isHi() ? 'या ईमेल से' : 'or with email'}</span></div>
       <div class="segmented" style="margin-bottom:14px;width:100%;">
         <button type="button" class="seg-btn ${mode === 'signin' ? 'active' : ''}" id="syncTabSignIn" style="flex:1;">${isHi() ? 'साइन इन' : 'Sign In'}</button>
         <button type="button" class="seg-btn ${mode === 'signup' ? 'active' : ''}" id="syncTabSignUp" style="flex:1;">${isHi() ? 'नया अकाउंट' : 'Create Account'}</button>
@@ -3084,6 +3104,16 @@ function showCloudSyncModal(initialMode = 'signin') {
     `);
 
     document.getElementById('cancelModalBtn').onclick = closeModal;
+    document.getElementById('googleSignInBtn').onclick = async (e) => {
+      const btn = e.currentTarget;
+      btn.disabled = true;
+      btn.querySelector('span').textContent = isHi() ? 'Google पर जा रहे हैं…' : 'Redirecting to Google…';
+      try {
+        await signInWithGoogle();
+      } catch (err) {
+        renderAuthModal(err?.message || 'Google sign-in failed.');
+      }
+    };
     document.getElementById('syncTabSignIn').onclick = () => { mode = 'signin'; renderAuthModal(); };
     document.getElementById('syncTabSignUp').onclick = () => { mode = 'signup'; renderAuthModal(); };
     document.getElementById('cloudAuthForm').onsubmit = async (e) => {
