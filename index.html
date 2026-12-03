@@ -379,10 +379,14 @@
           <header class="view-header">
             <div>
               <h1 data-i18n="fcTitle">Chapter-Wise Flashcards</h1>
-              <p class="subtitle" id="fcBankSubtitle">36 exam-grade cards per chapter — formulas, equations, graphs, diagrams &amp; JEE traps.</p>
+              <p class="subtitle" id="fcBankSubtitle">Focused Essential Mode (~14 high-ROI cards/chapter) + Dimensions, Constants &amp; NCERT Exceptions — zero overwhelm.</p>
             </div>
             <div class="header-actions">
-              <button class="btn btn-secondary" id="studyAllGraphsBtn" data-i18n="fcDrillGraphs">Drill Graphs &amp; Diagrams</button>
+              <div class="segmented" id="fcDepthToggle">
+                <button class="seg-btn active" data-depth="essential">Essential (~14/ch)</button>
+                <button class="seg-btn" data-depth="full">Full Deck (36/ch)</button>
+              </div>
+              <button class="btn btn-secondary" id="studyAllGraphsBtn" data-i18n="fcDrillGraphs">Graphs &amp; Diagrams</button>
               <button class="btn btn-primary" id="addCardModalBtn" data-i18n="fcCustomCard">+ Custom Card</button>
             </div>
           </header>
@@ -401,6 +405,8 @@
               <span id="fcWeakCountMeta">Review hard &amp; bookmarked cards</span>
             </button>
           </div>
+
+          <div class="fc-essentials-strip" id="fcEssentialsStrip"></div>
 
           <div class="toolbar">
             <div class="segmented" id="fcSubjectFilter">
@@ -481,10 +487,14 @@
         <div id="pyqBrowserView">
           <header class="view-header">
             <div>
-              <h1 data-i18n="pyqTitle">Chapterwise PYQ Quiz (100+ / Chapter)</h1>
-              <p class="subtitle" id="pyqBankSubtitle" data-i18n="pyqSubtitle">6,500+ verified JEE Main PYQ questions across all 63 chapters — prioritized 2026 → 2025 → 2024 → 2022.</p>
+              <h1 data-i18n="pyqTitle">NTA JEE Main PYQ Bank</h1>
+              <p class="subtitle" id="pyqBankSubtitle">Verified NTA JEE Main previous year questions tagged with exact shift, date &amp; year — plus optional speed drills.</p>
             </div>
             <div class="header-actions">
+              <div class="segmented" id="pyqBankModeToggle">
+                <button class="seg-btn active" data-bank="verified">Verified NTA PYQs</button>
+                <button class="seg-btn" data-bank="drills">Extra Speed Drills</button>
+              </div>
               <span class="fc-stats" id="pyqOverallStats">0 solved · 0% acc</span>
             </div>
           </header>
@@ -519,68 +529,64 @@
         </div>
       </section>
 
-      <!-- ==================== VIEW: FORMULA SHEETS ==================== -->
+      <!-- ==================== VIEW: FORMULA SHEETS (CLEAN NCERT FOCUS VIEW) ==================== -->
       <section class="view" id="view-notes">
-        <header class="view-header">
-          <div>
-            <h1 data-i18n="fsTitle">High-Yield Formula Sheets</h1>
-            <p class="subtitle" id="fsCountSubtitle" data-i18n="fsSubtitle">All 63 chapters + Master Cheat Sheets — crisp formulas, NCERT exceptions &amp; exam traps.</p>
-          </div>
-          <div class="header-actions">
-            <button class="btn btn-secondary" id="fsCompactBtn">Compact View: OFF</button>
-            <button class="btn btn-secondary" id="fsCollapseAllBtn">Collapse All</button>
-            <button class="btn btn-secondary" id="blurModeBtn" data-i18n="fsBlurOff">Recall Blur: OFF</button>
-            <button class="btn btn-secondary" id="printNotesBtn" data-i18n="printView">Print View</button>
-            <button class="btn btn-primary" id="addNoteModalBtn" data-i18n="fsAddFormula">+ Add Formula</button>
-          </div>
-        </header>
+        <!-- Mode A: Clean Chapter & NCERT Master Sheet Picker -->
+        <div id="fsBrowserView">
+          <header class="view-header">
+            <div>
+              <h1 data-i18n="fsTitle">NCERT Formula &amp; Reaction Sheets</h1>
+              <p class="subtitle" id="fsCountSubtitle">Pick any chapter or NCERT Master Sheet to study distraction-free with clear reaction arrows and recall blur.</p>
+            </div>
+            <div class="header-actions">
+              <button class="btn btn-primary" id="addNoteModalBtn" data-i18n="fsAddFormula">+ Add Formula</button>
+            </div>
+          </header>
 
-        <div class="toolbar">
-          <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;">
+          <div class="toolbar">
             <div class="segmented" id="notesSubjectFilter">
               <button class="seg-btn active" data-subject="all" data-i18n="all">All</button>
               <button class="seg-btn" data-subject="physics" data-i18n="physics">Physics</button>
               <button class="seg-btn" data-subject="chemistry" data-i18n="chemistry">Chemistry</button>
               <button class="seg-btn" data-subject="maths" data-i18n="maths">Mathematics</button>
             </div>
-            <div class="segmented" id="notesScopeFilter">
-              <button class="seg-btn active" data-scope="all63">All 63 Chapters</button>
-              <button class="seg-btn" data-scope="master">High-ROI Packs (26)</button>
+            <div class="toolbar-right">
+              <label class="toggle-chip">
+                <input type="checkbox" id="bookmarksOnlyToggle" />
+                <span data-i18n="fsBookmarked">★ Starred Only</span>
+              </label>
+              <div class="search-wrap">
+                <svg class="search-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>
+                <input type="search" id="notesSearch" class="search-input" placeholder="Search chapter, formula, reagent..." />
+              </div>
             </div>
           </div>
-          <div class="toolbar-right">
-            <label class="toggle-chip">
-              <input type="checkbox" id="bookmarksOnlyToggle" />
-              <span data-i18n="fsBookmarked">★ Bookmarked</span>
-            </label>
-            <div class="search-wrap">
-              <svg class="search-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>
-              <input type="search" id="notesSearch" class="search-input" placeholder="Search formula, reaction, trap..." />
-            </div>
-          </div>
+
+          <div id="fsMasterGridWrap"></div>
+          <div id="notesContainer" class="fs-directory-grid"></div>
         </div>
 
-        <div id="notesQuickJump" class="fs-quick-jump"></div>
-
-        <div id="notesContainer" class="notes-grid"></div>
+        <!-- Mode B: Distraction-Free NCERT Focus Reader -->
+        <div id="fsReaderView" hidden>
+          <div id="fsReaderContent"></div>
+        </div>
       </section>
 
       <!-- ==================== VIEW: NTA MOCKS, PYPs & AUTO-ANALYZER ==================== -->
       <section class="view" id="view-mocks">
         <header class="view-header">
           <div>
-            <h1 data-i18n="mkTitle">NTA Mock Tests, PYPs &amp; Auto-Analyzer</h1>
-            <p class="subtitle" data-i18n="mkSubtitle">Take built-in NTA CBT mocks with instant automatic analysis, or launch official NTA portals &amp; OMR analyzer.</p>
+            <h1 data-i18n="mkTitle">NTA JEE Main CBT Mocks &amp; Shift Papers</h1>
+            <p class="subtitle" data-i18n="mkSubtitle">Full 3-hour, 75-question real NTA shift papers in CBT mode with instant post-test analysis — or build a custom timed test.</p>
           </div>
           <div class="header-actions">
             <button class="btn btn-secondary" id="addMistakeBtn" data-i18n="mkLogMistake">+ Log Mistake</button>
-            <button class="btn btn-secondary" id="openOmrCompanionBtn" data-i18n="mkOmrBtn">External NTA OMR Analyzer</button>
             <button class="btn btn-primary" id="addMockBtn" data-i18n="mkManualBtn">+ Manual Score</button>
           </div>
         </header>
 
         <div class="segmented subtab-bar" id="mocksSubtabs">
-          <button class="seg-btn active" data-subtab="cbt-hub" data-i18n="mkTabHub">NTA Mocks &amp; PYPs</button>
+          <button class="seg-btn active" data-subtab="cbt-hub" data-i18n="mkTabHub">Real Shift Papers &amp; CBT</button>
           <button class="seg-btn" data-subtab="auto-report" data-i18n="mkTabReport">Auto-Analysis Report</button>
           <button class="seg-btn" data-subtab="rank-predictor">Percentile &amp; Rank Predictor</button>
           <button class="seg-btn" data-subtab="mock-log" data-i18n="mkTabHistory">Score History</button>
@@ -588,27 +594,11 @@
         </div>
 
         <div class="subtab-panel active" id="panel-cbt-hub">
-          <div class="card" style="margin-bottom:18px;">
-            <div class="card-head">
-              <h2 data-i18n="mkPortalsTitle">Direct Official NTA &amp; JEE Main Portals</h2>
-              <span class="pill-muted">Official links</span>
-            </div>
-            <div id="ntaPortalsGrid" class="portal-grid"></div>
-          </div>
-
-          <div class="card" style="margin-bottom:18px;">
-            <div class="card-head">
-              <h2 data-i18n="mkBuiltinTitle">Built-In Interactive NTA CBT Mocks</h2>
-              <span class="tag tier1">+4 / −1 · Auto-Analyzed</span>
-            </div>
-            <div id="builtinMocksGrid" class="mock-cards-grid"></div>
-          </div>
-
-          <div class="card table-card">
+          <div class="card table-card" style="margin-bottom:18px;">
             <div class="table-card-head">
               <div>
-                <h2 data-i18n="mkPypTitle">Last Years' JEE Main Shift Papers (2024 – 2026)</h2>
-                <p>Open on the official NTA archive or score your attempt with our Synced OMR Auto-Analyzer.</p>
+                <h2 data-i18n="mkPypTitle">Actual NTA JEE Main Shift Papers (3 Hours · 75 Questions)</h2>
+                <p>Play the exact 75-question real shift paper in NTA CBT mode (+4 / −1 · 180 min) or open the official NTA portal.</p>
               </div>
             </div>
             <table class="syllabus-table">
@@ -622,6 +612,47 @@
               </thead>
               <tbody id="pypArchiveTbody"></tbody>
             </table>
+          </div>
+
+          <div class="card" id="customCbtBuilderCard">
+            <div class="card-head">
+              <div>
+                <h2>Custom Timed CBT Test Builder</h2>
+                <span class="pill-muted">Practice real NTA PYQs from any subject &amp; difficulty in timed CBT mode</span>
+              </div>
+            </div>
+            <div class="custom-cbt-grid">
+              <div>
+                <label class="field-label" for="customCbtSubject">Subject</label>
+                <select id="customCbtSubject" class="select-input" style="width:100%;">
+                  <option value="all">Full PCM Mix (P + C + M)</option>
+                  <option value="physics">Physics Only</option>
+                  <option value="chemistry">Chemistry Only</option>
+                  <option value="maths">Mathematics Only</option>
+                </select>
+              </div>
+              <div>
+                <label class="field-label" for="customCbtDiff">Difficulty</label>
+                <select id="customCbtDiff" class="select-input" style="width:100%;">
+                  <option value="all">Balanced (Easy + Mod + Hard)</option>
+                  <option value="Easy">Easy Warmup</option>
+                  <option value="Moderate">Moderate (JEE Main Core)</option>
+                  <option value="Hard">Hard / 99.5%ile Challenge</option>
+                </select>
+              </div>
+              <div>
+                <label class="field-label" for="customCbtCount">Questions &amp; Time</label>
+                <select id="customCbtCount" class="select-input" style="width:100%;">
+                  <option value="15:30">15 Questions · 30 mins</option>
+                  <option value="25:45" selected>25 Questions · 45 mins</option>
+                  <option value="45:90">45 Questions · 90 mins</option>
+                  <option value="75:180">75 Questions · 3 Hours</option>
+                </select>
+              </div>
+              <div style="display:flex;align-items:flex-end;">
+                <button class="btn btn-primary" id="launchCustomCbtBtn" type="button" style="width:100%;">Launch Custom CBT →</button>
+              </div>
+            </div>
           </div>
         </div>
 

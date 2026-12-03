@@ -31,14 +31,26 @@ let PYP_ARCHIVE = [];
 let BUILTIN_MOCK_TESTS = [];
 let MOCK_TESTS_HI = { tests: {}, questions: {} };
 let PLANNER_MOD = null;
+let REAL_SHIFT_PAPERS = [];
+let loadRealShiftPaperFn = null;
+let REAL_VERIFIED_PYQS = [];
+let ESSENTIAL_DECKS = [];
+let ESSENTIAL_FLASHCARDS = [];
+let WORKED_EXAMPLES = {};
+let EXTRA_COMPARE_TABLES = {};
+let CONCEPT_ROADMAPS = {};
 
 const _loaded = {
   shortNotes: false,
   flashcards: false,
   flashcardsHi: false,
+  essentials: false,
   formulas: false,
   mocks: false,
   mocksHi: false,
+  realShifts: false,
+  realPyqs: false,
+  vaultPro: false,
   planner: false,
   hiFont: false
 };
@@ -160,6 +172,66 @@ async function ensurePlanner() {
   return _inflight.planner;
 }
 
+async function ensureRealShifts() {
+  if (_loaded.realShifts) return;
+  if (!_inflight.realShifts) {
+    _inflight.realShifts = import('./data/real_shifts/index.js').then(m => {
+      REAL_SHIFT_PAPERS = m.REAL_SHIFT_PAPERS || [];
+      loadRealShiftPaperFn = m.loadRealShiftPaper;
+      _loaded.realShifts = true;
+    }).catch(() => { _loaded.realShifts = true; }).finally(() => { delete _inflight.realShifts; });
+  }
+  return _inflight.realShifts;
+}
+
+async function ensureRealPyqs() {
+  if (_loaded.realPyqs) return;
+  if (!_inflight.realPyqs) {
+    _inflight.realPyqs = import('./data/real_pyqs.js').then(m => {
+      REAL_VERIFIED_PYQS = m.REAL_VERIFIED_PYQS || [];
+      _loaded.realPyqs = true;
+    }).catch(() => { _loaded.realPyqs = true; }).finally(() => { delete _inflight.realPyqs; });
+  }
+  return _inflight.realPyqs;
+}
+
+async function ensureEssentialCards() {
+  if (_loaded.essentials) return;
+  if (!_inflight.essentials) {
+    _inflight.essentials = import('./data/flashcards_essentials.js').then(m => {
+      ESSENTIAL_DECKS = m.ESSENTIAL_DECKS || [];
+      ESSENTIAL_FLASHCARDS = m.ESSENTIAL_FLASHCARDS || [];
+      _loaded.essentials = true;
+    }).catch(() => { _loaded.essentials = true; }).finally(() => { delete _inflight.essentials; });
+  }
+  return _inflight.essentials;
+}
+
+async function ensureVaultPro() {
+  if (_loaded.vaultPro) return;
+  if (!_inflight.vaultPro) {
+    _inflight.vaultPro = import('./data/chapter_vault_pro.js').then(m => {
+      WORKED_EXAMPLES = m.WORKED_EXAMPLES || {};
+      EXTRA_COMPARE_TABLES = m.EXTRA_COMPARE_TABLES || {};
+      CONCEPT_ROADMAPS = m.CONCEPT_ROADMAPS || {};
+      _loaded.vaultPro = true;
+    }).catch(() => { _loaded.vaultPro = true; }).finally(() => { delete _inflight.vaultPro; });
+  }
+  return _inflight.vaultPro;
+}
+
+// Safely escape text, render markdown ![alt](url) diagrams as framed images, and preserve newlines
+function renderRichText(raw) {
+  if (!raw) return '';
+  const escaped = escapeHTML(String(raw));
+  return escaped
+    .replace(/!\[([^\]]*)\]\(([^)\s]+)\)/g, (_, alt, url) => {
+      const safeUrl = url.replace(/"/g, '&quot;');
+      return `<img class="q-inline-img" src="${safeUrl}" alt="${alt}" loading="lazy" />`;
+    })
+    .replace(/\n/g, '<br>');
+}
+
 function renderLoadingBox(targetEl, label = 'Loading…') {
   if (!targetEl) return;
   targetEl.innerHTML = `<div class="card empty-state" style="padding:36px 20px;display:flex;align-items:center;justify-content:center;gap:10px;"><span class="sync-dot syncing"></span><span>${escapeHTML(label)}</span></div>`;
@@ -194,7 +266,8 @@ function defaultState() {
     mocks: [],
     mockReports: [],
     mistakes: [],
-    pyqProgress: {}    // { [qId]: { chapterId, status: 'correct'|'wrong', userAnswer } }
+    pyqProgress: {},   // { [qId]: { chapterId, status: 'correct'|'wrong', userAnswer } }
+    pyqBookmarks: {}   // { [qId]: true }
   };
 }
 
@@ -211,7 +284,9 @@ let ui = {
   snFontSize: 'md',        // 'sm' | 'md' | 'lg'
   snBlur: false,
 
-  // Formula Sheets
+  // Formula Sheets (Clean NCERT Focus View)
+  fsMode: 'browser',       // 'browser' | 'reader'
+  fsActiveSheetId: null,
   notesSubject: 'all',
   notesScope: 'all63',     // 'all63' | 'master'
   notesSearch: '',
@@ -224,6 +299,7 @@ let ui = {
 
   // Flashcards
   fcMode: 'browser',
+  fcDepth: 'essential',    // 'essential' (~14/ch) | 'full' (36/ch)
   fcSubject: 'all',
   fcSort: 'default',       // 'default' | 'due' | 'weak' | 'tier'
   fcTagFilter: 'all',
@@ -241,11 +317,13 @@ let ui = {
 
   // Chapterwise PYQ Quiz
   pyqMode: 'browser',      // 'browser' | 'runner'
+  pyqBank: 'verified',     // 'verified' (Real NTA PYQs) | 'drills' (Extra Speed Drills)
+  pyqDiffFilter: 'all',    // 'all' | 'Easy' | 'Moderate' | 'Hard'
   pyqSubject: 'all',
   pyqTier: 'all',
   pyqSearch: '',
   pyqActiveChapterId: null,
-  pyqYearFilter: 'all',    // 'all' | 'latest' | '2026' | '2025' | '2024' | 'older' | 'unsolved' | 'wrong'
+  pyqYearFilter: 'all',    // 'all' | 'latest' | '2026' | '2025' | '2024' | 'older' | 'unsolved' | 'wrong' | 'bookmarked'
   pyqLoadedList: [],
   pyqIndex: 0,
   pyqSelectedOpt: null,    // transient selection before clicking Check
@@ -277,6 +355,7 @@ function loadState() {
     if (!merged.studyLog || typeof merged.studyLog !== 'object') merged.studyLog = {};
     if (!merged.vaultChecks || typeof merged.vaultChecks !== 'object') merged.vaultChecks = {};
     if (!merged.chapterNotes || typeof merged.chapterNotes !== 'object') merged.chapterNotes = {};
+    if (!merged.pyqBookmarks || typeof merged.pyqBookmarks !== 'object') merged.pyqBookmarks = {};
     if (!merged.planner || typeof merged.planner !== 'object') {
       merged.planner = { dailyHours: 7, weakSubject: 'chemistry', mode: 'high-roi', tasks: [] };
     }
@@ -533,15 +612,21 @@ async function renderCurrentView() {
     return;
   }
   if (ui.view === 'syllabus') { renderSyllabus(); return; }
-  if (ui.view === 'pyq') { renderPyqView(); return; }
+  if (ui.view === 'pyq') {
+    if (ui.pyqBank === 'verified' && !_loaded.realPyqs) {
+      renderLoadingBox(document.getElementById(ui.pyqMode === 'runner' ? 'pyqRunnerContent' : 'pyqChapterGrid'), 'Loading Verified NTA PYQs…');
+      await ensureRealPyqs();
+    }
+    if (ui.view === 'pyq') renderPyqView();
+    return;
+  }
 
   if (ui.view === 'shortnotes') {
-    if (!_loaded.shortNotes) {
+    if (!_loaded.shortNotes || !_loaded.vaultPro) {
       renderLoadingBox(document.getElementById(ui.snMode === 'reader' ? 'snReaderContent' : 'snChapterGrid'), isHi() ? 'शॉर्ट नोट्स लोड हो रहे हैं…' : 'Loading Short Notes…');
-      await ensureShortNotes();
+      await Promise.all([ensureShortNotes(), ensureVaultPro()]);
     }
     if (ui.snMode === 'reader' && !_loaded.flashcards) {
-      // Load flashcards in background for inline self-check without blocking reader paint
       ensureFlashcards(isHi()).then(() => { if (ui.view === 'shortnotes' && ui.snMode === 'reader') renderShortNoteReader(); });
     }
     if (ui.view === 'shortnotes') renderShortNotesView();
@@ -549,9 +634,9 @@ async function renderCurrentView() {
   }
 
   if (ui.view === 'flashcards') {
-    if (!_loaded.flashcards || (isHi() && !_loaded.flashcardsHi)) {
+    if (!_loaded.flashcards || !_loaded.essentials || (isHi() && !_loaded.flashcardsHi)) {
       renderLoadingBox(document.getElementById(ui.fcMode === 'player' ? 'flashcardStage' : 'fcChapterGrid'), isHi() ? 'फ्लैशकार्ड्स लोड हो रहे हैं…' : 'Loading Flashcards…');
-      await ensureFlashcards(isHi());
+      await Promise.all([ensureFlashcards(isHi()), ensureEssentialCards()]);
       updateDueBadge();
     }
     if (ui.view === 'flashcards') renderFlashcardsView();
@@ -559,18 +644,17 @@ async function renderCurrentView() {
   }
 
   if (ui.view === 'notes') {
-    if (!_loaded.formulas || (ui.notesScope === 'all63' && !_loaded.shortNotes)) {
-      renderLoadingBox(document.getElementById('notesContainer'), isHi() ? 'सूत्र शीट लोड हो रही हैं…' : 'Loading Formula Sheets…');
-      await ensureFormulaSheets();
+    if (!_loaded.formulas || !_loaded.shortNotes) {
+      renderLoadingBox(document.getElementById(ui.fsMode === 'reader' ? 'fsReaderContent' : 'notesContainer'), isHi() ? 'सूत्र शीट लोड हो रही हैं…' : 'Loading NCERT Formula Sheets…');
+      await Promise.all([ensureFormulaSheets(), ensureShortNotes()]);
     }
     if (ui.view === 'notes') renderNotes();
     return;
   }
 
   if (ui.view === 'mocks') {
-    if (!_loaded.mocks || (isHi() && !_loaded.mocksHi)) {
-      renderLoadingBox(document.getElementById('builtinMocksGrid'), isHi() ? 'NTA मॉक टेस्ट लोड हो रहे हैं…' : 'Loading NTA Mocks…');
-      await ensureMocks(isHi());
+    if (!_loaded.realShifts || !_loaded.mocks || (isHi() && !_loaded.mocksHi)) {
+      await Promise.all([ensureRealShifts(), ensureMocks(isHi())]);
     }
     if (ui.view === 'mocks') renderMocksView();
   }
@@ -885,7 +969,11 @@ function renderPlannerView() {
   });
   const upcomingDates = Object.keys(upcomingByDate).sort().slice(0, 7);
 
-  const renderTaskRow = (t) => `
+  const renderTaskRow = (t) => {
+    const chSt = t.chapterId ? getChapterState(t.chapterId) : null;
+    const isReviseMode = p.mode === 'revision' || (chSt && chSt.status !== 'not-started') || (t.subtitle || '').toLowerCase().includes('revise');
+    const actionBtnLabel = isReviseMode ? (isHi() ? 'दोहराएँ' : 'Revise') : (isHi() ? 'पढ़ें' : 'Study');
+    return `
     <div class="planner-task-row ${t.done ? 'is-done' : ''}">
       <label class="planner-check-wrap">
         <input type="checkbox" data-plan-toggle="${escapeHTML(t.id)}" ${t.done ? 'checked' : ''} />
@@ -900,13 +988,15 @@ function renderPlannerView() {
         </div>
       </label>
       <div class="planner-task-actions">
-        ${t.chapterId ? `<button class="btn btn-secondary btn-sm" onclick="window.__openShortNote('${t.chapterId}')">Vault</button>` : ''}
-        ${t.chapterId ? `<button class="btn btn-ghost btn-sm" onclick="window.__openChapterPyq('${t.chapterId}', 'latest')">PYQs</button>` : ''}
-        ${t.isMock ? `<button class="btn btn-primary btn-sm" onclick="window.__jumpMocksSubtab('cbt-hub')">Open Mocks</button>` : ''}
+        ${t.chapterId ? `<button class="btn btn-primary btn-sm" onclick="window.__openShortNote('${t.chapterId}')">${actionBtnLabel}</button>` : ''}
+        ${t.chapterId ? `<button class="btn btn-secondary btn-sm" onclick="window.__openChapterPyq('${t.chapterId}', 'all')">PYQs</button>` : ''}
+        ${t.chapterId && !t.done ? `<button class="btn btn-ghost btn-sm" data-plan-already-done="${escapeHTML(t.id)}" title="Mark chapter Already Done & swap in next chapter">Already Done ✓</button>` : ''}
+        ${t.isMock ? `<button class="btn btn-primary btn-sm" onclick="window.__jumpMocksSubtab('cbt-hub')">Open CBT</button>` : ''}
         <button class="btn btn-ghost btn-sm" data-plan-del="${escapeHTML(t.id)}" title="Remove">✕</button>
       </div>
     </div>
   `;
+  };
 
   container.innerHTML = `
     <div class="planner-layout">
@@ -1016,6 +1106,23 @@ function renderPlannerView() {
     });
   });
 
+  container.querySelectorAll('[data-plan-already-done]').forEach(btn => {
+    btn.addEventListener('click', async () => {
+      const task = (state.planner.tasks || []).find(t => t.id === btn.dataset.planAlreadyDone);
+      if (!task || !task.chapterId) return;
+      const cur = getChapterState(task.chapterId);
+      state.syllabus[task.chapterId] = {
+        ...cur,
+        status: 'done',
+        lastRevised: todayISO(),
+        revisions: Math.max(1, cur.revisions || 0)
+      };
+      saveState();
+      showToast(`Marked ${chName(task.chapterId)} as Already Done — updating timetable!`);
+      await generateAndSavePlan(true);
+    });
+  });
+
   container.querySelectorAll('[data-plan-del]').forEach(btn => {
     btn.addEventListener('click', () => {
       state.planner.tasks = (state.planner.tasks || []).filter(t => t.id !== btn.dataset.planDel);
@@ -1026,7 +1133,7 @@ function renderPlannerView() {
   });
 }
 
-async function generateAndSavePlan() {
+async function generateAndSavePlan(silent = false) {
   await ensurePlanner();
   const dailyHours = Number(document.getElementById('plannerDailyHours')?.value || state.planner?.dailyHours || 7);
   const weakSubject = document.getElementById('plannerWeakSubject')?.value || state.planner?.weakSubject || 'chemistry';
@@ -1045,7 +1152,7 @@ async function generateAndSavePlan() {
   state.planner = { dailyHours, weakSubject, mode, tasks: [...doneToday, ...generated] };
   saveState();
   updatePlannerBadge();
-  showToast(`14-Day Timetable generated (${generated.length} study blocks)!`);
+  if (!silent) showToast(`Timetable updated (${dailyHours}h/day · ${generated.length} blocks)!`);
   renderPlannerView();
 }
 
@@ -1262,7 +1369,9 @@ function renderShortNoteReader() {
   const doneTopics = topics.filter((_, i) => !!checkedMap[i]).length;
   const progressPct = topics.length ? Math.round((doneTopics / topics.length) * 100) : 0;
 
-  const compare = SHORT_NOTES_COMPARE[note.chapterId] || null;
+  const compare = SHORT_NOTES_COMPARE[note.chapterId] || EXTRA_COMPARE_TABLES[note.chapterId] || null;
+  const roadmap = CONCEPT_ROADMAPS[note.chapterId] || null;
+  const workedExamples = WORKED_EXAMPLES[note.chapterId] || [];
   const vchk = (state.vaultChecks && state.vaultChecks[note.chapterId]) || { lecture: false, notes: false, pyq: !!cs.pyqDone, dpp: false };
   const personalNote = (state.chapterNotes && state.chapterNotes[note.chapterId]) || '';
   const intervals = [1, 3, 7, 15, 30];
@@ -1322,6 +1431,7 @@ function renderShortNoteReader() {
         ${compare ? `<a class="sn-toc-pill" href="#snSecCompare">${isHi() ? 'तुलना टेबल' : 'Compare Table'}</a>` : ''}
         <a class="sn-toc-pill" href="#snSecFormulas">${isHi() ? 'सूत्र' : 'Formulas'} (${(loc.formulas || []).length})</a>
         <a class="sn-toc-pill" href="#snSecTricks">${isHi() ? 'ट्रिक्स & PYQ' : 'Tricks & Traps'}</a>
+        ${workedExamples.length ? `<a class="sn-toc-pill" href="#snSecWorked">Examples (${workedExamples.length})</a>` : ''}
         ${checkCards.length ? `<a class="sn-toc-pill" href="#snSecCheck">${isHi() ? 'स्व-परीक्षण' : '3-Card Check'}</a>` : ''}
       </div>
       <div style="display:flex;gap:6px;align-items:center;">
@@ -1335,6 +1445,17 @@ function renderShortNoteReader() {
     </div>
 
     ${diagHtml ? `<div class="sn-diagrams-row">${diagHtml}</div>` : ''}
+
+    ${roadmap ? `
+      <div class="sn-roadmap-card" id="snSecRoadmap">
+        <div class="card-head" style="margin-bottom:4px;">
+          <h2>${escapeHTML(roadmap.title)}</h2>
+          <span class="pill-muted">Visual Concept Map</span>
+        </div>
+        <p style="font-size:12.5px;color:var(--ink-secondary);">${escapeHTML(roadmap.caption || '')}</p>
+        <div class="sn-roadmap-svg">${roadmap.svg}</div>
+      </div>
+    ` : ''}
 
     <div id="snSecTopics" class="sn-topics-grid">
       ${topics.map((tp, i) => {
@@ -1402,6 +1523,32 @@ function renderShortNoteReader() {
         <ul>${(loc.pyqFocus || []).map(pf => `<li>${escapeHTML(pf)}</li>`).join('')}</ul>
       </div>
     </div>
+
+    ${workedExamples.length ? `
+      <div class="card" id="snSecWorked" style="margin-top:18px;">
+        <div class="card-head" style="margin-bottom:4px;">
+          <h2>Solved JEE Main Examples (${workedExamples.length})</h2>
+          <span class="pill-muted">Exam-Day Method + Traps Avoided</span>
+        </div>
+        <div class="sn-worked-grid">
+          ${workedExamples.map((ex, ei) => `
+            <article class="sn-worked-card">
+              <div style="display:flex;justify-content:space-between;align-items:center;gap:6px;">
+                <span class="tag tier1">Example ${ei + 1}</span>
+                <span class="pill-muted">${escapeHTML(ex.title || '')}</span>
+              </div>
+              <div class="sn-worked-q">${escapeHTML(ex.problem)}</div>
+              ${ex.approach ? `<div class="sn-worked-approach">Approach: ${escapeHTML(ex.approach)}</div>` : ''}
+              <ol class="sn-worked-steps">
+                ${(ex.steps || []).map(st => `<li>${escapeHTML(st)}</li>`).join('')}
+              </ol>
+              <div class="sn-worked-ans">Answer: ${escapeHTML(ex.answer)}</div>
+              ${ex.trap ? `<div class="sn-worked-trap"><strong>Common Trap:</strong> ${escapeHTML(ex.trap)}</div>` : ''}
+            </article>
+          `).join('')}
+        </div>
+      </div>
+    ` : ''}
 
     ${checkCards.length ? `
       <div id="snSecCheck" class="sn-selfcheck-card">
@@ -1553,6 +1700,27 @@ function renderFlashcardsView() {
   }
 }
 
+function pickEssentialSubset(cards, maxCount = 14) {
+  if (cards.length <= maxCount) return cards;
+  const priorityOrder = ['Graph', 'Diagram', 'JEE Trap', 'Reaction', 'NCERT Fact', 'Formula', 'Shortcut', 'Concept'];
+  const picked = [];
+  const seen = new Set();
+  let round = 0;
+  while (picked.length < maxCount && round < 6) {
+    for (const tag of priorityOrder) {
+      if (picked.length >= maxCount) break;
+      const match = cards.find(c => !seen.has(c.id) && (c.tag === tag || (tag === 'Graph' && isGraphOrDiagramCard(c))));
+      if (match) { seen.add(match.id); picked.push(match); }
+    }
+    round++;
+  }
+  for (const c of cards) {
+    if (picked.length >= maxCount) break;
+    if (!seen.has(c.id)) { seen.add(c.id); picked.push(c); }
+  }
+  return picked;
+}
+
 function renderChapterDeckBrowser() {
   const allCards = getAllCards();
   const graphCount = allCards.filter(isGraphOrDiagramCard).length;
@@ -1568,7 +1736,33 @@ function renderChapterDeckBrowser() {
       renderChapterDeckBrowser();
     });
   } else {
-    subEl.textContent = `${allCards.length.toLocaleString()} total cards across ${SYLLABUS_DATA.length} chapters (${graphCount} with graphs/diagrams) — tap any chapter to study.`;
+    subEl.textContent = ui.fcDepth === 'essential'
+      ? `Focused Essential Mode (~14 highest-ROI cards/chapter) + Dimensions, Constants & NCERT Exceptions — zero overwhelm.`
+      : `Full Deck Mode (${allCards.length.toLocaleString()} cards across ${SYLLABUS_DATA.length} chapters · ${graphCount} visuals).`;
+  }
+
+  document.querySelectorAll('#fcDepthToggle .seg-btn').forEach(b => {
+    b.classList.toggle('active', b.dataset.depth === ui.fcDepth);
+  });
+
+  // Render the 3 pinned JEE Essential Mastery Decks (Dimensions, Constants, NCERT Chemistry)
+  const essWrap = document.getElementById('fcEssentialsStrip');
+  if (essWrap) {
+    const nowEss = Date.now();
+    essWrap.innerHTML = (ESSENTIAL_DECKS || []).map(dk => {
+      const dkCards = ESSENTIAL_FLASHCARDS.filter(c => c.chapterId === dk.id);
+      const due = dkCards.filter(c => isCardDue(c, nowEss)).length;
+      return `
+        <button class="fc-ess-card" type="button" data-open-deck="${dk.id}" data-cram="0">
+          <div class="fc-ess-top">
+            <span class="tag ${dk.subject || 'physics'}">${escapeHTML(dk.badge || 'Essential')}</span>
+            <span class="pill-muted">${due} due / ${dkCards.length}</span>
+          </div>
+          <div class="fc-ess-title">${escapeHTML(dk.title)}</div>
+          <div class="fc-ess-desc">${escapeHTML(dk.description)}</div>
+        </button>
+      `;
+    }).join('');
   }
 
   // Update Weak & Starred quick-pill count
@@ -1596,6 +1790,9 @@ function renderChapterDeckBrowser() {
     .filter(ch => ui.fcSubject === 'all' || ch.subject === ui.fcSubject)
     .map(ch => {
       let cards = byChapter.get(ch.id) || [];
+      if (ui.fcDepth === 'essential' && ui.fcTagFilter === 'all' && !q) {
+        cards = pickEssentialSubset(cards, 14);
+      }
       if (ui.fcTagFilter === 'Graph') cards = cards.filter(isGraphOrDiagramCard);
       else if (ui.fcTagFilter !== 'all') cards = cards.filter(c => c.tag === ui.fcTagFilter);
       if (q) {
@@ -1678,13 +1875,19 @@ function getActiveDeckAllCards() {
     if (!list.length) list = pool.slice(0, 25);
   } else if (ui.fcActiveChapterId === '__CHEM_RESCUE__') {
     list = all.filter(c => c.subject === 'chemistry');
+  } else if (ui.fcActiveChapterId && ui.fcActiveChapterId.startsWith('__ESS_')) {
+    list = ESSENTIAL_FLASHCARDS.filter(c => c.chapterId === ui.fcActiveChapterId);
   } else if (ui.fcActiveChapterId === '__WEAK_STARRED__') {
-    list = all.filter(c => {
+    const pool = [...all, ...ESSENTIAL_FLASHCARDS];
+    list = pool.filter(c => {
       const p = state.cardProgress[c.id];
       return !!(state.starredCards && state.starredCards[c.id]) || (p && (p.intervalDays <= 1 || p.ease < 2.2));
     });
   } else {
     list = all.filter(c => c.chapterId === ui.fcActiveChapterId);
+    if (ui.fcDepth === 'essential' && ui.fcActiveDeckTag === 'all') {
+      list = pickEssentialSubset(list, 14);
+    }
   }
 
   if (ui.fcActiveDeckTag === 'Graph') list = list.filter(isGraphOrDiagramCard);
@@ -1718,6 +1921,9 @@ function renderFlashcardPlayer() {
     '__DAILY_SPRINT__': isHi() ? 'दैनिक 25-कार्ड स्प्रिंट (P+C+M)' : 'Daily 25-Card High-ROI Sprint',
     '__CHEM_RESCUE__': isHi() ? 'रसायन विज्ञान रेस्क्यू अभ्यास' : 'Chemistry Rescue Drill (All Chapters)',
     '__WEAK_STARRED__': isHi() ? 'कठिन व स्टार किए गए कार्ड्स' : 'Weak & Starred Cards Drill',
+    '__ESS_DIMENSIONS__': 'Important Dimensions & Units',
+    '__ESS_CONSTANTS__': 'Most-Asked JEE Constants & Values',
+    '__ESS_NCERT_CHEM__': 'NCERT Chemistry Colours, Tests & Exceptions'
   };
   document.getElementById('fcDeckTitle').textContent =
     specialTitles[ui.fcActiveChapterId] || chName(ui.fcActiveChapterId, 'Chapter Deck');
@@ -2017,15 +2223,14 @@ function buildFormulaSheetsPool() {
   return [...pinnedMasters, ...chapterSheets];
 }
 
-function renderNotes() {
-  const container = document.getElementById('notesContainer');
-  const jumpBar = document.getElementById('notesQuickJump');
-  const q = ui.notesSearch.trim().toLowerCase();
+function openFormulaSheet(sheetId) {
+  ui.fsMode = 'reader';
+  ui.fsActiveSheetId = sheetId;
+  switchView('notes');
+}
 
-  container.classList.toggle('compact', ui.notesCompact);
-
+function getAllFormulaSheetsList() {
   const sheets = buildFormulaSheetsPool();
-
   if (state.customNotes.length) {
     ['physics', 'chemistry', 'maths'].forEach(subj => {
       const mine = state.customNotes.filter(n => n.subject === subj);
@@ -2034,6 +2239,7 @@ function renderNotes() {
           id: `custom-${subj}`,
           syllabusId: null,
           subject: subj,
+          isMaster: true,
           title: isHi() ? `मेरे कस्टम सूत्र — ${subjLabel(subj)}` : `My Custom ${subjLabel(subj)} Formulas`,
           weight: 1,
           avgQs: isHi() ? 'व्यक्तिगत' : 'Personal',
@@ -2048,6 +2254,29 @@ function renderNotes() {
       }
     });
   }
+  return sheets;
+}
+
+function renderNotes() {
+  const browserView = document.getElementById('fsBrowserView');
+  const readerView = document.getElementById('fsReaderView');
+  if (!browserView || !readerView) return;
+
+  if (ui.fsMode === 'reader' && ui.fsActiveSheetId) {
+    browserView.hidden = true;
+    readerView.hidden = false;
+    renderFormulaFocusReader();
+    return;
+  }
+
+  browserView.hidden = false;
+  readerView.hidden = true;
+
+  const masterWrap = document.getElementById('fsMasterGridWrap');
+  const container = document.getElementById('notesContainer');
+  const q = ui.notesSearch.trim().toLowerCase();
+  const sheets = getAllFormulaSheetsList();
+  const masterIds = new Set(EXTRA_FORMULA_SHEETS.map(s => s.id));
 
   const filtered = sheets
     .filter(s => ui.notesSubject === 'all' || s.subject === ui.notesSubject)
@@ -2055,134 +2284,185 @@ function renderNotes() {
       const matchedItems = s.items.filter(it => {
         if (ui.bookmarksOnly && !state.bookmarks[it.key]) return false;
         if (!q) return true;
-        return `${s.title} ${it.label} ${it.formula} ${it.note}`.toLowerCase().includes(q);
+        const linesTxt = Array.isArray(it.lines) ? it.lines.map(l => `${l.eq} ${l.desc}`).join(' ') : '';
+        return `${s.title} ${it.label} ${it.formula || ''} ${linesTxt} ${it.note || ''}`.toLowerCase().includes(q);
       });
       const trapsMatch = !q || (s.traps || []).some(tr => tr.toLowerCase().includes(q));
       if (matchedItems.length === 0 && (!trapsMatch || ui.bookmarksOnly)) return null;
-      return { ...s, items: matchedItems.length ? matchedItems : s.items };
+      return { ...s, isMaster: s.isMaster || masterIds.has(s.id), matchedCount: matchedItems.length };
     })
     .filter(Boolean);
 
-  const totalFormulas = filtered.reduce((acc, s) => acc + s.items.length, 0);
   const subEl = document.getElementById('fsCountSubtitle');
   if (subEl) {
+    const totalF = filtered.reduce((a, s) => a + s.items.length, 0);
     subEl.textContent = isHi()
-      ? `${filtered.length} शीट्स · ${totalFormulas} प्रमुख सूत्र — टैप करके बुकमार्क, कॉपी या फ्लैशकार्ड में जोड़ें।`
-      : `${filtered.length} sheets · ${totalFormulas} key formulas across the rationalized syllabus — bookmark, blur-test, copy, or send straight to Flashcards.`;
+      ? `${filtered.length} साफ NCERT शीट्स (${totalF} सूत्र) — किसी भी अध्याय पर टैप करके बिना भटकाव के पढ़ें।`
+      : `${filtered.length} clean NCERT sheets (${totalF} equations & reactions) — tap any chapter to study distraction-free.`;
   }
 
-  // Render Quick Chapter Jump Pill Bar
-  if (jumpBar) {
-    jumpBar.innerHTML = filtered.map(s =>
-      `<button class="fs-jump-chip" data-jump-sheet="${s.id}" type="button">${escapeHTML(s.title.length > 26 ? s.title.slice(0, 26) + '…' : s.title)}</button>`
-    ).join('');
-  }
+  const masters = filtered.filter(s => s.isMaster);
+  const chapters = filtered.filter(s => !s.isMaster);
 
-  if (!filtered.length) {
-    container.innerHTML = `<div class="card empty-state">${isHi() ? 'कोई सूत्र नहीं मिला।' : 'No formulas match your filter.'}</div>`;
-    return;
-  }
-
-  // Paginate sheets so mobile renders & KaTeX-compiles instantaneously with zero lag!
-  const limit = q || ui.bookmarksOnly ? filtered.length : Math.min(filtered.length, ui.notesLimit);
-  const visibleSheets = filtered.slice(0, limit);
-  const remaining = filtered.length - visibleSheets.length;
-
-  const renderSheetHtml = (sheet) => {
-    const cs = sheet.syllabusId ? getChapterState(sheet.syllabusId) : null;
-    const revText = cs && cs.lastRevised ? `${t('revised', 'Revised')} ${cs.lastRevised}` : (isHi() ? 'अंकित नहीं' : 'Not revised');
-    const isCollapsed = !!ui.notesCollapsed[sheet.id];
+  const renderDirCard = (s) => {
+    const cs = s.syllabusId ? getChapterState(s.syllabusId) : null;
+    const starCount = s.items.filter(it => state.bookmarks[it.key]).length;
     return `
-      <article class="note-sheet ${isCollapsed ? 'collapsed' : ''}" id="sheet-${sheet.id}">
-        <div class="note-sheet-head">
-          <div>
-            <div class="note-meta-badges">
-              <span class="tag ${sheet.subject}">${subjLabel(sheet.subject)}</span>
-              <span class="tag tier1">${escapeHTML(sheet.avgQs)}</span>
-              <span class="pill-muted">${sheet.items.length} ${isHi() ? 'सूत्र' : 'formulas'}</span>
-              ${cs ? `<span class="pill-muted">${revText}</span>` : ''}
-            </div>
-            <h2 class="note-sheet-title">${escapeHTML(sheet.title)}</h2>
-            <p class="note-sheet-summary">${escapeHTML(sheet.summary)}</p>
-          </div>
-          <div style="display:flex;gap:7px;flex-wrap:wrap;align-items:center;">
-            ${sheet.syllabusId ? `<button class="btn btn-secondary btn-sm" onclick="window.__openShortNote('${sheet.syllabusId}')">${isHi() ? 'शॉर्ट नोट्स' : 'Short Notes'}</button>` : ''}
-            ${sheet.syllabusId ? `<button class="btn btn-secondary btn-sm" onclick="window.__openChapterDeck('${sheet.syllabusId}', false)">${t('navFlashcards', 'Flashcards')}</button>` : ''}
-            ${sheet.syllabusId ? `<button class="btn btn-secondary btn-sm" data-revise-sheet="${sheet.syllabusId}">${t('markRevised', '✓ Revised')}</button>` : ''}
-            <button class="btn btn-ghost btn-sm" data-collapse-sheet="${sheet.id}" title="Collapse / Expand">${isCollapsed ? '▸ Expand' : '▾'}</button>
+      <button type="button" class="fs-dir-card ${s.isMaster ? 'is-master' : ''}" data-open-fs="${escapeHTML(s.id)}">
+        <div style="display:flex;justify-content:space-between;align-items:center;gap:6px;width:100%;">
+          <span class="tag ${s.subject}">${subjLabel(s.subject)}</span>
+          <div style="display:flex;gap:5px;align-items:center;">
+            ${starCount ? `<span class="pill-muted">★ ${starCount}</span>` : ''}
+            ${cs?.lastRevised ? `<span class="pill-muted">✓</span>` : ''}
+            <span class="pill-muted">${s.items.length} items</span>
           </div>
         </div>
-        <div class="formula-list">
-          ${sheet.items.map(it => {
-            const starred = !!state.bookmarks[it.key];
-            return `
-              <div class="formula-item">
-                <div class="formula-top">
-                  <span class="formula-label">${escapeHTML(it.label)}</span>
-                  <div style="display:flex;gap:5px;align-items:center;">
-                    <button class="formula-mini-btn" data-copy-formula="${escapeHTML(it.formula)}" data-copy-label="${escapeHTML(it.label)}" title="Copy formula">Copy</button>
-                    <button class="formula-mini-btn" data-formula-to-card="${escapeHTML(it.label)}" data-card-expr="${escapeHTML(it.formula)}" data-card-note="${escapeHTML(it.note || '')}" data-card-subj="${sheet.subject}" data-card-ch="${sheet.syllabusId || ''}" title="Save as Flashcard">+ Card</button>
-                    ${it.isCustom ? `<button class="btn btn-ghost btn-sm" style="padding:2px 6px;" data-del-custom-note="${it.customId}">✕</button>` : ''}
-                    <button class="star-btn ${starred ? 'starred' : ''}" data-bookmark="${it.key}">${starred ? '★' : '☆'}</button>
-                  </div>
-                </div>
-                <div class="formula-math">${escapeHTML(it.formula)}</div>
-                ${it.note ? `<div class="formula-note">${escapeHTML(it.note)}</div>` : ''}
-              </div>
-            `;
-          }).join('')}
-        </div>
-        ${sheet.traps && sheet.traps.length ? `
-          <div class="traps-box">
-            <div class="traps-title">${t('fsTraps', 'JEE Main Traps & Exceptions')}</div>
-            <ul>${sheet.traps.map(tr => `<li>${escapeHTML(tr)}</li>`).join('')}</ul>
-          </div>
-        ` : ''}
-      </article>
+        <div class="fs-dir-title">${escapeHTML(s.title)}</div>
+        <div class="fs-dir-sub">${escapeHTML((s.summary || '').slice(0, 90))}${(s.summary || '').length > 90 ? '…' : ''}</div>
+      </button>
     `;
   };
 
-  container.innerHTML = visibleSheets.map(renderSheetHtml).join('') + (remaining > 0 ? `
-    <div class="notes-load-more-wrap" id="notesLoadMoreWrap">
-      <button type="button" class="btn btn-secondary" id="notesLoadMoreBtn">
-        ${isHi() ? `और शीट्स लोड करें (${remaining} शेष)` : `Load More Sheets (${remaining} remaining)`}
-      </button>
-    </div>
-  ` : '');
-
-  renderMath(container);
-
-  // Store filtered list for Quick Jump target expansion + incremental Load More
-  renderNotes._lastFiltered = filtered;
-  const loadMoreBtn = document.getElementById('notesLoadMoreBtn');
-  if (loadMoreBtn) {
-    const appendMore = () => {
-      const batch = window.innerWidth <= 860 ? 6 : 10;
-      const prevCount = ui.notesLimit;
-      ui.notesLimit = Math.min(filtered.length, ui.notesLimit + batch);
-      const nextSlice = filtered.slice(prevCount, ui.notesLimit);
-      const wrap = document.getElementById('notesLoadMoreWrap');
-      if (!wrap || !nextSlice.length) return;
-      const frag = document.createElement('div');
-      frag.innerHTML = nextSlice.map(renderSheetHtml).join('');
-      const newNodes = Array.from(frag.children);
-      newNodes.forEach(node => {
-        container.insertBefore(node, wrap);
-        renderMath(node);
-      });
-      const left = filtered.length - ui.notesLimit;
-      if (left <= 0) wrap.remove();
-      else loadMoreBtn.textContent = isHi() ? `और शीट्स लोड करें (${left} शेष)` : `Load More Sheets (${left} remaining)`;
-    };
-    loadMoreBtn.onclick = appendMore;
-    if ('IntersectionObserver' in window) {
-      if (renderNotes._io) renderNotes._io.disconnect();
-      renderNotes._io = new IntersectionObserver((entries) => {
-        if (entries.some(e => e.isIntersecting) && ui.notesLimit < filtered.length) appendMore();
-      }, { rootMargin: '320px 0px' });
-      renderNotes._io.observe(loadMoreBtn);
-    }
+  if (masterWrap) {
+    masterWrap.innerHTML = masters.length ? `
+      <div class="fs-master-section">
+        <div class="fs-section-label">NCERT Master Reference Sheets (${masters.length})</div>
+        <div class="fs-directory-grid">${masters.map(renderDirCard).join('')}</div>
+      </div>
+      ${chapters.length ? `<div class="fs-section-label">Chapter-Wise Formula Sheets (${chapters.length})</div>` : ''}
+    ` : '';
   }
+
+  if (!chapters.length && !masters.length) {
+    container.innerHTML = `<div class="card empty-state" style="grid-column:1/-1;">${isHi() ? 'कोई सूत्र नहीं मिला।' : 'No formula sheets match your search.'}</div>`;
+    return;
+  }
+
+  container.innerHTML = chapters.map(renderDirCard).join('');
+}
+
+function renderFormulaFocusReader() {
+  const el = document.getElementById('fsReaderContent');
+  if (!el) return;
+  const allSheets = getAllFormulaSheetsList();
+  const idx = allSheets.findIndex(s => s.id === ui.fsActiveSheetId);
+  const sheet = idx >= 0 ? allSheets[idx] : allSheets[0];
+  if (!sheet) { ui.fsMode = 'browser'; renderNotes(); return; }
+  ui.fsActiveSheetId = sheet.id;
+
+  const prevSheet = idx > 0 ? allSheets[idx - 1] : null;
+  const nextSheet = idx < allSheets.length - 1 ? allSheets[idx + 1] : null;
+  const cs = sheet.syllabusId ? getChapterState(sheet.syllabusId) : null;
+  const items = ui.bookmarksOnly ? sheet.items.filter(it => state.bookmarks[it.key]) : sheet.items;
+
+  // Render clean multi-line NCERT format (if item has structured `lines`, show each reaction on its own spacious line!)
+  const renderItemBody = (it) => {
+    if (Array.isArray(it.lines) && it.lines.length) {
+      return `
+        <div class="fs-ncert-lines">
+          ${it.lines.map(ln => `
+            <div class="fs-ncert-line">
+              <div class="fs-ncert-eq">${escapeHTML(ln.eq)}</div>
+              ${ln.desc ? `<div class="fs-ncert-desc">${escapeHTML(ln.desc)}</div>` : ''}
+            </div>
+          `).join('')}
+        </div>
+      `;
+    }
+    // Clean fallback for single/multi-line chapter formulas
+    const parts = String(it.formula || '').split(/\s*\|\s*/).filter(Boolean);
+    if (parts.length > 1) {
+      return `
+        <div class="fs-ncert-lines">
+          ${parts.map(p => `<div class="fs-ncert-line"><div class="fs-ncert-eq">${escapeHTML(p)}</div></div>`).join('')}
+        </div>
+      `;
+    }
+    return `
+      <div class="fs-ncert-line">
+        <div class="fs-ncert-eq">${escapeHTML(it.formula || '')}</div>
+      </div>
+    `;
+  };
+
+  el.innerHTML = `
+    <div class="fs-focus-wrap">
+      <div class="fs-focus-head">
+        <div class="fs-focus-head-top">
+          <button class="btn btn-ghost btn-sm" id="fsBackBtn" style="padding-left:0;">← All Formula Sheets</button>
+          <div style="display:flex;gap:6px;align-items:center;flex-wrap:wrap;">
+            <span class="tag ${sheet.subject}">${subjLabel(sheet.subject)}</span>
+            <span class="pill-muted">${items.length} equations</span>
+            ${cs?.lastRevised ? `<span class="pill-muted">✓ Revised ${cs.lastRevised}</span>` : ''}
+          </div>
+        </div>
+        <h1 class="fs-focus-title">${escapeHTML(sheet.title)}</h1>
+        <p class="fs-focus-sub">${escapeHTML(sheet.summary || '')}</p>
+        <div class="fs-focus-actions">
+          <button class="btn btn-secondary btn-sm" id="fsReaderBlurBtn">${ui.blurMode ? 'Recall Blur: ON' : 'Recall Blur: OFF'}</button>
+          ${sheet.syllabusId ? `<button class="btn btn-secondary btn-sm" onclick="window.__openShortNote('${sheet.syllabusId}')">Short Notes</button>` : ''}
+          ${sheet.syllabusId ? `<button class="btn btn-secondary btn-sm" onclick="window.__openChapterDeck('${sheet.syllabusId}', false)">Flashcards</button>` : ''}
+          ${sheet.syllabusId ? `<button class="btn btn-secondary btn-sm" id="fsReaderRevBtn">✓ Mark Revised</button>` : ''}
+          <button class="btn btn-ghost btn-sm" onclick="window.print()">Print</button>
+        </div>
+      </div>
+
+      <div class="fs-ncert-list">
+        ${items.map(it => {
+          const starred = !!state.bookmarks[it.key];
+          return `
+            <article class="fs-ncert-card">
+              <div class="fs-ncert-top">
+                <span class="fs-ncert-label">${escapeHTML(it.label)}</span>
+                <div class="fs-hover-actions">
+                  <button class="formula-mini-btn" data-copy-formula="${escapeHTML(it.formula || '')}" data-copy-label="${escapeHTML(it.label)}">Copy</button>
+                  <button class="formula-mini-btn" data-formula-to-card="${escapeHTML(it.label)}" data-card-expr="${escapeHTML(it.formula || '')}" data-card-note="${escapeHTML(it.note || '')}" data-card-subj="${sheet.subject}" data-card-ch="${sheet.syllabusId || ''}">+ Card</button>
+                  ${it.isCustom ? `<button class="formula-mini-btn" data-del-custom-note="${it.customId}">✕</button>` : ''}
+                  <button class="star-btn ${starred ? 'starred' : ''}" data-bookmark="${it.key}" title="Star formula">${starred ? '★' : '☆'}</button>
+                </div>
+              </div>
+              ${renderItemBody(it)}
+              ${it.note ? `<div class="fs-ncert-note">${escapeHTML(it.note)}</div>` : ''}
+            </article>
+          `;
+        }).join('')}
+      </div>
+
+      ${sheet.traps && sheet.traps.length ? `
+        <div class="card">
+          <div class="traps-title" style="margin-bottom:8px;">${t('fsTraps', 'NCERT & JEE Main Traps')}</div>
+          <ul style="padding-left:18px;display:flex;flex-direction:column;gap:6px;font-size:13.5px;color:var(--ink-secondary);line-height:1.55;">
+            ${sheet.traps.map(tr => `<li>${escapeHTML(tr)}</li>`).join('')}
+          </ul>
+        </div>
+      ` : ''}
+
+      <div style="display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;margin-top:6px;">
+        ${prevSheet ? `<button class="btn btn-secondary" data-open-fs="${escapeHTML(prevSheet.id)}">← ${escapeHTML(prevSheet.title.slice(0, 30))}</button>` : '<span></span>'}
+        ${nextSheet ? `<button class="btn btn-primary" data-open-fs="${escapeHTML(nextSheet.id)}">${escapeHTML(nextSheet.title.slice(0, 30))} →</button>` : ''}
+      </div>
+    </div>
+  `;
+
+  renderMath(el);
+
+  document.getElementById('fsBackBtn')?.addEventListener('click', () => {
+    ui.fsMode = 'browser';
+    renderNotes();
+  });
+  document.getElementById('fsReaderBlurBtn')?.addEventListener('click', () => {
+    ui.blurMode = !ui.blurMode;
+    document.body.classList.toggle('blur-mode', ui.blurMode);
+    renderFormulaFocusReader();
+  });
+  document.getElementById('fsReaderRevBtn')?.addEventListener('click', () => {
+    if (!sheet.syllabusId) return;
+    const cur = getChapterState(sheet.syllabusId);
+    state.syllabus[sheet.syllabusId] = { ...cur, status: cur.status === 'not-started' ? 'revising' : cur.status, lastRevised: todayISO(), revisions: (cur.revisions || 0) + 1 };
+    saveState();
+    showToast('Marked revised!');
+    renderFormulaFocusReader();
+  });
 }
 
 // ==================== NTA MOCKS, CBT ENGINE & AUTO-ANALYZER (BILINGUAL) ====================
@@ -2326,67 +2606,36 @@ function renderRankPredictor() {
 }
 
 function renderCbtHub() {
-  document.getElementById('ntaPortalsGrid').innerHTML = NTA_PORTAL_LINKS.map(p => {
-    const hiP = isHi() ? PORTALS_HI[p.id] : null;
+  const tbody = document.getElementById('pypArchiveTbody');
+  if (!tbody) return;
+  if (!REAL_SHIFT_PAPERS.length) {
+    tbody.innerHTML = `<tr><td colspan="4" class="empty-state">Loading actual 75-question NTA JEE Main shift papers…</td></tr>`;
+    return;
+  }
+  tbody.innerHTML = REAL_SHIFT_PAPERS.map(p => {
+    const past = state.mockReports.filter(r => r.testId === p.id);
+    const best = past.length ? Math.max(...past.map(r => r.rawScore)) : null;
     return `
-      <a class="portal-card" href="${escapeHTML(p.url)}" target="_blank" rel="noopener noreferrer">
-        <strong><span>${escapeHTML(hiP?.title || p.title || p.name)}</span><span>↗</span></strong>
-        <span>${escapeHTML(hiP?.description || p.description)}</span>
-      </a>
-    `;
-  }).join('');
-
-  document.getElementById('builtinMocksGrid').innerHTML = BUILTIN_MOCK_TESTS.map(rawTest => {
-    const test = getLocalizedMock(rawTest);
-    const maxMarks = test.totalMarks || test.questions.length * 4;
-    const mins = test.durationMinutes || 60;
-    const pastAttempts = state.mockReports.filter(r => r.testId === test.id);
-    const best = pastAttempts.length ? Math.max(...pastAttempts.map(r => r.rawScore)) : null;
-    return `
-      <div class="mock-launch-card">
-        <div style="display:flex;justify-content:space-between;align-items:center;gap:6px;">
-          <span class="tag physics">${escapeHTML(test.difficulty || 'NTA')}</span>
-          ${best !== null ? `<span class="pill-muted">${isHi() ? 'सर्वश्रेष्ठ' : 'Best'}: ${best}/${maxMarks}</span>` : ''}
-        </div>
-        <h3>${escapeHTML(test.title)}</h3>
-        <p style="font-size:12.5px;color:var(--ink-secondary);">${escapeHTML(test.subtitle || '')}</p>
-        <div class="mock-launch-meta">
-          <span>${test.questions.length} Qs</span><span>·</span><span>${mins} min</span><span>·</span><span>${maxMarks} ${isHi() ? 'अंक' : 'marks'}</span>
-        </div>
-        <button class="btn btn-primary btn-sm" style="margin-top:auto;" data-start-cbt="${test.id}">
-          ${t('mkStartCbt', 'Start CBT Mock & Auto-Analyze →')}
-        </button>
-      </div>
-    `;
-  }).join('');
-
-  document.getElementById('pypArchiveTbody').innerHTML = PYP_ARCHIVE.map(p => `
     <tr>
       <td>
         <span class="chap-name">${escapeHTML(p.shiftLabel)}</span>
-        <span class="chap-sub">${escapeHTML(p.session)} · ${p.year}</span>
+        <span class="chap-sub">${escapeHTML(p.session)} · ${p.year} · 75 Qs · 3 Hours${best !== null ? ` · Best: ${best}/300` : ''}</span>
       </td>
       <td><span class="tag ${p.difficulty === 'Hard' ? 'tier1' : 'tier2'}">${escapeHTML(p.difficulty)}</span></td>
       <td style="font-family:'JetBrains Mono',monospace;font-weight:600;">~${escapeHTML(String(p.target99Score))} / 300</td>
       <td>
-        <div style="display:flex;gap:6px;flex-wrap:wrap;">
-          ${p.builtInMockId
-            ? `<button class="btn btn-primary btn-sm" data-start-cbt="${p.builtInMockId}">${isHi() ? 'CBT मॉक खेलें' : 'Play CBT Mock'}</button>`
-            : `<button class="btn btn-secondary btn-sm" data-open-omr="${escapeHTML(p.shiftLabel)}">${t('mkOmrAction', 'OMR Auto-Analyzer')}</button>`
-          }
-          <a class="btn btn-ghost btn-sm" href="${escapeHTML(p.officialPortalUrl)}" target="_blank" rel="noopener noreferrer">${t('mkPortalOpen', 'NTA Portal ↗')}</a>
+        <div style="display:flex;gap:8px;flex-wrap:wrap;">
+          <button class="btn btn-primary btn-sm" data-start-real-shift="${escapeHTML(p.id)}">Play CBT (3h · 75 Qs)</button>
+          <a class="btn btn-secondary btn-sm" href="https://www.nta.ac.in/Quiz" target="_blank" rel="noopener noreferrer" title="Open Official NTA CBT Portal (Select JEE-Main)">Open NTA Portal ↗</a>
         </div>
       </td>
     </tr>
-  `).join('');
+  `;
+  }).join('');
 }
 
-async function startCbtMock(testId) {
-  await ensureMocks(isHi());
-  const raw = BUILTIN_MOCK_TESTS.find(t => t.id === testId);
-  if (!raw) return;
-  const test = getLocalizedMock(raw);
-  const mins = test.durationMinutes || 60;
+function launchCbtSession(test) {
+  const mins = test.durationMinutes || 180;
   cbt = {
     test, index: 0, remainingSecs: mins * 60, startedAt: Date.now(), qEnteredAt: Date.now(),
     responses: {}, marked: {}, visited: { [test.questions[0].id]: true }, timeSpent: {}, timerInterval: null
@@ -2401,6 +2650,77 @@ async function startCbtMock(testId) {
     if (cbt.remainingSecs <= 0) submitCbtMock(true);
   }, 1000);
   renderCbtQuestion();
+}
+
+async function startRealShiftCbt(shiftId) {
+  showToast('Loading actual 75-question NTA shift paper…');
+  await ensureRealShifts();
+  if (!loadRealShiftPaperFn) return;
+  try {
+    const paper = await loadRealShiftPaperFn(shiftId);
+    if (!paper || !paper.questions?.length) {
+      showToast('Could not load shift paper.');
+      return;
+    }
+    launchCbtSession(paper);
+  } catch (err) {
+    showToast('Failed to load shift paper: ' + (err?.message || 'error'));
+  }
+}
+
+async function launchCustomCbt() {
+  const subj = document.getElementById('customCbtSubject')?.value || 'all';
+  const diff = document.getElementById('customCbtDiff')?.value || 'all';
+  const [countStr, minsStr] = (document.getElementById('customCbtCount')?.value || '25:45').split(':');
+  const count = Number(countStr) || 25;
+  const mins = Number(minsStr) || 45;
+
+  showToast('Building custom timed CBT test from verified NTA PYQs…');
+  await ensureRealPyqs();
+  let pool = [...REAL_VERIFIED_PYQS];
+  if (subj !== 'all') pool = pool.filter(q => q.subject === subj);
+  if (diff !== 'all') pool = pool.filter(q => (q.diff || 'Moderate').toLowerCase() === diff.toLowerCase());
+  if (pool.length < count) {
+    // Relax difficulty filter if needed to reach requested count
+    pool = subj === 'all' ? [...REAL_VERIFIED_PYQS] : REAL_VERIFIED_PYQS.filter(q => q.subject === subj);
+  }
+  // Shuffle cleanly
+  for (let i = pool.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [pool[i], pool[j]] = [pool[j], pool[i]];
+  }
+  let chosen;
+  if (subj === 'all') {
+    const per = Math.floor(count / 3);
+    const phy = pool.filter(q => q.subject === 'physics').slice(0, per);
+    const chem = pool.filter(q => q.subject === 'chemistry').slice(0, per);
+    const math = pool.filter(q => q.subject === 'maths').slice(0, count - phy.length - chem.length);
+    chosen = [...phy, ...chem, ...math];
+  } else {
+    chosen = pool.slice(0, count);
+  }
+  if (!chosen.length) {
+    showToast('No verified PYQs matched that filter.');
+    return;
+  }
+  launchCbtSession({
+    id: `custom-cbt-${Date.now()}`,
+    title: `Custom NTA CBT (${subj === 'all' ? 'PCM' : subjLabel(subj)} · ${chosen.length} Qs · ${mins}m)`,
+    durationMinutes: mins,
+    totalMarks: chosen.length * 4,
+    questions: chosen
+  });
+}
+
+async function startCbtMock(testId) {
+  await ensureRealShifts();
+  const realMatch = REAL_SHIFT_PAPERS.find(p => p.id === testId);
+  if (realMatch) return startRealShiftCbt(realMatch.id);
+  if (REAL_SHIFT_PAPERS.length) return startRealShiftCbt(REAL_SHIFT_PAPERS[0].id);
+  await ensureMocks(isHi());
+  const raw = BUILTIN_MOCK_TESTS.find(t => t.id === testId) || BUILTIN_MOCK_TESTS[0];
+  if (!raw) return;
+  launchCbtSession(getLocalizedMock(raw));
 }
 
 function recordCurrentQuestionTime() {
@@ -2438,8 +2758,8 @@ function renderCbtQuestion() {
   document.getElementById('cbtQNumber').textContent = isHi()
     ? `प्रश्न ${cbt.index + 1} / ${qs.length} (${q.type === 'num' ? 'संख्यात्मक' : 'बहुविकल्पीय MCQ'})`
     : `Question ${cbt.index + 1} of ${qs.length} (${q.type === 'num' ? 'Numerical' : 'Single Choice MCQ'})`;
-  document.getElementById('cbtQChapter').textContent = `${subjLabel(q.subject)} · ${q.chapter}`;
-  document.getElementById('cbtQStem').innerHTML = escapeHTML(q.question);
+  document.getElementById('cbtQChapter').textContent = `${subjLabel(q.subject)} · ${q.chapter || ''}${q.examTag ? ' · ' + q.examTag : ''}`;
+  document.getElementById('cbtQStem').innerHTML = renderRichText(q.question);
 
   const optsEl = document.getElementById('cbtQOptions');
   const saved = cbt.responses[q.id];
@@ -2913,44 +3233,64 @@ function renderPyqBrowser() {
     return;
   }
 
+  document.querySelectorAll('#pyqBankModeToggle .seg-btn').forEach(b => {
+    b.classList.toggle('active', b.dataset.bank === ui.pyqBank);
+  });
+  const bankSub = document.getElementById('pyqBankSubtitle');
+  if (bankSub) {
+    bankSub.textContent = ui.pyqBank === 'verified'
+      ? `${REAL_VERIFIED_PYQS.length} verified real NTA JEE Main PYQs across all 63 chapters — exact shift, date & year shown above every question.`
+      : `6,600+ chapterwise numerical & conceptual speed drills across all 63 chapters for high-volume practice.`;
+  }
+
+  // Count real verified PYQs per chapter when in verified mode
+  const realCountByChap = {};
+  if (ui.pyqBank === 'verified') {
+    for (const rq of REAL_VERIFIED_PYQS) {
+      realCountByChap[rq.chapterId] = (realCountByChap[rq.chapterId] || 0) + 1;
+    }
+  }
+
   grid.innerHTML = list.map(ch => {
     const st = byChapter[ch.id] || { solved: 0, correct: 0 };
     const acc = st.solved ? Math.round((st.correct / st.solved) * 100) : 0;
-    const pct = Math.min(100, Math.round((st.solved / 100) * 100));
+    const totalAvail = ui.pyqBank === 'verified' ? (realCountByChap[ch.id] || 0) : 100;
+    const pct = totalAvail ? Math.min(100, Math.round((st.solved / totalAvail) * 100)) : 0;
     const tierTxt = ch.weight === 1 ? t('tier1', 'Tier 1') : ch.weight === 2 ? t('tier2', 'Tier 2') : t('tier3', 'Tier 3');
     return `
       <article class="deck-card">
         <div class="deck-card-top">
           <span class="tag ${ch.subject}">${subjLabel(ch.subject)}</span>
           <div style="display:flex;gap:5px;align-items:center;">
-            <span class="pill-muted">100+ PYQs</span>
+            <span class="pill-muted">${ui.pyqBank === 'verified' ? `${totalAvail} NTA PYQs` : '100+ Drills'}</span>
             <span class="tag tier${ch.weight}">${tierTxt}</span>
           </div>
         </div>
         <div class="deck-card-title">${escapeHTML(chName(ch.id, ch.name))}</div>
         <div class="deck-card-stats">
-          <span>${isHi() ? '2026–2022 प्राथमिकता' : '2026 → 2022'}</span>
+          <span>${ui.pyqBank === 'verified' ? 'Exact Shift · Date · Year' : 'Speed Practice Set'}</span>
           <span>·</span>
           <span style="color:var(--ink);font-weight:700;">${st.solved} ${isHi() ? 'हल' : 'solved'}</span>
           ${st.solved ? `<span>·</span><span>${acc}% ${isHi() ? 'सही' : 'acc'}</span>` : ''}
         </div>
         <div class="deck-mini-bar"><div class="deck-mini-fill" style="width:${pct}%"></div></div>
         <div class="pyq-deck-actions">
-          <button class="btn btn-primary btn-sm" data-pyq-open="${ch.id}" data-pyq-filter="latest">${t('pyqLatestBtn', 'Latest 2026–25')}</button>
-          <button class="btn btn-secondary btn-sm" data-pyq-open="${ch.id}" data-pyq-filter="all">${t('pyqAllBtn', 'All 100+ PYQs')}</button>
+          <button class="btn btn-primary btn-sm" data-pyq-open="${ch.id}" data-pyq-filter="all">${ui.pyqBank === 'verified' ? 'Practice Real PYQs' : 'Latest 2026–25'}</button>
+          <button class="btn btn-secondary btn-sm" data-pyq-open="${ch.id}" data-pyq-filter="unsolved">Unsolved</button>
         </div>
         <button class="btn btn-ghost btn-sm" style="width:100%;" data-pyq-cbt="${ch.id}">
-          ${t('pyqTimedBtn', '25Q Timed Chapter CBT (Auto-Analyzed)')}
+          ${t('pyqTimedBtn', 'Timed Chapter CBT (Auto-Analyzed)')}
         </button>
       </article>
     `;
   }).join('');
 }
 
-async function openChapterPyq(chapterId, yearFilter = 'latest') {
+async function openChapterPyq(chapterId, yearFilter = 'all') {
   ui.pyqMode = 'runner';
   ui.pyqActiveChapterId = chapterId;
   ui.pyqYearFilter = yearFilter;
+  ui.pyqDiffFilter = 'all';
   ui.pyqIndex = 0;
   ui.pyqSelectedOpt = null;
   ui.pyqChecked = false;
@@ -2958,10 +3298,17 @@ async function openChapterPyq(chapterId, yearFilter = 'latest') {
   switchView('pyq');
 
   const el = document.getElementById('pyqRunnerContent');
-  el.innerHTML = `<div class="card empty-state">${isHi() ? '100+ सत्यापित PYQ लोड हो रहे हैं...' : 'Loading 100+ verified chapter PYQs...'}</div>`;
+  el.innerHTML = `<div class="card empty-state">${ui.pyqBank === 'verified' ? 'Loading Verified NTA PYQs…' : 'Loading chapter speed drills…'}</div>`;
 
   try {
-    ui.pyqLoadedList = await loadChapterPyqs(chapterId);
+    if (ui.pyqBank === 'verified') {
+      await ensureRealPyqs();
+      ui.pyqLoadedList = REAL_VERIFIED_PYQS
+        .filter(q => q.chapterId === chapterId)
+        .sort((a, b) => (b.year || 0) - (a.year || 0));
+    } else {
+      ui.pyqLoadedList = await loadChapterPyqs(chapterId);
+    }
     renderPyqRunner();
   } catch (err) {
     el.innerHTML = `<div class="card empty-state">Could not load chapter PYQ bank (${escapeHTML(err.message)}).</div>`;
@@ -2969,15 +3316,21 @@ async function openChapterPyq(chapterId, yearFilter = 'latest') {
 }
 
 function getFilteredPyqList() {
-  const list = ui.pyqLoadedList || [];
+  let list = ui.pyqLoadedList || [];
   const prog = state.pyqProgress || {};
-  if (ui.pyqYearFilter === 'latest') return list.filter(q => q.year >= 2025);
-  if (ui.pyqYearFilter === '2026') return list.filter(q => q.year === 2026);
-  if (ui.pyqYearFilter === '2025') return list.filter(q => q.year === 2025);
-  if (ui.pyqYearFilter === '2024') return list.filter(q => q.year === 2024);
-  if (ui.pyqYearFilter === 'older') return list.filter(q => q.year <= 2023);
-  if (ui.pyqYearFilter === 'unsolved') return list.filter(q => !prog[q.id]);
-  if (ui.pyqYearFilter === 'wrong') return list.filter(q => prog[q.id]?.status === 'wrong');
+  const bms = state.pyqBookmarks || {};
+  if (ui.pyqYearFilter === 'latest') list = list.filter(q => q.year >= 2025);
+  else if (ui.pyqYearFilter === '2026') list = list.filter(q => q.year === 2026);
+  else if (ui.pyqYearFilter === '2025') list = list.filter(q => q.year === 2025);
+  else if (ui.pyqYearFilter === '2024') list = list.filter(q => q.year === 2024);
+  else if (ui.pyqYearFilter === 'older') list = list.filter(q => q.year <= 2023);
+  else if (ui.pyqYearFilter === 'unsolved') list = list.filter(q => !prog[q.id]);
+  else if (ui.pyqYearFilter === 'wrong') list = list.filter(q => prog[q.id]?.status === 'wrong');
+  else if (ui.pyqYearFilter === 'bookmarked') list = list.filter(q => !!bms[q.id]);
+
+  if (ui.pyqDiffFilter && ui.pyqDiffFilter !== 'all') {
+    list = list.filter(q => (q.diff || 'Moderate').toLowerCase() === ui.pyqDiffFilter.toLowerCase());
+  }
   return list;
 }
 
@@ -3000,18 +3353,28 @@ function renderPyqRunner() {
   const count25 = all.filter(x => x.year === 2025).length;
   const countLatest = count26 + count25;
   const countWrong = all.filter(x => prog[x.id]?.status === 'wrong').length;
+  const countBm = all.filter(x => state.pyqBookmarks?.[x.id]).length;
 
   const filterBar = `
     <div class="toolbar" style="margin-bottom:12px;">
       <div class="segmented" id="pyqYearTabs">
-        <button class="seg-btn ${ui.pyqYearFilter === 'latest' ? 'active' : ''}" data-yf="latest">${isHi() ? '2026–25 नवीनतम' : 'Latest 2026–25'} (${countLatest})</button>
         <button class="seg-btn ${ui.pyqYearFilter === 'all' ? 'active' : ''}" data-yf="all">${t('all', 'All')} (${all.length})</button>
+        <button class="seg-btn ${ui.pyqYearFilter === 'latest' ? 'active' : ''}" data-yf="latest">2026–25 (${countLatest})</button>
         <button class="seg-btn ${ui.pyqYearFilter === '2026' ? 'active' : ''}" data-yf="2026">2026 (${count26})</button>
         <button class="seg-btn ${ui.pyqYearFilter === '2025' ? 'active' : ''}" data-yf="2025">2025 (${count25})</button>
         <button class="seg-btn ${ui.pyqYearFilter === '2024' ? 'active' : ''}" data-yf="2024">2024</button>
-        <button class="seg-btn ${ui.pyqYearFilter === 'older' ? 'active' : ''}" data-yf="older">2023–22</button>
-        <button class="seg-btn ${ui.pyqYearFilter === 'unsolved' ? 'active' : ''}" data-yf="unsolved">${isHi() ? 'अनसुलझे' : 'Unsolved'}</button>
-        <button class="seg-btn ${ui.pyqYearFilter === 'wrong' ? 'active' : ''}" data-yf="wrong">${isHi() ? 'गलत' : 'Wrong'} (${countWrong})</button>
+        <button class="seg-btn ${ui.pyqYearFilter === 'older' ? 'active' : ''}" data-yf="older">2023–20</button>
+        <button class="seg-btn ${ui.pyqYearFilter === 'unsolved' ? 'active' : ''}" data-yf="unsolved">Unsolved</button>
+        <button class="seg-btn ${ui.pyqYearFilter === 'wrong' ? 'active' : ''}" data-yf="wrong">Wrong (${countWrong})</button>
+        <button class="seg-btn ${ui.pyqYearFilter === 'bookmarked' ? 'active' : ''}" data-yf="bookmarked">★ Saved (${countBm})</button>
+      </div>
+      <div class="toolbar-right">
+        <select id="pyqDiffSelect" class="select-input">
+          <option value="all" ${ui.pyqDiffFilter === 'all' ? 'selected' : ''}>All Difficulty</option>
+          <option value="Easy" ${ui.pyqDiffFilter === 'Easy' ? 'selected' : ''}>Easy</option>
+          <option value="Moderate" ${ui.pyqDiffFilter === 'Moderate' ? 'selected' : ''}>Moderate</option>
+          <option value="Hard" ${ui.pyqDiffFilter === 'Hard' ? 'selected' : ''}>Hard</option>
+        </select>
       </div>
     </div>
   `;
@@ -3022,12 +3385,17 @@ function renderPyqRunner() {
         <button class="btn btn-ghost btn-sm" id="pyqBackBtn" style="padding-left:0;margin-bottom:4px;">${t('pyqBackBtn', '← All 63 Chapters')}</button>
         <h2 style="font-size:21px;">${escapeHTML(chName(ui.pyqActiveChapterId))}</h2>
         <p style="font-size:12.5px;color:var(--ink-secondary);margin-top:2px;">
-          ${all.length} ${isHi() ? 'सत्यापित PYQ · 2026 से 2022 क्रमबद्ध' : 'verified PYQs · sorted latest-first (2026 → 2022)'}
+          ${ui.pyqBank === 'verified'
+            ? `${all.length} verified real NTA JEE Main PYQs · exact shift, date &amp; year shown`
+            : `${all.length} chapter speed practice drills`}
         </p>
       </div>
       <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;">
+        <button class="btn btn-ghost btn-sm" id="pyqToggleRunnerBankBtn" type="button">
+          ${ui.pyqBank === 'verified' ? 'Switch to Speed Drills' : 'Switch to Verified NTA PYQs'}
+        </button>
         <span class="fc-stats">${chSolved}/${all.length} · ${chAcc}% · ${chScore >= 0 ? '+' : ''}${chScore}</span>
-        <button class="btn btn-primary btn-sm" id="pyqLaunchCbtBtn">${t('pyqTimedBtn', '25Q Timed CBT')}</button>
+        <button class="btn btn-primary btn-sm" id="pyqLaunchCbtBtn">${t('pyqTimedBtn', 'Timed CBT')}</button>
         <button class="btn btn-secondary btn-sm" onclick="window.__openShortNote('${ui.pyqActiveChapterId}')">${isHi() ? 'शॉर्ट नोट्स' : 'Short Notes'}</button>
       </div>
     </div>
@@ -3102,17 +3470,25 @@ function renderPyqRunner() {
     </div>
   ` : '';
 
+  const isBookmarkedQ = !!(state.pyqBookmarks && state.pyqBookmarks[q.id]);
+  const exactShiftBadge = q.examTag
+    ? `NTA JEE Main · ${q.examTag}`
+    : (q.date && q.shift ? `NTA JEE Main · ${q.date} · ${q.shift}` : `JEE Main · ${q.shift || q.year || 'Practice'}`);
+
   el.innerHTML = headerHtml + filterBar + stripHtml + `
     <div class="pyq-question-card">
       <div class="pyq-q-meta">
         <div style="display:flex;gap:7px;align-items:center;flex-wrap:wrap;">
-          <span class="pyq-shift-badge">${escapeHTML(q.shift)}</span>
+          <span class="pyq-nta-badge">${escapeHTML(exactShiftBadge)}</span>
           <span class="pill-muted">Q${ui.pyqIndex + 1} / ${filtered.length}</span>
           <span class="tag tier2">${q.type === 'num' ? (isHi() ? 'संख्यात्मक' : 'Numerical') : 'MCQ'} · +4/−1</span>
           <span class="pill-muted">${escapeHTML(q.diff || 'Moderate')}</span>
         </div>
+        <button type="button" class="btn btn-ghost btn-sm" id="pyqBookmarkBtn" title="Bookmark question">
+          ${isBookmarkedQ ? '★ Saved' : '☆ Save'}
+        </button>
       </div>
-      <div class="pyq-stem">${escapeHTML(q.question)}</div>
+      <div class="pyq-stem">${renderRichText(q.question)}</div>
       ${inputHtml}
       ${solHtml}
       <div class="pyq-card-footer">
@@ -3127,6 +3503,23 @@ function renderPyqRunner() {
 
   renderMath(el);
   wirePyqRunnerCommon();
+
+  document.getElementById('pyqDiffSelect')?.addEventListener('change', (e) => {
+    ui.pyqDiffFilter = e.target.value;
+    ui.pyqIndex = 0; ui.pyqSelectedOpt = null; ui.pyqChecked = false;
+    renderPyqRunner();
+  });
+  document.getElementById('pyqToggleRunnerBankBtn')?.addEventListener('click', () => {
+    ui.pyqBank = ui.pyqBank === 'verified' ? 'drills' : 'verified';
+    openChapterPyq(ui.pyqActiveChapterId, 'all');
+  });
+  document.getElementById('pyqBookmarkBtn')?.addEventListener('click', () => {
+    if (!state.pyqBookmarks) state.pyqBookmarks = {};
+    if (state.pyqBookmarks[q.id]) delete state.pyqBookmarks[q.id];
+    else state.pyqBookmarks[q.id] = true;
+    saveState();
+    renderPyqRunner();
+  });
 
   // Keep active question pill scrolled into view
   el.querySelector('.pyq-num-pill.active')?.scrollIntoView({ behavior: 'smooth', inline: 'center', block: 'nearest' });
@@ -3453,23 +3846,7 @@ function showQuickJumpModal() {
 
   const jumpToFormulaSheet = async (sheetId) => {
     closeModal();
-    ui.notesScope = 'all63';
-    ui.notesSubject = 'all';
-    ui.notesSearch = '';
-    ui.bookmarksOnly = false;
-    delete ui.notesCollapsed[sheetId];
-    document.querySelectorAll('#notesScopeFilter .seg-btn').forEach(b => b.classList.toggle('active', b.dataset.scope === 'all63'));
-    document.querySelectorAll('#notesSubjectFilter .seg-btn').forEach(b => b.classList.toggle('active', b.dataset.subject === 'all'));
-    const ns = document.getElementById('notesSearch'); if (ns) ns.value = '';
-    const bm = document.getElementById('bookmarksOnlyToggle'); if (bm) bm.checked = false;
-    await ensureFormulaSheets();
-    const pool = buildFormulaSheetsPool();
-    const targetIdx = pool.findIndex(s => s.id === sheetId);
-    if (targetIdx >= 0 && ui.notesLimit <= targetIdx) ui.notesLimit = targetIdx + 4;
-    switchView('notes');
-    setTimeout(() => {
-      document.getElementById(`sheet-${sheetId}`)?.scrollIntoView({ behavior: 'smooth', block: 'start' });
-    }, 60);
+    openFormulaSheet(sheetId);
   };
 
   const renderResults = (query) => {
@@ -3716,6 +4093,7 @@ function bindEvents() {
       if (btn.dataset.view === 'flashcards') ui.fcMode = 'browser';
       if (btn.dataset.view === 'shortnotes') ui.snMode = 'browser';
       if (btn.dataset.view === 'pyq') ui.pyqMode = 'browser';
+      if (btn.dataset.view === 'notes') ui.fsMode = 'browser';
       switchView(btn.dataset.view);
     });
   });
@@ -3774,11 +4152,16 @@ function bindEvents() {
     renderStudyHeatmap();
     showToast(isHi() ? '+1 घंटा लॉग किया गया!' : '+1h logged to today\'s study heatmap!');
   });
+  let plannerHoursTimer = null;
   document.getElementById('plannerDailyHours')?.addEventListener('input', (e) => {
     const el = document.getElementById('plannerHoursVal');
     if (el) el.textContent = `${e.target.value}h`;
+    clearTimeout(plannerHoursTimer);
+    plannerHoursTimer = setTimeout(() => generateAndSavePlan(true), 220);
   });
-  document.getElementById('plannerGenerateBtn')?.addEventListener('click', generateAndSavePlan);
+  document.getElementById('plannerWeakSubject')?.addEventListener('change', () => generateAndSavePlan(false));
+  document.getElementById('plannerModeSelect')?.addEventListener('change', () => generateAndSavePlan(false));
+  document.getElementById('plannerGenerateBtn')?.addEventListener('click', () => generateAndSavePlan(false));
   document.getElementById('plannerAddTaskBtn')?.addEventListener('click', showAddPlannerTaskModal);
 
   // Timer
@@ -3813,6 +4196,16 @@ function bindEvents() {
   });
 
   // Chapterwise PYQ Quiz Browser
+  document.querySelectorAll('#pyqBankModeToggle .seg-btn').forEach(btn => {
+    btn.addEventListener('click', async () => {
+      ui.pyqBank = btn.dataset.bank;
+      if (ui.pyqBank === 'verified' && !_loaded.realPyqs) {
+        renderLoadingBox(document.getElementById('pyqChapterGrid'), 'Loading Verified NTA PYQs…');
+        await ensureRealPyqs();
+      }
+      renderPyqBrowser();
+    });
+  });
   document.querySelectorAll('#pyqSubjectFilter .seg-btn').forEach(btn => {
     btn.addEventListener('click', () => {
       document.querySelectorAll('#pyqSubjectFilter .seg-btn').forEach(b => b.classList.remove('active'));
@@ -3831,6 +4224,16 @@ function bindEvents() {
   });
 
   // Flashcards
+  document.querySelectorAll('#fcDepthToggle .seg-btn').forEach(btn => {
+    btn.addEventListener('click', () => {
+      ui.fcDepth = btn.dataset.depth;
+      renderChapterDeckBrowser();
+    });
+  });
+  document.getElementById('fcEssentialsStrip')?.addEventListener('click', (e) => {
+    const btn = e.target.closest('[data-open-deck]');
+    if (btn) openChapterDeck(btn.dataset.openDeck, btn.dataset.cram === '1');
+  });
   document.getElementById('fcDailySprintBtn')?.addEventListener('click', () => openChapterDeck('__DAILY_SPRINT__', false));
   document.getElementById('fcChemRescueBtn')?.addEventListener('click', () => openChapterDeck('__CHEM_RESCUE__', false));
   document.getElementById('fcWeakCardsBtn')?.addEventListener('click', () => openChapterDeck('__WEAK_STARRED__', true));
@@ -3879,85 +4282,22 @@ function bindEvents() {
     else if (e.key === 'ArrowLeft') stepCard(-1);
   });
 
-  // Formula Sheets
+  // Formula Sheets (Clean NCERT Focus View)
   document.querySelectorAll('#notesSubjectFilter .seg-btn').forEach(btn => {
     btn.addEventListener('click', () => {
       document.querySelectorAll('#notesSubjectFilter .seg-btn').forEach(b => b.classList.remove('active'));
       btn.classList.add('active');
       ui.notesSubject = btn.dataset.subject;
-      ui.notesLimit = window.innerWidth <= 860 ? 6 : 10;
       renderNotes();
     });
   });
-  document.querySelectorAll('#notesScopeFilter .seg-btn').forEach(btn => {
-    btn.addEventListener('click', async () => {
-      document.querySelectorAll('#notesScopeFilter .seg-btn').forEach(b => b.classList.remove('active'));
-      btn.classList.add('active');
-      ui.notesScope = btn.dataset.scope;
-      ui.notesLimit = window.innerWidth <= 860 ? 6 : 10;
-      await ensureFormulaSheets();
-      renderNotes();
-    });
-  });
-  document.getElementById('fsCompactBtn')?.addEventListener('click', (e) => {
-    ui.notesCompact = !ui.notesCompact;
-    e.currentTarget.textContent = ui.notesCompact
-      ? (isHi() ? 'कॉम्पैक्ट व्यू: चालू' : 'Compact View: ON')
-      : (isHi() ? 'कॉम्पैक्ट व्यू: बंद' : 'Compact View: OFF');
-    renderNotes();
-  });
-  document.getElementById('fsCollapseAllBtn')?.addEventListener('click', (e) => {
-    ui.notesAllCollapsed = !ui.notesAllCollapsed;
-    const pool = buildFormulaSheetsPool();
-    pool.forEach(s => {
-      if (ui.notesAllCollapsed) ui.notesCollapsed[s.id] = true;
-      else delete ui.notesCollapsed[s.id];
-    });
-    e.currentTarget.textContent = ui.notesAllCollapsed
-      ? (isHi() ? 'सभी खोलें' : 'Expand All')
-      : (isHi() ? 'सभी बंद करें' : 'Collapse All');
-    renderNotes();
-  });
-  document.getElementById('notesQuickJump')?.addEventListener('click', (e) => {
-    const chip = e.target.closest('[data-jump-sheet]');
-    if (!chip) return;
-    const id = chip.dataset.jumpSheet;
-    let needsRender = false;
-    if (ui.notesCollapsed[id]) {
-      delete ui.notesCollapsed[id];
-      needsRender = true;
-    }
-    if (!document.getElementById(`sheet-${id}`)) {
-      const idx = (renderNotes._lastFiltered || []).findIndex(s => s.id === id);
-      if (idx >= 0) {
-        ui.notesLimit = Math.max(ui.notesLimit, idx + 4);
-        needsRender = true;
-      }
-    }
-    if (needsRender) renderNotes();
-    requestAnimationFrame(() => {
-      document.getElementById(`sheet-${id}`)?.scrollIntoView({ behavior: 'smooth', block: 'start' });
-    });
-  });
-  document.getElementById('notesSearch').addEventListener('input', (e) => { ui.notesSearch = e.target.value; renderNotes(); });
-  document.getElementById('bookmarksOnlyToggle').addEventListener('change', (e) => { ui.bookmarksOnly = e.target.checked; renderNotes(); });
-  document.getElementById('blurModeBtn').addEventListener('click', () => {
-    ui.blurMode = !ui.blurMode;
-    document.body.classList.toggle('blur-mode', ui.blurMode);
-    document.getElementById('blurModeBtn').textContent = ui.blurMode ? t('fsBlurOn', 'Recall Blur: ON') : t('fsBlurOff', 'Recall Blur: OFF');
-    document.querySelectorAll('.formula-math.revealed').forEach(el => el.classList.remove('revealed'));
-  });
-  document.getElementById('printNotesBtn').addEventListener('click', () => window.print());
-  document.getElementById('addNoteModalBtn').addEventListener('click', showAddNoteModal);
-  document.getElementById('notesContainer').addEventListener('click', (e) => {
-    const col = e.target.closest('[data-collapse-sheet]');
-    if (col) {
-      const id = col.dataset.collapseSheet;
-      if (ui.notesCollapsed[id]) delete ui.notesCollapsed[id];
-      else ui.notesCollapsed[id] = true;
-      renderNotes();
-      return;
-    }
+  document.getElementById('notesSearch')?.addEventListener('input', (e) => { ui.notesSearch = e.target.value; renderNotes(); });
+  document.getElementById('bookmarksOnlyToggle')?.addEventListener('change', (e) => { ui.bookmarksOnly = e.target.checked; renderNotes(); });
+  document.getElementById('addNoteModalBtn')?.addEventListener('click', showAddNoteModal);
+  document.getElementById('view-notes')?.addEventListener('click', (e) => {
+    const openFs = e.target.closest('[data-open-fs]');
+    if (openFs) { openFormulaSheet(openFs.dataset.openFs); return; }
+
     const copyBtn = e.target.closest('[data-copy-formula]');
     if (copyBtn) {
       const txt = `${copyBtn.dataset.copyLabel}: ${copyBtn.dataset.copyFormula}`;
@@ -3987,12 +4327,16 @@ function bindEvents() {
       return;
     }
     const bm = e.target.closest('[data-bookmark]');
-    if (bm) { if (state.bookmarks[bm.dataset.bookmark]) delete state.bookmarks[bm.dataset.bookmark]; else state.bookmarks[bm.dataset.bookmark] = true; saveState(); renderNotes(); return; }
-    const rev = e.target.closest('[data-revise-sheet]');
-    if (rev) { const id = rev.dataset.reviseSheet; const cs = getChapterState(id); state.syllabus[id] = { ...cs, status: cs.status === 'not-started' ? 'revising' : cs.status, lastRevised: todayISO(), revisions: (cs.revisions || 0) + 1 }; saveState(); showToast(isHi() ? 'रिवीजन दर्ज!' : 'Marked revised!'); renderNotes(); return; }
+    if (bm) {
+      if (state.bookmarks[bm.dataset.bookmark]) delete state.bookmarks[bm.dataset.bookmark];
+      else state.bookmarks[bm.dataset.bookmark] = true;
+      saveState();
+      renderNotes();
+      return;
+    }
     const del = e.target.closest('[data-del-custom-note]');
     if (del) { state.customNotes = state.customNotes.filter(n => n.id !== del.dataset.delCustomNote); saveState(); renderNotes(); return; }
-    const mathBox = e.target.closest('.formula-math');
+    const mathBox = e.target.closest('.fs-ncert-eq, .formula-math');
     if (mathBox && ui.blurMode) mathBox.classList.toggle('revealed');
   });
 
@@ -4000,12 +4344,12 @@ function bindEvents() {
   document.querySelectorAll('#mocksSubtabs .seg-btn').forEach(btn => {
     btn.addEventListener('click', () => { ui.mocksSubtab = btn.dataset.subtab; renderMocksView(); });
   });
-  document.getElementById('addMockBtn').addEventListener('click', showAddMockModal);
-  document.getElementById('addMistakeBtn').addEventListener('click', showAddMistakeModal);
-  document.getElementById('openOmrCompanionBtn').addEventListener('click', () => showOmrCompanionModal());
-  document.getElementById('panel-cbt-hub').addEventListener('click', (e) => {
+  document.getElementById('addMockBtn')?.addEventListener('click', showAddMockModal);
+  document.getElementById('addMistakeBtn')?.addEventListener('click', showAddMistakeModal);
+  document.getElementById('launchCustomCbtBtn')?.addEventListener('click', launchCustomCbt);
+  document.getElementById('panel-cbt-hub')?.addEventListener('click', (e) => {
+    const rs = e.target.closest('[data-start-real-shift]'); if (rs) { startRealShiftCbt(rs.dataset.startRealShift); return; }
     const s = e.target.closest('[data-start-cbt]'); if (s) { startCbtMock(s.dataset.startCbt); return; }
-    const o = e.target.closest('[data-open-omr]'); if (o) showOmrCompanionModal(o.dataset.openOmr);
   });
   document.getElementById('mocksTbody').addEventListener('click', (e) => {
     const rep = e.target.closest('[data-view-report]'); if (rep) { ui.activeReportId = rep.dataset.viewReport; ui.mocksSubtab = 'auto-report'; renderMocksView(); return; }

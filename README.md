@@ -61,3 +61,10 @@ python3 -m http.server 8000
 ```
 
 Then open `http://localhost:8000` (or `http://<your-local-ip>:8000` on a phone/tablet on the same Wi-Fi, and tap **Share → Add to Home Screen** to install as a PWA).
+
+---
+
+## Attribution & Non-Commercial Notice
+- **100% Free & Non-Commercial Educational Resource** built for JEE students.
+- Verbatim 2025–2026 NTA JEE Main 75-question shift papers (`22 Jan 2025 S1/S2`, `02 Apr 2026 S1/S2`, `04 Apr 2026 S1`) are included for free, non-commercial educational use with attribution to the open-source [Samkarya / ExamOven dataset](https://github.com/Samkarya/online-exam-questions) under ENCOSL v1.0.
+

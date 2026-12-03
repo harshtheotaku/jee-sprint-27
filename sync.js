@@ -180,6 +180,7 @@ export function mergeStates(local, remote) {
     reviewedToday,
     bookmarks: newer.bookmarks || older.bookmarks || {},
     starredCards: newer.starredCards || older.starredCards || {},
+    pyqBookmarks: newer.pyqBookmarks || older.pyqBookmarks || {},
     customCards: mergeById(older.customCards, newer.customCards),
     customNotes: mergeById(older.customNotes, newer.customNotes),
     mocks: mergeById(older.mocks, newer.mocks),
