@@ -42,7 +42,7 @@ A fast, zero-backend, Apple Monochrome & Titanium static web app for **JEE Main 
 - **Global Quick Jump (`⌘K` / `Ctrl+K`):** Search any of the 63 chapters or Master Packs and jump straight to **Notes**, **Formulas**, **Cards**, or **PYQs**.
 - **Readiness Dashboard & Syllabus Weightage Tracker:** Weighted readiness ring, subject progress bars, auto-prioritized ROI next actions, and mock score progression chart.
 - **Built-in Focus / Mock Timer** (`25m` Focus Sprint, `50m` Deep Block, `3h` NTA Mock).
-- **Light & OLED Dark Themes**, **100% offline-friendly `localStorage` persistence**, and **JSON Backup / Restore**.
+- **Light & OLED Dark Themes**, **Automatic Local & Cross-Tab Persistence**, and **Real-Time Cloud Auto-Sync (Supabase)** across your laptop, phone, and tablet (with smart offline conflict merge).
 
 ---
 

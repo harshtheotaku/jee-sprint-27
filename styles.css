@@ -2471,3 +2471,99 @@ html[lang="hi"] body {
   .fc-card { padding: 24px 20px; min-height: 310px; }
   .sn-reader-header { padding: 20px 18px; }
 }
+
+/* ==================== AUTOMATIC CLOUD SYNC (MONOCHROME) ==================== */
+.sidebar-footer.sidebar-footer-2 {
+  grid-template-columns: 1fr 1.35fr;
+  gap: 6px;
+}
+.sync-icon-wrap {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+.sync-dot {
+  display: inline-block;
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--ink-muted);
+  flex-shrink: 0;
+}
+.sync-icon-wrap .sync-dot {
+  position: absolute;
+  top: -2px;
+  right: -4px;
+  border: 1.5px solid var(--bg-elevated);
+}
+.sync-dot.synced { background: var(--emerald); }
+.sync-dot.syncing {
+  background: var(--ink);
+  animation: syncPulse 1s ease-in-out infinite;
+}
+.sync-dot.offline, .sync-dot.error { background: var(--rose); }
+.sync-dot.local { background: var(--ink-muted); }
+
+@keyframes syncPulse {
+  0%, 100% { opacity: 1; transform: scale(1); }
+  50% { opacity: 0.35; transform: scale(0.82); }
+}
+
+.hero-eyebrow-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+  margin-bottom: 6px;
+}
+.hero-eyebrow-row .hero-eyebrow {
+  margin-bottom: 0;
+}
+.hero-sync-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 3px 10px;
+  border-radius: var(--radius-pill);
+  border: 1px solid rgba(255, 255, 255, 0.22);
+  background: rgba(255, 255, 255, 0.1);
+  color: inherit;
+  font-family: inherit;
+  font-size: 11px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background 0.16s, border-color 0.16s;
+}
+.hero-sync-pill:hover {
+  background: rgba(255, 255, 255, 0.18);
+  border-color: rgba(255, 255, 255, 0.4);
+}
+.sync-status-card {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 12px 14px;
+  border-radius: 12px;
+  border: 1px solid var(--border);
+  background: var(--surface-2);
+  margin: 10px 0 14px;
+}
+.sync-error-box {
+  padding: 9px 12px;
+  border-radius: 10px;
+  border: 1px solid var(--rose);
+  color: var(--rose);
+  font-size: 12px;
+  font-weight: 500;
+}
+.sync-info-box {
+  padding: 9px 12px;
+  border-radius: 10px;
+  border: 1px solid var(--border);
+  background: var(--surface-2);
+  color: var(--ink-secondary);
+  font-size: 12px;
+  line-height: 1.45;
+}

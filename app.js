@@ -12,6 +12,16 @@ import { NTA_PORTAL_LINKS, PYP_ARCHIVE, BUILTIN_MOCK_TESTS } from './data/mock_t
 import { MOCK_TESTS_HI } from './data/mock_tests_hi.js';
 import { UI_TEXT, CHAPTER_HI, FORMULA_SHEETS_HI, PORTALS_HI } from './data/i18n.js';
 import { loadChapterPyqs } from './data/pyq/engine.js';
+import {
+  initAutoSync,
+  scheduleCloudPush,
+  pullAndMergeCloud,
+  pushStateNow,
+  signInWithEmail,
+  signUpWithEmail,
+  signOutCloud,
+  getSyncInfo
+} from './sync.js';
 
 const STORAGE_KEY = 'jeeSprint27_state_v2';
 const BASE_NOTES = [...PHYSICS_NOTES, ...CHEMISTRY_NOTES, ...MATHS_NOTES, ...EXTRA_FORMULA_SHEETS];
@@ -128,8 +138,10 @@ function loadState() {
   }
 }
 
-function saveState() {
+function saveState(skipCloud = false) {
+  state._updatedAt = Date.now();
   localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+  if (!skipCloud) scheduleCloudPush();
 }
 
 // ==================== I18N HELPERS ====================
@@ -2708,26 +2720,133 @@ function showQuickJumpModal() {
   });
 }
 
-// ==================== BACKUP / RESTORE ====================
-function exportBackup() {
-  const blob = new Blob([JSON.stringify(state, null, 2)], { type: 'application/json' });
-  const url = URL.createObjectURL(blob);
-  const a = document.createElement('a');
-  a.href = url; a.download = `jee-sprint-27-backup-${todayISO()}.json`; a.click();
-  URL.revokeObjectURL(url);
-  showToast(isHi() ? 'बैकअप डाउनलोड हो गया।' : 'Backup JSON downloaded.');
+// ==================== AUTOMATIC CLOUD SYNC UI ====================
+function updateSyncIndicators(info = getSyncInfo()) {
+  const sDot = document.getElementById('sidebarSyncDot');
+  const sLbl = document.getElementById('sidebarSyncLabel');
+  const hDot = document.getElementById('heroSyncDot');
+  const hLbl = document.getElementById('heroSyncLabel');
+
+  const status = info.status || 'local';
+  const labels = {
+    synced: { sb: isHi() ? 'सिंक ✓' : 'Synced', hero: isHi() ? 'क्लाउड सिंक सक्रिय' : 'Cloud Synced' },
+    syncing: { sb: isHi() ? 'सिंक हो रहा…' : 'Syncing…', hero: isHi() ? 'सिंक हो रहा है…' : 'Syncing…' },
+    offline: { sb: isHi() ? 'ऑफ़लाइन' : 'Offline', hero: isHi() ? 'ऑफ़लाइन · लोकल सेव' : 'Offline · Saved Locally' },
+    error: { sb: isHi() ? 'सिंक त्रुटि' : 'Sync Retry', hero: isHi() ? 'सिंक पुनः प्रयास' : 'Sync Retrying' },
+    local: { sb: isHi() ? 'ऑटो-सिंक' : 'Auto-Sync', hero: isHi() ? 'ऑटो-सेव · क्लाउड जोड़ें' : 'Auto-Saved · Enable Cloud Sync' }
+  };
+  const copy = labels[status] || labels.local;
+
+  if (sDot) sDot.className = `sync-dot ${status}`;
+  if (sLbl) sLbl.textContent = copy.sb;
+  if (hDot) hDot.className = `sync-dot ${status}`;
+  if (hLbl) hLbl.textContent = copy.hero;
 }
 
-function importBackup(file) {
-  const reader = new FileReader();
-  reader.onload = () => {
-    try {
-      state = { ...defaultState(), ...JSON.parse(reader.result) };
-      saveState(); applyTheme(); applyLanguage(); renderCurrentView();
-      showToast(isHi() ? 'बैकअप पुनः लोड हो गया!' : 'Backup restored!');
-    } catch { showToast(isHi() ? 'अमान्य फ़ाइल।' : 'Invalid backup file.'); }
+function showCloudSyncModal(initialMode = 'signin') {
+  const info = getSyncInfo();
+  if (info.user) {
+    const timeStr = info.lastSyncedAt
+      ? info.lastSyncedAt.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })
+      : (isHi() ? 'सक्रिय' : 'Active');
+    openModal(`
+      <h2 style="margin-bottom:4px;">${isHi() ? 'स्वचालित क्लाउड सिंक' : 'Automatic Cloud Sync'}</h2>
+      <p class="subtitle">${isHi() ? 'आपके सभी नोट्स, फ्लैशकार्ड, PYQ और मॉक्स अपने-आप सिंक होते हैं।' : 'Your notes, flashcards, PYQs, formulas & mocks sync automatically across devices.'}</p>
+      <div class="sync-status-card">
+        <div style="display:flex;align-items:center;gap:10px;min-width:0;">
+          <i class="sync-dot ${info.status}"></i>
+          <div style="min-width:0;">
+            <div style="font-weight:700;font-size:13.5px;overflow:hidden;text-overflow:ellipsis;">${escapeHTML(info.email || 'Signed In')}</div>
+            <div style="font-size:11.5px;color:var(--ink-secondary);">${info.status === 'synced' ? (isHi() ? `अंतिम सिंक: ${timeStr}` : `Synced automatically · ${timeStr}`) : escapeHTML(info.error || info.status)}</div>
+          </div>
+        </div>
+        <span class="pill-muted">${isHi() ? 'सक्रिय' : 'LIVE'}</span>
+      </div>
+      <div class="modal-actions" style="justify-content:space-between;">
+        <button type="button" class="btn btn-ghost" id="syncSignOutBtn">${isHi() ? 'साइन आउट' : 'Sign Out'}</button>
+        <div style="display:flex;gap:8px;">
+          <button type="button" class="btn btn-secondary" id="syncNowBtn">${isHi() ? 'अभी सिंक करें' : 'Sync Now'}</button>
+          <button type="button" class="btn btn-primary" id="closeSyncModalBtn">${isHi() ? 'बंद करें' : 'Done'}</button>
+        </div>
+      </div>
+    `);
+    document.getElementById('closeSyncModalBtn').onclick = closeModal;
+    document.getElementById('syncNowBtn').onclick = async (e) => {
+      const btn = e.currentTarget;
+      btn.disabled = true;
+      btn.textContent = isHi() ? 'सिंक हो रहा…' : 'Syncing…';
+      await pullAndMergeCloud(true);
+      await pushStateNow();
+      showToast(isHi() ? 'क्लाउड से सिंक हो गया!' : 'Synced with cloud!');
+      showCloudSyncModal();
+    };
+    document.getElementById('syncSignOutBtn').onclick = async () => {
+      await signOutCloud();
+      closeModal();
+      showToast(isHi() ? 'साइन आउट हो गया (लोकल ऑटो-सेव जारी है)।' : 'Signed out (local auto-save still active).');
+    };
+    return;
+  }
+
+  let mode = initialMode;
+  const renderAuthModal = (errMsg = '', infoMsg = '') => {
+    openModal(`
+      <h2 style="margin-bottom:4px;">${isHi() ? 'स्वचालित क्लाउड सिंक चालू करें' : 'Enable Automatic Cloud Sync'}</h2>
+      <p class="subtitle" style="margin-bottom:12px;">${isHi() ? 'इस डिवाइस पर डेटा अपने-आप सेव हो रहा है। एक बार साइन-इन करें ताकि फोन, टैबलेट और लैपटॉप पर सब ऑटो-सिंक रहे।' : 'Progress auto-saves locally already. Sign in once to automatically sync across your laptop, phone & tablet in real time.'}</p>
+      <div class="segmented" style="margin-bottom:14px;width:100%;">
+        <button type="button" class="seg-btn ${mode === 'signin' ? 'active' : ''}" id="syncTabSignIn" style="flex:1;">${isHi() ? 'साइन इन' : 'Sign In'}</button>
+        <button type="button" class="seg-btn ${mode === 'signup' ? 'active' : ''}" id="syncTabSignUp" style="flex:1;">${isHi() ? 'नया अकाउंट' : 'Create Account'}</button>
+      </div>
+      <form class="form-grid" id="cloudAuthForm">
+        ${errMsg ? `<div class="sync-error-box">${escapeHTML(errMsg)}</div>` : ''}
+        ${infoMsg ? `<div class="sync-info-box">${escapeHTML(infoMsg)}</div>` : ''}
+        <div>
+          <label class="field-label">${isHi() ? 'ईमेल' : 'Email'}</label>
+          <input type="email" name="email" class="field-input" style="width:100%;" placeholder="you@example.com" required autocomplete="email" />
+        </div>
+        <div>
+          <label class="field-label">${isHi() ? 'पासवर्ड' : 'Password'}</label>
+          <input type="password" name="password" class="field-input" style="width:100%;" placeholder="${mode === 'signup' ? 'Min 6 characters' : '••••••••'}" minlength="6" required autocomplete="${mode === 'signup' ? 'new-password' : 'current-password'}" />
+        </div>
+        <div class="modal-actions">
+          <button type="button" class="btn btn-ghost" id="cancelModalBtn">${isHi() ? 'बाद में' : 'Later'}</button>
+          <button type="submit" class="btn btn-primary" id="cloudAuthSubmitBtn">${mode === 'signin' ? (isHi() ? 'साइन इन व सिंक करें' : 'Sign In & Auto-Sync') : (isHi() ? 'अकाउंट बनाएँ' : 'Create Account')}</button>
+        </div>
+      </form>
+    `);
+
+    document.getElementById('cancelModalBtn').onclick = closeModal;
+    document.getElementById('syncTabSignIn').onclick = () => { mode = 'signin'; renderAuthModal(); };
+    document.getElementById('syncTabSignUp').onclick = () => { mode = 'signup'; renderAuthModal(); };
+    document.getElementById('cloudAuthForm').onsubmit = async (e) => {
+      e.preventDefault();
+      const fd = new FormData(e.target);
+      const email = String(fd.get('email') || '').trim();
+      const password = String(fd.get('password') || '');
+      const btn = document.getElementById('cloudAuthSubmitBtn');
+      btn.disabled = true;
+      btn.textContent = isHi() ? 'प्रतीक्षा करें…' : 'Connecting…';
+      try {
+        if (mode === 'signin') {
+          await signInWithEmail(email, password);
+          closeModal();
+          showToast(isHi() ? 'ऑटो-सिंक चालू हो गया!' : 'Auto-Sync connected & synced!');
+        } else {
+          const res = await signUpWithEmail(email, password);
+          if (res.session) {
+            closeModal();
+            showToast(isHi() ? 'अकाउंट बन गया व ऑटो-सिंक चालू!' : 'Account created & Auto-Sync active!');
+          } else {
+            renderAuthModal('', isHi() ? 'अपने ईमेल में कन्फ़र्मेशन लिंक पर क्लिक करें, फिर यहाँ साइन-इन करें।' : 'Check your email to confirm your account, then sign in here to start auto-sync.');
+          }
+        }
+      } catch (err) {
+        renderAuthModal(err?.message || 'Authentication failed. Please check your email and password.');
+      }
+    };
   };
-  reader.readAsText(file);
+
+  renderAuthModal();
 }
 
 // ==================== GLOBAL HELPERS & EVENT WIRING ====================
@@ -2774,11 +2893,8 @@ function bindEvents() {
     state.theme = state.theme === 'light' ? 'dark' : 'light';
     saveState(); applyTheme();
   });
-  document.getElementById('exportBtn').addEventListener('click', exportBackup);
-  document.getElementById('importInput').addEventListener('change', (e) => {
-    if (e.target.files[0]) importBackup(e.target.files[0]);
-    e.target.value = '';
-  });
+  document.getElementById('cloudSyncBtn')?.addEventListener('click', () => showCloudSyncModal());
+  document.getElementById('heroSyncBtn')?.addEventListener('click', () => showCloudSyncModal());
 
   // Timer
   document.getElementById('timerToggleBtn').addEventListener('click', toggleTimer);
@@ -3071,6 +3187,21 @@ function init() {
   applyLanguage();
   bindEvents();
   renderCurrentView();
+  updateSyncIndicators();
+  initAutoSync({
+    storageKey: STORAGE_KEY,
+    getState: () => state,
+    applyMergedState: (merged, persistLocal = true) => {
+      state = { ...defaultState(), ...merged };
+      if (!state.starredCards || typeof state.starredCards !== 'object') state.starredCards = {};
+      if (!state.snProgress || typeof state.snProgress !== 'object') state.snProgress = {};
+      if (persistLocal) localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+      applyTheme();
+      applyLanguage();
+      renderCurrentView();
+    },
+    onStatusChange: (info) => updateSyncIndicators(info)
+  });
   window.addEventListener('load', () => renderMath(document.body));
 }
 
