@@ -27,7 +27,7 @@ export const UI_TEXT = {
     // Hero & Dashboard
     heroEyebrow: 'JEE MAIN 2027 · JANUARY',
     heroTitle: 'Focus. Recall. Execute.',
-    heroDesc: 'Manzil-grade one-shot short notes, 2,268 chapter-wise flashcards, 40 vector graphs, formula sheets, and NTA CBT mocks with instant post-test analysis.',
+    heroDesc: 'One-shot short notes for all 63 chapters, 2,268+ chapter-wise flashcards, 40 vector graphs, 69 formula sheets, and NTA CBT mocks with instant post-test analysis.',
     ctaShortNotes: 'Read Short Notes',
     ctaCards: 'Study Chapter Cards',
     ctaMocks: 'Launch NTA CBT Mock',
@@ -59,16 +59,16 @@ export const UI_TEXT = {
     tier3: 'Tier 3 · Low Freq',
 
     // Short Notes view
-    snTitle: 'Manzil 2027 One-Shot Short Notes',
+    snTitle: 'One-Shot Short Notes',
     snSubtitle: 'Crisp, chapter-wise revision notes with core concepts, exact formulas, JEE tricks & NTA PYQ patterns.',
-    snWatchPw: 'Watch PW Manzil One-Shot',
+    snWatchPw: 'Watch Chapter Lecture ↗',
     snTopics: 'Key Topics & Concepts',
     snFormulas: 'Must-Know Formulas',
     snTricks: 'JEE Shortcuts & Tricks',
     snPyq: 'NTA PYQ Patterns',
     snPracticeCards: 'Practice Chapter Flashcards',
     snBackToList: '← All Short Notes',
-    snChannelBtn: 'PW JEE Wallah Channel',
+    snChannelBtn: 'One-Shot Lectures',
     snReadNote: 'Read Notes →',
 
     // Flashcards view
@@ -208,7 +208,7 @@ export const UI_TEXT = {
     // Hero & Dashboard
     heroEyebrow: 'JEE MAIN 2027 · जनवरी सत्र',
     heroTitle: 'फोकस करें। दोहराएँ। सफल हों।',
-    heroDesc: 'मंज़िल-स्तरीय वन-शॉट शॉर्ट नोट्स, 2,268 अध्याय-वार फ्लैशकार्ड्स, 40 वेक्टर ग्राफ़, सूत्र शीट और त्वरित विश्लेषण के साथ NTA CBT मॉक टेस्ट।',
+    heroDesc: 'सभी 63 अध्यायों के वन-शॉट शॉर्ट नोट्स, 2,268+ अध्याय-वार फ्लैशकार्ड्स, 40 वेक्टर ग्राफ़, 69 सूत्र शीट और त्वरित विश्लेषण के साथ NTA CBT मॉक टेस्ट।',
     ctaShortNotes: 'शॉर्ट नोट्स पढ़ें',
     ctaCards: 'अध्याय कार्ड्स पढ़ें',
     ctaMocks: 'NTA CBT मॉक शुरू करें',
@@ -240,16 +240,16 @@ export const UI_TEXT = {
     tier3: 'टियर 3 · कम वेटेज',
 
     // Short Notes view
-    snTitle: 'मंज़िल 2027 वन-शॉट शॉर्ट नोट्स',
+    snTitle: 'वन-शॉट शॉर्ट नोट्स',
     snSubtitle: 'प्रत्येक अध्याय के सटीक कॉन्सेप्ट, मुख्य सूत्र, JEE शॉर्टकट ट्रिक्स और NTA PYQ पैटर्न एक ही जगह।',
-    snWatchPw: 'PW मंज़िल वन-शॉट देखें',
+    snWatchPw: 'अध्याय वीडियो देखें ↗',
     snTopics: 'मुख्य बिंदु एवं अवधारणाएँ',
     snFormulas: 'अति-महत्वपूर्ण सूत्र',
     snTricks: 'JEE शॉर्टकट और ट्रिक्स',
     snPyq: 'NTA PYQ पैटर्न',
     snPracticeCards: 'इस अध्याय के फ्लैशकार्ड्स हल करें',
     snBackToList: '← सभी शॉर्ट नोट्स',
-    snChannelBtn: 'PW JEE Wallah चैनल',
+    snChannelBtn: 'वन-शॉट लेक्चर',
     snReadNote: 'नोट्स पढ़ें →',
 
     // Flashcards view

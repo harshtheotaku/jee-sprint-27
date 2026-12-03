@@ -8,8 +8,9 @@ A fast, zero-backend, Apple Monochrome & Titanium static web app for **JEE Main 
 
 ## Core Features
 
-### 1. Manzil 2027 Short Notes (All 63 Chapters · EN + हिन्दी)
+### 1. One-Shot Short Notes (All 63 Chapters · EN + हिन्दी)
 - One-shot chapter notes covering every rationalized JEE Main chapter with concepts, formulas, star tricks, and PYQ focus.
+- **Direct Chapter Video Lectures:** Every chapter links directly to its full PW JEE Wallah One-Shot YouTube lecture (`youtube.com/watch?v=...`).
 - **At-a-Glance Comparison Tables** for 13 high-ROI chapters (e.g., Kinetics 0th/1st/2nd order, Coordination $d^8$/$d^6$ spins, GOC aqueous amine basicity `213`/`231`, $\text{S}_\text{N}1$ vs $\text{S}_\text{N}2$, Aldol/Cannizzaro/Haloform, Rolling Race, Capacitor Battery Connected vs Disconnected, Conics, Definite Integration).
 - **40+ Inline Vector Graphs & Diagrams** mapped across core and extended chapters.
 - **Sticky Jump-To Table of Contents** (`Topics`, `Comparison Table`, `Formulas`, `Diagrams`, `Tricks`, `Self-Check`).

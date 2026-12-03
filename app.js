@@ -4,6 +4,7 @@ import { CHEMISTRY_NOTES } from './data/chemistry.js';
 import { MATHS_NOTES } from './data/maths.js';
 import { EXTRA_FORMULA_SHEETS } from './data/formula_extras.js';
 import { EXTRA_DIAGRAMS_MAP, SHORT_NOTES_COMPARE } from './data/short_notes_boost.js';
+import { CHAPTER_VIDEOS } from './data/chapter_videos.js';
 import { ALL_CHAPTER_FLASHCARDS } from './data/flashcards/index.js';
 import { HINDI_FLASHCARDS } from './data/flashcards_hi.js';
 import { ALL_SHORT_NOTES } from './data/short_notes/index.js';
@@ -57,7 +58,7 @@ function defaultState() {
 let state = loadState();
 let ui = {
   view: 'dashboard',
-  // Short Notes (Manzil 2027)
+  // Short Notes
   snMode: 'browser',       // 'browser' | 'reader'
   snSubject: 'all',
   snStatus: 'all',         // 'all' | 'unrevised' | 'revised'
@@ -467,10 +468,10 @@ function renderDashboard() {
   const recs = [
     {
       tagClass: 'tier1',
-      tag: isHi() ? 'मंज़िल' : 'MANZIL',
+      tag: isHi() ? 'नोट्स' : 'NOTES',
       text: isHi()
-        ? 'Manzil 2027 शॉर्ट नोट्स से 5 मिनट में उच्च-वेटेज अध्याय दोहराएँ'
-        : 'Revise a Tier-1 chapter in 6 mins with Manzil 2027 Short Notes',
+        ? 'वन-शॉट शॉर्ट नोट्स से 5 मिनट में उच्च-वेटेज अध्याय दोहराएँ'
+        : 'Revise a Tier-1 chapter in 6 mins with One-Shot Short Notes',
       actionLabel: isHi() ? 'पढ़ें' : 'Read',
       onClick: `window.__openShortNote('phy-modern')`
     },
@@ -554,7 +555,13 @@ function renderMockSVGChart(container, sortedMocks) {
   container.innerHTML = `<svg viewBox="0 0 ${w} ${h}" style="width:100%;height:auto;max-height:220px;">${grid}${area}${poly}${dots}</svg>`;
 }
 
-// ==================== MANZIL 2027 SHORT NOTES ====================
+// ==================== ONE-SHOT SHORT NOTES ====================
+function getChapterVideo(note) {
+  const entry = CHAPTER_VIDEOS[note.chapterId];
+  if (entry && entry.url) return entry;
+  const q = encodeURIComponent(`${note.en?.title || note.chapterId} One Shot JEE Main Physics Wallah`);
+  return { url: `https://www.youtube.com/results?search_query=${q}`, duration: '', title: note.en?.title || '' };
+}
 function renderShortNotesView() {
   const browser = document.getElementById('snBrowserView');
   const reader = document.getElementById('snReaderView');
@@ -600,14 +607,15 @@ function renderShortNotesBrowser() {
 
   const grid = document.getElementById('snChapterGrid');
   if (!list.length) {
-    grid.innerHTML = `<div class="card empty-state">${isHi() ? 'इस फ़िल्टर में कोई शॉर्ट नोट्स नहीं मिले।' : 'No Manzil 2027 short notes match this filter.'}</div>`;
+    grid.innerHTML = `<div class="card empty-state">${isHi() ? 'इस फ़िल्टर में कोई शॉर्ट नोट्स नहीं मिले।' : 'No short notes match this filter.'}</div>`;
     return;
   }
 
   grid.innerHTML = list.map(note => {
     const loc = note[lang] || note.en;
     const cs = getChapterState(note.chapterId);
-    const ytUrl = `https://www.youtube.com/@PW-JEEWallah/search?query=${encodeURIComponent(note.youtubeQuery || ('Manzil 2027 ' + note.en.title))}`;
+    const vid = getChapterVideo(note);
+    const ytUrl = vid.url;
     const tierTxt = note.weight === 1 ? t('tier1', 'Tier 1') : note.weight === 2 ? t('tier2', 'Tier 2') : t('tier3', 'Tier 3');
     const totalTopics = (loc.topics || []).length;
     const checkedMap = (state.snProgress && state.snProgress[note.chapterId]) || {};
@@ -637,7 +645,7 @@ function renderShortNotesBrowser() {
         <div class="deck-mini-bar"><div class="deck-mini-fill" style="width:${cs.lastRevised && topicPct === 0 ? 100 : topicPct}%"></div></div>
         <div class="deck-card-actions">
           <button class="btn btn-primary btn-sm" data-open-sn="${note.chapterId}">${t('snReadNote', 'Read Notes')}</button>
-          <a class="btn btn-secondary btn-sm" href="${ytUrl}" target="_blank" rel="noopener noreferrer">PW Video ↗</a>
+          <a class="btn btn-secondary btn-sm" href="${ytUrl}" target="_blank" rel="noopener noreferrer" title="${escapeHTML(vid.title)}">PW Video${vid.duration ? ' · ' + escapeHTML(vid.duration.split(':')[0]) + 'h' : ''} ↗</a>
         </div>
       </article>
     `;
@@ -658,7 +666,8 @@ function renderShortNoteReader() {
 
   const loc = note[state.lang] || note.en;
   const cs = getChapterState(note.chapterId);
-  const ytUrl = `https://www.youtube.com/@PW-JEEWallah/search?query=${encodeURIComponent(note.youtubeQuery || ('Manzil 2027 ' + note.en.title))}`;
+  const vid = getChapterVideo(note);
+  const ytUrl = vid.url;
   const prevNote = idx > 0 ? ALL_SHORT_NOTES[idx - 1] : null;
   const nextNote = idx < ALL_SHORT_NOTES.length - 1 ? ALL_SHORT_NOTES[idx + 1] : null;
 
@@ -682,10 +691,9 @@ function renderShortNoteReader() {
   el.innerHTML = `
     <div class="sn-reader-header">
       <div class="sn-reader-top">
-        <button class="btn btn-ghost btn-sm" id="snBackBtn" style="padding-left:0;">${t('snBackToList', '← All 63 Manzil Notes')}</button>
+        <button class="btn btn-ghost btn-sm" id="snBackBtn" style="padding-left:0;">${t('snBackToList', '← All Short Notes')}</button>
         <div style="display:flex;gap:7px;align-items:center;flex-wrap:wrap;">
           <span class="tag ${note.subject}">${subjLabel(note.subject)}</span>
-          <span class="pill-muted">${escapeHTML(note.teacherStyle || 'PW Manzil 2027')}</span>
           <span class="pill-muted">${escapeHTML(note.readTime || '6 min')}</span>
           <span class="pill-muted">${doneTopics}/${topics.length} ${isHi() ? 'पूर्ण' : 'checked'}</span>
           ${cs.lastRevised ? `<span class="pill-muted">✓ ${t('revised', 'Revised')} ${cs.lastRevised}</span>` : ''}
@@ -695,7 +703,7 @@ function renderShortNoteReader() {
       <p class="sn-reader-tagline">${escapeHTML(loc.tagline)}</p>
       <div class="sn-reader-progress"><div class="sn-reader-progress-fill" style="width:${progressPct}%"></div></div>
       <div class="sn-reader-actions">
-        <a class="btn btn-primary btn-sm" href="${ytUrl}" target="_blank" rel="noopener noreferrer">${t('snWatchPw', 'Watch Manzil 2027 on @PW-JEEWallah ↗')}</a>
+        <a class="btn btn-primary btn-sm" href="${ytUrl}" target="_blank" rel="noopener noreferrer" title="${escapeHTML(vid.title)}">${t('snWatchPw', 'Watch Chapter Lecture ↗')}${vid.duration ? ' (' + escapeHTML(vid.duration) + ')' : ''}</a>
         <button class="btn btn-secondary btn-sm" onclick="window.__openChapterPyq('${note.chapterId}', 'latest')">${isHi() ? '100+ PYQ हल करें' : 'Solve 100+ PYQs'}</button>
         <button class="btn btn-secondary btn-sm" onclick="window.__openChapterDeck('${note.chapterId}', false)">${t('snPracticeCards', 'Practice Flashcards')}</button>
         <button class="btn btn-secondary btn-sm" id="snMarkRevBtn">${t('markRevised', '✓ Mark Revised')}</button>
@@ -781,7 +789,7 @@ function renderShortNoteReader() {
 
     <div id="snSecTricks" class="sn-tricks-grid">
       <div class="sn-tricks-card">
-        <h3>${t('snTricks', 'Manzil Star Tricks & Exam Shortcuts')}</h3>
+        <h3>${t('snTricks', 'JEE Shortcuts & Tricks')}</h3>
         <ul>${(loc.tricks || []).map(tr => `<li>${escapeHTML(tr)}</li>`).join('')}</ul>
       </div>
       <div class="sn-pyq-card">
@@ -1437,7 +1445,7 @@ function renderNotes() {
             <p class="note-sheet-summary">${escapeHTML(sheet.summary)}</p>
           </div>
           <div style="display:flex;gap:7px;flex-wrap:wrap;align-items:center;">
-            ${sheet.syllabusId ? `<button class="btn btn-secondary btn-sm" onclick="window.__openShortNote('${sheet.syllabusId}')">${isHi() ? 'मंज़िल नोट्स' : 'Manzil Notes'}</button>` : ''}
+            ${sheet.syllabusId ? `<button class="btn btn-secondary btn-sm" onclick="window.__openShortNote('${sheet.syllabusId}')">${isHi() ? 'शॉर्ट नोट्स' : 'Short Notes'}</button>` : ''}
             ${sheet.syllabusId ? `<button class="btn btn-secondary btn-sm" onclick="window.__openChapterDeck('${sheet.syllabusId}', false)">${t('navFlashcards', 'Flashcards')}</button>` : ''}
             ${sheet.syllabusId ? `<button class="btn btn-secondary btn-sm" data-revise-sheet="${sheet.syllabusId}">${t('markRevised', '✓ Revised')}</button>` : ''}
             <button class="btn btn-ghost btn-sm" data-collapse-sheet="${sheet.id}" title="Collapse / Expand">${isCollapsed ? '▸ Expand' : '▾'}</button>
@@ -2015,7 +2023,7 @@ function renderSyllabus() {
           <span class="chap-sub">
             <span class="tag ${ch.subject}" style="margin-right:4px;">${subjLabel(ch.subject).slice(0,3)}</span>
             ${escapeHTML(chTopic(ch.id, ch.topic))} · ~${ch.avgQs} Qs ·
-            <button class="link-btn" style="font-size:11.5px;" onclick="window.__openShortNote('${ch.id}')">${isHi() ? 'मंज़िल नोट्स' : 'Manzil Notes'}</button> ·
+            <button class="link-btn" style="font-size:11.5px;" onclick="window.__openShortNote('${ch.id}')">${isHi() ? 'शॉर्ट नोट्स' : 'Short Notes'}</button> ·
             <button class="link-btn" style="font-size:11.5px;" onclick="window.__openChapterPyq('${ch.id}', 'latest')">${isHi() ? '100+ PYQ' : '100+ PYQs'}</button> ·
             <button class="link-btn" style="font-size:11.5px;" onclick="window.__openChapterDeck('${ch.id}', false)">${t('navFlashcards', 'Flashcards')}</button>
           </span>
@@ -2214,7 +2222,7 @@ function renderPyqRunner() {
       <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;">
         <span class="fc-stats">${chSolved}/${all.length} · ${chAcc}% · ${chScore >= 0 ? '+' : ''}${chScore}</span>
         <button class="btn btn-primary btn-sm" id="pyqLaunchCbtBtn">${t('pyqTimedBtn', '25Q Timed CBT')}</button>
-        <button class="btn btn-secondary btn-sm" onclick="window.__openShortNote('${ui.pyqActiveChapterId}')">${isHi() ? 'मंज़िल नोट्स' : 'Manzil Notes'}</button>
+        <button class="btn btn-secondary btn-sm" onclick="window.__openShortNote('${ui.pyqActiveChapterId}')">${isHi() ? 'शॉर्ट नोट्स' : 'Short Notes'}</button>
       </div>
     </div>
   `;
@@ -2910,7 +2918,7 @@ function bindEvents() {
     });
   });
 
-  // Short Notes (Manzil 2027)
+  // Short Notes
   document.querySelectorAll('#snSubjectFilter .seg-btn').forEach(btn => {
     btn.addEventListener('click', () => {
       document.querySelectorAll('#snSubjectFilter .seg-btn').forEach(b => b.classList.remove('active'));

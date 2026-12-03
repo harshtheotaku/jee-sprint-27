@@ -2567,3 +2567,295 @@ html[lang="hi"] body {
   font-size: 12px;
   line-height: 1.45;
 }
+
+/* ==========================================================================
+   LAYOUT OVERFLOW FIXES & FULL MOBILE OPTIMIZATION (APPLE MONOCHROME)
+   ========================================================================== */
+
+/* Fix CSS Flexbox min-width:auto bug that clipped Formula Sheets on the right */
+.main-content {
+  min-width: 0;
+  width: calc(100% - var(--sidebar-w));
+}
+.view,
+.notes-grid,
+.note-sheet,
+.formula-list,
+.formula-item,
+.formula-math,
+.fs-quick-jump,
+.sn-sticky-toc,
+.sn-compare-card,
+.sn-reader-header,
+.sn-section,
+.deck-card,
+.card {
+  min-width: 0;
+  max-width: 100%;
+}
+.formula-math {
+  overflow-x: auto;
+  -webkit-overflow-scrolling: touch;
+  scrollbar-width: thin;
+}
+.formula-top {
+  flex-wrap: wrap;
+  row-gap: 6px;
+}
+.formula-label {
+  min-width: 0;
+  word-break: break-word;
+}
+.note-sheet-head > div:first-child {
+  min-width: 0;
+  flex: 1 1 280px;
+}
+
+/* Comfortable 2-col only when wide enough; prevents cramped formulas on mid-width screens */
+@media (max-width: 1180px) {
+  .main-content { padding: 26px 28px 72px; }
+  .formula-list { grid-template-columns: 1fr; }
+}
+
+/* ==================== MOBILE & TABLET REDESIGN (<= 860px) ==================== */
+@media (max-width: 860px) {
+  .app-shell {
+    flex-direction: column;
+    width: 100%;
+    overflow-x: clip;
+  }
+
+  /* Sleek, airy iOS-style sticky top bar instead of crowded sidebar row */
+  .sidebar {
+    position: sticky;
+    top: 0;
+    inset: 0 0 auto 0;
+    width: 100%;
+    height: auto;
+    padding: 8px 14px;
+    flex-direction: row;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    overflow: visible;
+    z-index: 35;
+  }
+  .sidebar-top-row {
+    gap: 8px;
+    min-width: 0;
+    flex: 1;
+  }
+  .brand { gap: 8px; padding: 0; min-width: 0; }
+  .brand-mark { width: 30px; height: 30px; font-size: 13px; border-radius: 9px; flex-shrink: 0; }
+  .brand-title { font-size: 14px; white-space: nowrap; }
+  .brand-sub { display: none; }
+
+  /* Compact countdown pill (just number + 'd') */
+  .countdown-pill {
+    width: auto;
+    padding: 4px 9px;
+    gap: 0;
+    border-radius: 999px;
+    flex-shrink: 0;
+  }
+  .countdown-ring { width: 26px; height: 26px; }
+  .countdown-num { font-size: 13px; }
+  .countdown-meta { display: none; }
+
+  /* Compact icon-only Quick Jump button in mobile top bar */
+  .cmd-trigger {
+    width: 34px;
+    height: 34px;
+    margin: 0;
+    padding: 0;
+    justify-content: center;
+    border-radius: 10px;
+    flex-shrink: 0;
+  }
+  .cmd-trigger span,
+  .cmd-trigger kbd { display: none; }
+
+  .sidebar-footer,
+  .sidebar-footer.sidebar-footer-2 {
+    display: flex;
+    align-items: center;
+    gap: 4px;
+    padding-top: 0;
+    border-top: none;
+    flex-shrink: 0;
+  }
+  .icon-action {
+    width: 34px;
+    height: 34px;
+    padding: 0;
+    justify-content: center;
+    border-radius: 10px;
+  }
+  .icon-action > span:not(.sync-icon-wrap) { display: none; }
+
+  /* Airy main viewport */
+  .main-content {
+    margin-left: 0;
+    width: 100%;
+    max-width: 100%;
+    padding: 16px 14px 104px;
+  }
+
+  /* Crisp, un-crowded headings & headers */
+  .view-header {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 12px;
+    margin-bottom: 16px;
+  }
+  .view-header h1 { font-size: 22px; line-height: 1.2; }
+  .subtitle { font-size: 13px; line-height: 1.45; }
+  .header-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 7px;
+  }
+
+  /* Stop bloating small buttons to 44px on mobile — keeps UI crisp & breathable */
+  .btn { min-height: 36px; padding: 8px 13px; font-size: 12.5px; }
+  .btn-sm { min-height: 32px; padding: 6px 11px; font-size: 12px; }
+  .seg-btn { min-height: 32px; padding: 6px 12px; font-size: 12px; white-space: nowrap; }
+  .rate-btn, .cbt-opt-btn { min-height: 46px; }
+
+  /* Clean stacked toolbars with horizontal swipeable pills */
+  .toolbar {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 10px;
+    margin-bottom: 14px;
+  }
+  .toolbar > div:first-child {
+    max-width: 100%;
+    overflow-x: auto;
+    -webkit-overflow-scrolling: touch;
+    scrollbar-width: none;
+    flex-wrap: nowrap !important;
+  }
+  .toolbar > div:first-child::-webkit-scrollbar { display: none; }
+  .segmented {
+    max-width: 100%;
+    overflow-x: auto;
+    -webkit-overflow-scrolling: touch;
+    scrollbar-width: none;
+    flex-wrap: nowrap;
+    flex-shrink: 0;
+  }
+  .segmented::-webkit-scrollbar { display: none; }
+  .toolbar-right {
+    width: 100%;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+  .toolbar-right .select-input {
+    flex: 1 1 135px;
+    min-width: 0;
+    font-size: 12.5px;
+    padding: 8px 10px;
+  }
+  .toolbar-right .search-wrap {
+    flex: 1 1 100%;
+    width: 100%;
+  }
+  .toolbar-right .search-input {
+    width: 100%;
+    font-size: 13px;
+  }
+
+  /* Dashboard Hero & KPIs */
+  .hero-banner {
+    padding: 20px 18px;
+    border-radius: 20px;
+    gap: 16px;
+  }
+  .hero-copy h1 { font-size: 24px; }
+  .hero-copy p { font-size: 13px; }
+  .hero-actions {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 8px;
+    width: 100%;
+  }
+  .hero-actions .btn { width: 100%; justify-content: center; text-align: center; }
+  .hero-ring-wrap {
+    width: 92px;
+    height: 92px;
+    align-self: flex-start;
+    margin-top: 0;
+  }
+  .hero-ring-pct { font-size: 20px; }
+  .kpi-grid { gap: 10px; margin-bottom: 16px; }
+  .kpi-card { padding: 14px 15px; border-radius: 16px; }
+  .kpi-value { font-size: 24px; }
+
+  /* Chapter Grids & Formula Sheets */
+  .chapter-deck-grid { grid-template-columns: 1fr; gap: 12px; }
+  .deck-card { padding: 16px; border-radius: 16px; }
+  .note-sheet { border-radius: 16px; }
+  .note-sheet-head { padding: 16px; gap: 10px; }
+  .note-sheet-title { font-size: 16.5px; }
+  .note-sheet-summary { font-size: 12.5px; }
+  .formula-item { padding: 14px 15px; }
+  .formula-math { padding: 10px 12px; font-size: 13.5px; }
+  .traps-box { padding: 14px 16px; font-size: 12.5px; }
+  .fs-quick-jump { padding-bottom: 6px; margin-bottom: 12px; }
+
+  /* Short Notes Reader */
+  .sn-reader-header { padding: 16px; border-radius: 18px; }
+  .sn-reader-title { font-size: 21px; }
+  .sn-reader-actions { gap: 7px; }
+  .sn-sticky-toc { top: 54px; padding: 8px 10px; border-radius: 14px; }
+  .sn-section { padding: 16px; border-radius: 16px; }
+  .sn-topics-grid, .sn-formulas-grid { grid-template-columns: 1fr; }
+  .sn-compare-card { padding: 14px; }
+  .sn-compare-table { font-size: 12px; }
+  .sn-compare-table th, .sn-compare-table td { padding: 7px 9px; }
+
+  /* Flashcards & PYQ */
+  .fc-quick-strip { grid-template-columns: 1fr; gap: 8px; }
+  .fc-quick-pill { padding: 11px 14px; }
+  .fc-card { padding: 20px 18px; min-height: 270px; border-radius: 20px; }
+  .fc-front { font-size: 17px; }
+  .fc-back { padding: 14px 16px; font-size: 14px; }
+  .fc-kbd-bar { display: none; }
+  .pyq-question-card { padding: 18px 15px; border-radius: 18px; }
+  .pyq-stem { font-size: 15.5px; }
+  .pyq-opt { padding: 12px 13px; font-size: 14px; }
+
+  /* Modals */
+  .modal { padding: 20px 18px; border-radius: 20px; max-height: 86vh; }
+  .form-row-2, .form-row-3 { grid-template-columns: 1fr; }
+
+  /* Clean Bottom Floating Dock (7 items without text clipping) */
+  .bottom-nav {
+    left: 10px;
+    right: 10px;
+    bottom: calc(10px + env(safe-area-inset-bottom));
+    padding: 5px 4px;
+    border-radius: 20px;
+    grid-template-columns: repeat(7, 1fr);
+    gap: 2px;
+  }
+  .bnav-item { padding: 7px 2px; border-radius: 14px; gap: 2px; }
+  .bnav-item .ico { width: 18px; height: 18px; }
+  .bnav-item small {
+    font-size: 9px;
+    max-width: 100%;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+}
+
+@media (max-width: 480px) {
+  .brand-title { display: none; }
+  .hero-actions { grid-template-columns: 1fr; }
+  .kpi-grid { grid-template-columns: 1fr 1fr; }
+  .lang-btn { padding: 3px 7px; font-size: 10.5px; }
+  .bnav-item small { font-size: 8.5px; }
+}
