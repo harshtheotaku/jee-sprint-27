@@ -1,16 +1,4 @@
 import { SYLLABUS_DATA } from './data/syllabus.js';
-import { PHYSICS_NOTES } from './data/physics.js';
-import { CHEMISTRY_NOTES } from './data/chemistry.js';
-import { MATHS_NOTES } from './data/maths.js';
-import { EXTRA_FORMULA_SHEETS } from './data/formula_extras.js';
-import { EXTRA_DIAGRAMS_MAP, SHORT_NOTES_COMPARE } from './data/short_notes_boost.js';
-import { CHAPTER_VIDEOS } from './data/chapter_videos.js';
-import { ALL_CHAPTER_FLASHCARDS } from './data/flashcards/index.js';
-import { HINDI_FLASHCARDS } from './data/flashcards_hi.js';
-import { ALL_SHORT_NOTES } from './data/short_notes/index.js';
-import { DIAGRAMS } from './data/diagrams.js';
-import { NTA_PORTAL_LINKS, PYP_ARCHIVE, BUILTIN_MOCK_TESTS } from './data/mock_tests.js';
-import { MOCK_TESTS_HI } from './data/mock_tests_hi.js';
 import { UI_TEXT, CHAPTER_HI, FORMULA_SHEETS_HI, PORTALS_HI } from './data/i18n.js';
 import { loadChapterPyqs } from './data/pyq/engine.js';
 import {
@@ -25,7 +13,143 @@ import {
 } from './sync.js';
 
 const STORAGE_KEY = 'jeeSprint27_state_v2';
-const BASE_NOTES = [...PHYSICS_NOTES, ...CHEMISTRY_NOTES, ...MATHS_NOTES, ...EXTRA_FORMULA_SHEETS];
+const BASE_FLASHCARD_COUNT = 2268;
+
+// Lazy-loaded data stores (loaded on demand per tab so mobile first paint is >90% lighter & faster!)
+let BASE_NOTES = [];
+let EXTRA_FORMULA_SHEETS = [];
+let EXTRA_DIAGRAMS_MAP = {};
+let SHORT_NOTES_COMPARE = {};
+let CHAPTER_VIDEOS = {};
+let ALL_CHAPTER_FLASHCARDS = [];
+let HINDI_FLASHCARDS = [];
+let ALL_SHORT_NOTES = [];
+let DIAGRAMS = {};
+let NTA_PORTAL_LINKS = [];
+let PYP_ARCHIVE = [];
+let BUILTIN_MOCK_TESTS = [];
+let MOCK_TESTS_HI = { tests: {}, questions: {} };
+
+const _loaded = {
+  shortNotes: false,
+  flashcards: false,
+  flashcardsHi: false,
+  formulas: false,
+  mocks: false,
+  mocksHi: false,
+  hiFont: false
+};
+const _inflight = {};
+
+function ensureHindiFont() {
+  if (_loaded.hiFont || !isHi()) return;
+  _loaded.hiFont = true;
+  const link = document.createElement('link');
+  link.rel = 'stylesheet';
+  link.href = 'https://fonts.googleapis.com/css2?family=Noto+Sans+Devanagari:wght@400;500;600;700&display=swap';
+  document.head.appendChild(link);
+}
+
+async function ensureShortNotes() {
+  if (_loaded.shortNotes) return;
+  if (!_inflight.shortNotes) {
+    _inflight.shortNotes = Promise.all([
+      import('./data/short_notes/index.js'),
+      import('./data/diagrams.js'),
+      import('./data/short_notes_boost.js'),
+      import('./data/chapter_videos.js')
+    ]).then(([snMod, dMod, boostMod, vidMod]) => {
+      ALL_SHORT_NOTES = snMod.ALL_SHORT_NOTES;
+      DIAGRAMS = dMod.DIAGRAMS;
+      EXTRA_DIAGRAMS_MAP = boostMod.EXTRA_DIAGRAMS_MAP;
+      SHORT_NOTES_COMPARE = boostMod.SHORT_NOTES_COMPARE;
+      CHAPTER_VIDEOS = vidMod.CHAPTER_VIDEOS;
+      _loaded.shortNotes = true;
+    }).finally(() => { delete _inflight.shortNotes; });
+  }
+  return _inflight.shortNotes;
+}
+
+async function ensureFlashcards(needHi = isHi()) {
+  const jobs = [];
+  if (!_loaded.flashcards) {
+    if (!_inflight.flashcards) {
+      _inflight.flashcards = Promise.all([
+        import('./data/flashcards/index.js'),
+        import('./data/diagrams.js')
+      ]).then(([fcMod, dMod]) => {
+        ALL_CHAPTER_FLASHCARDS = fcMod.ALL_CHAPTER_FLASHCARDS;
+        DIAGRAMS = dMod.DIAGRAMS;
+        _loaded.flashcards = true;
+      }).finally(() => { delete _inflight.flashcards; });
+    }
+    jobs.push(_inflight.flashcards);
+  }
+  if (needHi && !_loaded.flashcardsHi) {
+    if (!_inflight.flashcardsHi) {
+      _inflight.flashcardsHi = import('./data/flashcards_hi.js').then(m => {
+        HINDI_FLASHCARDS = m.HINDI_FLASHCARDS;
+        _loaded.flashcardsHi = true;
+      }).finally(() => { delete _inflight.flashcardsHi; });
+    }
+    jobs.push(_inflight.flashcardsHi);
+  }
+  if (jobs.length) await Promise.all(jobs);
+}
+
+async function ensureFormulaSheets() {
+  const jobs = [];
+  if (!_loaded.formulas) {
+    if (!_inflight.formulas) {
+      _inflight.formulas = Promise.all([
+        import('./data/physics.js'),
+        import('./data/chemistry.js'),
+        import('./data/maths.js'),
+        import('./data/formula_extras.js')
+      ]).then(([pMod, cMod, mMod, eMod]) => {
+        EXTRA_FORMULA_SHEETS = eMod.EXTRA_FORMULA_SHEETS;
+        BASE_NOTES = [...pMod.PHYSICS_NOTES, ...cMod.CHEMISTRY_NOTES, ...mMod.MATHS_NOTES, ...eMod.EXTRA_FORMULA_SHEETS];
+        _loaded.formulas = true;
+      }).finally(() => { delete _inflight.formulas; });
+    }
+    jobs.push(_inflight.formulas);
+  }
+  if (ui.notesScope === 'all63' && !_loaded.shortNotes) {
+    jobs.push(ensureShortNotes());
+  }
+  if (jobs.length) await Promise.all(jobs);
+}
+
+async function ensureMocks(needHi = isHi()) {
+  const jobs = [];
+  if (!_loaded.mocks) {
+    if (!_inflight.mocks) {
+      _inflight.mocks = import('./data/mock_tests.js').then(m => {
+        NTA_PORTAL_LINKS = m.NTA_PORTAL_LINKS;
+        PYP_ARCHIVE = m.PYP_ARCHIVE;
+        BUILTIN_MOCK_TESTS = m.BUILTIN_MOCK_TESTS;
+        _loaded.mocks = true;
+      }).finally(() => { delete _inflight.mocks; });
+    }
+    jobs.push(_inflight.mocks);
+  }
+  if (needHi && !_loaded.mocksHi) {
+    if (!_inflight.mocksHi) {
+      _inflight.mocksHi = import('./data/mock_tests_hi.js').then(m => {
+        MOCK_TESTS_HI = m.MOCK_TESTS_HI;
+        _loaded.mocksHi = true;
+      }).finally(() => { delete _inflight.mocksHi; });
+    }
+    jobs.push(_inflight.mocksHi);
+  }
+  if (jobs.length) await Promise.all(jobs);
+}
+
+function renderLoadingBox(targetEl, label = 'Loading…') {
+  if (!targetEl) return;
+  targetEl.innerHTML = `<div class="card empty-state" style="padding:36px 20px;display:flex;align-items:center;justify-content:center;gap:10px;"><span class="sync-dot syncing"></span><span>${escapeHTML(label)}</span></div>`;
+}
+
 const ERROR_TYPES = [
   'Silly / Calc Mistake',
   'Forgot Formula',
@@ -77,6 +201,7 @@ let ui = {
   notesCompact: false,
   notesCollapsed: {},
   notesAllCollapsed: false,
+  notesLimit: window.innerWidth <= 860 ? 6 : 10,
 
   // Flashcards
   fcMode: 'browser',
@@ -268,6 +393,11 @@ function getAllCards() {
   return [...(isHi() ? HINDI_FLASHCARDS : []), ...ALL_CHAPTER_FLASHCARDS, ...state.customCards];
 }
 
+function getAllCardsCountFast() {
+  if (_loaded.flashcards) return getAllCards().length;
+  return BASE_FLASHCARD_COUNT + state.customCards.length;
+}
+
 function isCardDue(card, now = Date.now()) {
   const prog = state.cardProgress[card.id];
   return !prog || prog.dueAt <= now;
@@ -300,9 +430,49 @@ function updateCountdown() {
   document.getElementById('targetDateLabel').textContent = d.toLocaleDateString(locale, { month: 'short', day: 'numeric', year: 'numeric' });
 }
 
+// ==================== MOBILE COLLAPSIBLE LEFT SIDEBAR ====================
+function openMobileSidebar() {
+  const sb = document.getElementById('appSidebar');
+  const bd = document.getElementById('sidebarBackdrop');
+  const btn = document.getElementById('mobileMenuBtn');
+  if (!sb) return;
+  sb.classList.add('open');
+  if (bd) bd.hidden = false;
+  if (btn) btn.setAttribute('aria-expanded', 'true');
+  document.body.style.overflow = 'hidden';
+}
+
+function closeMobileSidebar() {
+  const sb = document.getElementById('appSidebar');
+  const bd = document.getElementById('sidebarBackdrop');
+  const btn = document.getElementById('mobileMenuBtn');
+  if (!sb) return;
+  sb.classList.remove('open');
+  if (bd) bd.hidden = true;
+  if (btn) btn.setAttribute('aria-expanded', 'false');
+  if (!cbt) document.body.style.overflow = '';
+}
+
+function updateMobileTitle(viewName) {
+  const el = document.getElementById('mobileViewTitle');
+  if (!el) return;
+  const map = {
+    dashboard: t('navDashboard', 'Dashboard'),
+    shortnotes: t('navShortNotes', 'Short Notes'),
+    flashcards: t('navFlashcards', 'Flashcards'),
+    pyq: t('navPyq', 'PYQ Quiz'),
+    notes: t('navNotes', 'Formula Sheets'),
+    mocks: t('navMocks', 'NTA Mocks'),
+    syllabus: t('navSyllabus', 'Syllabus')
+  };
+  el.textContent = map[viewName] || 'JEE Sprint \'27';
+}
+
 function switchView(viewName) {
   ui.view = viewName;
-  document.querySelectorAll('.nav-item, .bnav-item').forEach(btn => {
+  closeMobileSidebar();
+  updateMobileTitle(viewName);
+  document.querySelectorAll('.nav-item').forEach(btn => {
     btn.classList.toggle('active', btn.dataset.view === viewName);
   });
   document.querySelectorAll('.view').forEach(sec => {
@@ -312,19 +482,57 @@ function switchView(viewName) {
   renderCurrentView();
 }
 
-function renderCurrentView() {
+async function renderCurrentView() {
+  ensureHindiFont();
   updateDueBadge();
-  if (ui.view === 'dashboard') renderDashboard();
-  if (ui.view === 'shortnotes') renderShortNotesView();
-  if (ui.view === 'flashcards') renderFlashcardsView();
-  if (ui.view === 'pyq') renderPyqView();
-  if (ui.view === 'notes') renderNotes();
-  if (ui.view === 'mocks') renderMocksView();
-  if (ui.view === 'syllabus') renderSyllabus();
+  updateMobileTitle(ui.view);
+  if (ui.view === 'dashboard') { renderDashboard(); return; }
+  if (ui.view === 'syllabus') { renderSyllabus(); return; }
+  if (ui.view === 'pyq') { renderPyqView(); return; }
+
+  if (ui.view === 'shortnotes') {
+    if (!_loaded.shortNotes) {
+      renderLoadingBox(document.getElementById(ui.snMode === 'reader' ? 'snReaderContent' : 'snChapterGrid'), isHi() ? 'शॉर्ट नोट्स लोड हो रहे हैं…' : 'Loading Short Notes…');
+      await ensureShortNotes();
+    }
+    if (ui.snMode === 'reader' && !_loaded.flashcards) {
+      // Load flashcards in background for inline self-check without blocking reader paint
+      ensureFlashcards(isHi()).then(() => { if (ui.view === 'shortnotes' && ui.snMode === 'reader') renderShortNoteReader(); });
+    }
+    if (ui.view === 'shortnotes') renderShortNotesView();
+    return;
+  }
+
+  if (ui.view === 'flashcards') {
+    if (!_loaded.flashcards || (isHi() && !_loaded.flashcardsHi)) {
+      renderLoadingBox(document.getElementById(ui.fcMode === 'player' ? 'flashcardStage' : 'fcChapterGrid'), isHi() ? 'फ्लैशकार्ड्स लोड हो रहे हैं…' : 'Loading Flashcards…');
+      await ensureFlashcards(isHi());
+      updateDueBadge();
+    }
+    if (ui.view === 'flashcards') renderFlashcardsView();
+    return;
+  }
+
+  if (ui.view === 'notes') {
+    if (!_loaded.formulas || (ui.notesScope === 'all63' && !_loaded.shortNotes)) {
+      renderLoadingBox(document.getElementById('notesContainer'), isHi() ? 'सूत्र शीट लोड हो रही हैं…' : 'Loading Formula Sheets…');
+      await ensureFormulaSheets();
+    }
+    if (ui.view === 'notes') renderNotes();
+    return;
+  }
+
+  if (ui.view === 'mocks') {
+    if (!_loaded.mocks || (isHi() && !_loaded.mocksHi)) {
+      renderLoadingBox(document.getElementById('builtinMocksGrid'), isHi() ? 'NTA मॉक टेस्ट लोड हो रहे हैं…' : 'Loading NTA Mocks…');
+      await ensureMocks(isHi());
+    }
+    if (ui.view === 'mocks') renderMocksView();
+  }
 }
 
 function updateDueBadge() {
-  document.getElementById('dueBadge').textContent = getAllCards().length;
+  document.getElementById('dueBadge').textContent = getAllCardsCountFast();
 }
 
 // ==================== FOCUS TIMER ====================
@@ -417,10 +625,10 @@ function renderDashboard() {
   if (heroPct) heroPct.textContent = `${overall.pct}%`;
   if (heroArc) heroArc.style.strokeDashoffset = String(314.16 * (1 - overall.pct / 100));
 
-  const allCards = getAllCards();
-  document.getElementById('kpiDueCards').textContent = allCards.length.toLocaleString();
+  const totalCardCount = getAllCardsCountFast();
+  document.getElementById('kpiDueCards').textContent = totalCardCount.toLocaleString();
   if (state.reviewedToday.date !== todayISO()) state.reviewedToday = { date: todayISO(), count: 0 };
-  const mastered = allCards.filter(c => (state.cardProgress[c.id]?.intervalDays || 0) >= 7).length;
+  const mastered = Object.values(state.cardProgress).filter(p => (p?.intervalDays || 0) >= 7).length;
   document.getElementById('kpiReviewedToday').textContent = isHi()
     ? `आज ${state.reviewedToday.count} दोहराए · ${mastered} मजबूत`
     : `${state.reviewedToday.count} reviewed today · ${mastered} strong`;
@@ -479,10 +687,10 @@ function renderDashboard() {
       tagClass: 'tier1',
       tag: isHi() ? 'मॉक' : 'MOCK',
       text: isHi()
-        ? `NTA CBT मॉक टेस्ट दें (${MOCK_TESTS_HI.tests[BUILTIN_MOCK_TESTS[0].id]?.title || BUILTIN_MOCK_TESTS[0].title})`
-        : `Take a built-in NTA CBT Mock (${BUILTIN_MOCK_TESTS[0].title})`,
+        ? 'NTA CBT मॉक टेस्ट दें (JEE Main Jan Full Sprint)'
+        : 'Take a built-in NTA CBT Mock (JEE Main Jan Full Sprint)',
       actionLabel: isHi() ? 'शुरू करें' : 'Launch',
-      onClick: `window.__startCbt('${BUILTIN_MOCK_TESTS[0].id}')`
+      onClick: `window.__startCbt('jee-2026-jan-s1')`
     }
   ];
 
@@ -645,7 +853,7 @@ function renderShortNotesBrowser() {
         <div class="deck-mini-bar"><div class="deck-mini-fill" style="width:${cs.lastRevised && topicPct === 0 ? 100 : topicPct}%"></div></div>
         <div class="deck-card-actions">
           <button class="btn btn-primary btn-sm" data-open-sn="${note.chapterId}">${t('snReadNote', 'Read Notes')}</button>
-          <a class="btn btn-secondary btn-sm" href="${ytUrl}" target="_blank" rel="noopener noreferrer" title="${escapeHTML(vid.title)}">PW Video${vid.duration ? ' · ' + escapeHTML(vid.duration.split(':')[0]) + 'h' : ''} ↗</a>
+          <a class="btn btn-secondary btn-sm" href="${ytUrl}" target="_blank" rel="noopener noreferrer" title="${escapeHTML(vid.title)}">PW Video${vid.year ? " · '" + escapeHTML(vid.year.slice(-2)) : ''} ↗</a>
         </div>
       </article>
     `;
@@ -703,7 +911,7 @@ function renderShortNoteReader() {
       <p class="sn-reader-tagline">${escapeHTML(loc.tagline)}</p>
       <div class="sn-reader-progress"><div class="sn-reader-progress-fill" style="width:${progressPct}%"></div></div>
       <div class="sn-reader-actions">
-        <a class="btn btn-primary btn-sm" href="${ytUrl}" target="_blank" rel="noopener noreferrer" title="${escapeHTML(vid.title)}">${t('snWatchPw', 'Watch Chapter Lecture ↗')}${vid.duration ? ' (' + escapeHTML(vid.duration) + ')' : ''}</a>
+        <a class="btn btn-primary btn-sm" href="${ytUrl}" target="_blank" rel="noopener noreferrer" title="${escapeHTML(vid.title)}">${t('snWatchPw', 'Watch Chapter Lecture ↗')}${vid.year ? " ('" + escapeHTML(vid.year.slice(-2)) + (vid.duration ? ' · ' + escapeHTML(vid.duration) : '') + ')' : ''}</a>
         <button class="btn btn-secondary btn-sm" onclick="window.__openChapterPyq('${note.chapterId}', 'latest')">${isHi() ? '100+ PYQ हल करें' : 'Solve 100+ PYQs'}</button>
         <button class="btn btn-secondary btn-sm" onclick="window.__openChapterDeck('${note.chapterId}', false)">${t('snPracticeCards', 'Practice Flashcards')}</button>
         <button class="btn btn-secondary btn-sm" id="snMarkRevBtn">${t('markRevised', '✓ Mark Revised')}</button>
@@ -1125,7 +1333,7 @@ function renderFlashcardPlayer() {
   }
 
   if (openNoteBtn) {
-    const hasNote = !!card.chapterId && ALL_SHORT_NOTES.some(n => n.chapterId === card.chapterId);
+    const hasNote = !!card.chapterId && SYLLABUS_DATA.some(c => c.id === card.chapterId);
     openNoteBtn.hidden = !hasNote;
     openNoteBtn.onclick = () => openShortNote(card.chapterId);
   }
@@ -1427,7 +1635,12 @@ function renderNotes() {
     return;
   }
 
-  container.innerHTML = filtered.map(sheet => {
+  // Paginate sheets so mobile renders & KaTeX-compiles instantaneously with zero lag!
+  const limit = q || ui.bookmarksOnly ? filtered.length : Math.min(filtered.length, ui.notesLimit);
+  const visibleSheets = filtered.slice(0, limit);
+  const remaining = filtered.length - visibleSheets.length;
+
+  const renderSheetHtml = (sheet) => {
     const cs = sheet.syllabusId ? getChapterState(sheet.syllabusId) : null;
     const revText = cs && cs.lastRevised ? `${t('revised', 'Revised')} ${cs.lastRevised}` : (isHi() ? 'अंकित नहीं' : 'Not revised');
     const isCollapsed = !!ui.notesCollapsed[sheet.id];
@@ -1479,9 +1692,49 @@ function renderNotes() {
         ` : ''}
       </article>
     `;
-  }).join('');
+  };
+
+  container.innerHTML = visibleSheets.map(renderSheetHtml).join('') + (remaining > 0 ? `
+    <div class="notes-load-more-wrap" id="notesLoadMoreWrap">
+      <button type="button" class="btn btn-secondary" id="notesLoadMoreBtn">
+        ${isHi() ? `और शीट्स लोड करें (${remaining} शेष)` : `Load More Sheets (${remaining} remaining)`}
+      </button>
+    </div>
+  ` : '');
 
   renderMath(container);
+
+  // Store filtered list for Quick Jump target expansion + incremental Load More
+  renderNotes._lastFiltered = filtered;
+  const loadMoreBtn = document.getElementById('notesLoadMoreBtn');
+  if (loadMoreBtn) {
+    const appendMore = () => {
+      const batch = window.innerWidth <= 860 ? 6 : 10;
+      const prevCount = ui.notesLimit;
+      ui.notesLimit = Math.min(filtered.length, ui.notesLimit + batch);
+      const nextSlice = filtered.slice(prevCount, ui.notesLimit);
+      const wrap = document.getElementById('notesLoadMoreWrap');
+      if (!wrap || !nextSlice.length) return;
+      const frag = document.createElement('div');
+      frag.innerHTML = nextSlice.map(renderSheetHtml).join('');
+      const newNodes = Array.from(frag.children);
+      newNodes.forEach(node => {
+        container.insertBefore(node, wrap);
+        renderMath(node);
+      });
+      const left = filtered.length - ui.notesLimit;
+      if (left <= 0) wrap.remove();
+      else loadMoreBtn.textContent = isHi() ? `और शीट्स लोड करें (${left} शेष)` : `Load More Sheets (${left} remaining)`;
+    };
+    loadMoreBtn.onclick = appendMore;
+    if ('IntersectionObserver' in window) {
+      if (renderNotes._io) renderNotes._io.disconnect();
+      renderNotes._io = new IntersectionObserver((entries) => {
+        if (entries.some(e => e.isIntersecting) && ui.notesLimit < filtered.length) appendMore();
+      }, { rootMargin: '320px 0px' });
+      renderNotes._io.observe(loadMoreBtn);
+    }
+  }
 }
 
 // ==================== NTA MOCKS, CBT ENGINE & AUTO-ANALYZER (BILINGUAL) ====================
@@ -1576,7 +1829,8 @@ function renderCbtHub() {
   `).join('');
 }
 
-function startCbtMock(testId) {
+async function startCbtMock(testId) {
+  await ensureMocks(isHi());
   const raw = BUILTIN_MOCK_TESTS.find(t => t.id === testId);
   if (!raw) return;
   const test = getLocalizedMock(raw);
@@ -2643,7 +2897,7 @@ function showQuickJumpModal() {
   const input = document.getElementById('qjSearchInput');
   const listEl = document.getElementById('qjResultsList');
 
-  const jumpToFormulaSheet = (sheetId) => {
+  const jumpToFormulaSheet = async (sheetId) => {
     closeModal();
     ui.notesScope = 'all63';
     ui.notesSubject = 'all';
@@ -2654,10 +2908,14 @@ function showQuickJumpModal() {
     document.querySelectorAll('#notesSubjectFilter .seg-btn').forEach(b => b.classList.toggle('active', b.dataset.subject === 'all'));
     const ns = document.getElementById('notesSearch'); if (ns) ns.value = '';
     const bm = document.getElementById('bookmarksOnlyToggle'); if (bm) bm.checked = false;
+    await ensureFormulaSheets();
+    const pool = buildFormulaSheetsPool();
+    const targetIdx = pool.findIndex(s => s.id === sheetId);
+    if (targetIdx >= 0 && ui.notesLimit <= targetIdx) ui.notesLimit = targetIdx + 4;
     switchView('notes');
-    requestAnimationFrame(() => {
+    setTimeout(() => {
       document.getElementById(`sheet-${sheetId}`)?.scrollIntoView({ behavior: 'smooth', block: 'start' });
-    });
+    }, 60);
   };
 
   const renderResults = (query) => {
@@ -2734,6 +2992,7 @@ function updateSyncIndicators(info = getSyncInfo()) {
   const sLbl = document.getElementById('sidebarSyncLabel');
   const hDot = document.getElementById('heroSyncDot');
   const hLbl = document.getElementById('heroSyncLabel');
+  const mDot = document.getElementById('mobileSyncDot');
 
   const status = info.status || 'local';
   const labels = {
@@ -2749,6 +3008,7 @@ function updateSyncIndicators(info = getSyncInfo()) {
   if (sLbl) sLbl.textContent = copy.sb;
   if (hDot) hDot.className = `sync-dot ${status}`;
   if (hLbl) hLbl.textContent = copy.hero;
+  if (mDot) mDot.className = `sync-dot ${status}`;
 }
 
 function showCloudSyncModal(initialMode = 'signin') {
@@ -2877,7 +3137,7 @@ function bindEvents() {
   });
 
   // Nav
-  document.querySelectorAll('.nav-item, .bnav-item').forEach(btn => {
+  document.querySelectorAll('.nav-item').forEach(btn => {
     btn.addEventListener('click', () => {
       if (btn.dataset.view === 'flashcards') ui.fcMode = 'browser';
       if (btn.dataset.view === 'shortnotes') ui.snMode = 'browser';
@@ -2889,8 +3149,31 @@ function bindEvents() {
     btn.addEventListener('click', () => switchView(btn.dataset.jump));
   });
 
-  document.getElementById('sidebarCountdown').addEventListener('click', showTargetDateModal);
-  document.getElementById('openQuickJumpBtn')?.addEventListener('click', showQuickJumpModal);
+  // Mobile Collapsible Left Sidebar & Topbar Controls
+  document.getElementById('mobileMenuBtn')?.addEventListener('click', () => {
+    const sb = document.getElementById('appSidebar');
+    if (sb?.classList.contains('open')) closeMobileSidebar();
+    else openMobileSidebar();
+  });
+  document.getElementById('sidebarCloseBtn')?.addEventListener('click', closeMobileSidebar);
+  document.getElementById('sidebarBackdrop')?.addEventListener('click', closeMobileSidebar);
+  document.getElementById('mobileQuickJumpBtn')?.addEventListener('click', showQuickJumpModal);
+  document.getElementById('mobileSyncBtn')?.addEventListener('click', () => showCloudSyncModal());
+  document.getElementById('mobileThemeBtn')?.addEventListener('click', () => {
+    state.theme = state.theme === 'light' ? 'dark' : 'light';
+    saveState(); applyTheme();
+  });
+  // Swipe left on open mobile sidebar to collapse smoothly
+  let sbTouchStartX = 0;
+  const appSidebarEl = document.getElementById('appSidebar');
+  appSidebarEl?.addEventListener('touchstart', (e) => { sbTouchStartX = e.touches[0].clientX; }, { passive: true });
+  appSidebarEl?.addEventListener('touchend', (e) => {
+    const dx = e.changedTouches[0].clientX - sbTouchStartX;
+    if (dx < -55 && appSidebarEl.classList.contains('open')) closeMobileSidebar();
+  }, { passive: true });
+
+  document.getElementById('sidebarCountdown').addEventListener('click', () => { closeMobileSidebar(); showTargetDateModal(); });
+  document.getElementById('openQuickJumpBtn')?.addEventListener('click', () => { closeMobileSidebar(); showQuickJumpModal(); });
   document.addEventListener('keydown', (e) => {
     if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'k') {
       e.preventDefault();
@@ -2901,7 +3184,7 @@ function bindEvents() {
     state.theme = state.theme === 'light' ? 'dark' : 'light';
     saveState(); applyTheme();
   });
-  document.getElementById('cloudSyncBtn')?.addEventListener('click', () => showCloudSyncModal());
+  document.getElementById('cloudSyncBtn')?.addEventListener('click', () => { closeMobileSidebar(); showCloudSyncModal(); });
   document.getElementById('heroSyncBtn')?.addEventListener('click', () => showCloudSyncModal());
 
   // Timer
@@ -3006,14 +3289,19 @@ function bindEvents() {
   document.querySelectorAll('#notesSubjectFilter .seg-btn').forEach(btn => {
     btn.addEventListener('click', () => {
       document.querySelectorAll('#notesSubjectFilter .seg-btn').forEach(b => b.classList.remove('active'));
-      btn.classList.add('active'); ui.notesSubject = btn.dataset.subject; renderNotes();
+      btn.classList.add('active');
+      ui.notesSubject = btn.dataset.subject;
+      ui.notesLimit = window.innerWidth <= 860 ? 6 : 10;
+      renderNotes();
     });
   });
   document.querySelectorAll('#notesScopeFilter .seg-btn').forEach(btn => {
-    btn.addEventListener('click', () => {
+    btn.addEventListener('click', async () => {
       document.querySelectorAll('#notesScopeFilter .seg-btn').forEach(b => b.classList.remove('active'));
       btn.classList.add('active');
       ui.notesScope = btn.dataset.scope;
+      ui.notesLimit = window.innerWidth <= 860 ? 6 : 10;
+      await ensureFormulaSheets();
       renderNotes();
     });
   });
@@ -3040,10 +3328,19 @@ function bindEvents() {
     const chip = e.target.closest('[data-jump-sheet]');
     if (!chip) return;
     const id = chip.dataset.jumpSheet;
+    let needsRender = false;
     if (ui.notesCollapsed[id]) {
       delete ui.notesCollapsed[id];
-      renderNotes();
+      needsRender = true;
     }
+    if (!document.getElementById(`sheet-${id}`)) {
+      const idx = (renderNotes._lastFiltered || []).findIndex(s => s.id === id);
+      if (idx >= 0) {
+        ui.notesLimit = Math.max(ui.notesLimit, idx + 4);
+        needsRender = true;
+      }
+    }
+    if (needsRender) renderNotes();
     requestAnimationFrame(() => {
       document.getElementById(`sheet-${id}`)?.scrollIntoView({ behavior: 'smooth', block: 'start' });
     });
@@ -3187,7 +3484,12 @@ function bindEvents() {
   });
 
   document.getElementById('modalBackdrop').addEventListener('click', (e) => { if (e.target.id === 'modalBackdrop') closeModal(); });
-  document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && !document.getElementById('modalBackdrop').hidden) closeModal(); });
+  document.addEventListener('keydown', (e) => {
+    if (e.key === 'Escape') {
+      if (!document.getElementById('modalBackdrop').hidden) closeModal();
+      else closeMobileSidebar();
+    }
+  });
 }
 
 function init() {
@@ -3210,7 +3512,6 @@ function init() {
     },
     onStatusChange: (info) => updateSyncIndicators(info)
   });
-  window.addEventListener('load', () => renderMath(document.body));
 }
 
 init();

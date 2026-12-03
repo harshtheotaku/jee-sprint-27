@@ -2611,13 +2611,52 @@ html[lang="hi"] body {
   flex: 1 1 280px;
 }
 
+/* Off-screen rendering skip for buttery 60fps scrolling on mobile & desktop */
+.deck-card,
+.note-sheet,
+.sn-section {
+  content-visibility: auto;
+  contain-intrinsic-size: auto 240px;
+}
+
+.notes-load-more-wrap {
+  display: flex;
+  justify-content: center;
+  padding: 12px 0 8px;
+}
+
+/* Mobile Topbar & Collapsible Drawer Controls (Hidden on Desktop) */
+.mobile-topbar,
+.sidebar-backdrop,
+.sidebar-close-btn {
+  display: none;
+}
+
+.mobile-icon-btn {
+  width: 36px;
+  height: 36px;
+  border-radius: 10px;
+  border: 1px solid var(--border);
+  background: var(--surface);
+  color: var(--ink);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  flex-shrink: 0;
+  transition: background 0.14s, border-color 0.14s;
+}
+.mobile-icon-btn:active {
+  background: var(--surface-hover);
+}
+
 /* Comfortable 2-col only when wide enough; prevents cramped formulas on mid-width screens */
 @media (max-width: 1180px) {
   .main-content { padding: 26px 28px 72px; }
   .formula-list { grid-template-columns: 1fr; }
 }
 
-/* ==================== MOBILE & TABLET REDESIGN (<= 860px) ==================== */
+/* ==================== MOBILE & TABLET COLLAPSIBLE LEFT SIDEBAR + FAST MODE (<= 860px) ==================== */
 @media (max-width: 860px) {
   .app-shell {
     flex-direction: column;
@@ -2625,80 +2664,137 @@ html[lang="hi"] body {
     overflow-x: clip;
   }
 
-  /* Sleek, airy iOS-style sticky top bar instead of crowded sidebar row */
-  .sidebar {
-    position: sticky;
-    top: 0;
-    inset: 0 0 auto 0;
-    width: 100%;
-    height: auto;
-    padding: 8px 14px;
-    flex-direction: row;
-    align-items: center;
-    justify-content: space-between;
-    gap: 8px;
-    overflow: visible;
-    z-index: 35;
-  }
-  .sidebar-top-row {
-    gap: 8px;
-    min-width: 0;
-    flex: 1;
-  }
-  .brand { gap: 8px; padding: 0; min-width: 0; }
-  .brand-mark { width: 30px; height: 30px; font-size: 13px; border-radius: 9px; flex-shrink: 0; }
-  .brand-title { font-size: 14px; white-space: nowrap; }
-  .brand-sub { display: none; }
-
-  /* Compact countdown pill (just number + 'd') */
-  .countdown-pill {
-    width: auto;
-    padding: 4px 9px;
-    gap: 0;
-    border-radius: 999px;
-    flex-shrink: 0;
-  }
-  .countdown-ring { width: 26px; height: 26px; }
-  .countdown-num { font-size: 13px; }
-  .countdown-meta { display: none; }
-
-  /* Compact icon-only Quick Jump button in mobile top bar */
-  .cmd-trigger {
-    width: 34px;
-    height: 34px;
-    margin: 0;
-    padding: 0;
-    justify-content: center;
-    border-radius: 10px;
-    flex-shrink: 0;
-  }
-  .cmd-trigger span,
-  .cmd-trigger kbd { display: none; }
-
-  .sidebar-footer,
-  .sidebar-footer.sidebar-footer-2 {
+  /* Lightweight Sticky Mobile Topbar (Zero GPU blur overhead -> smooth 60fps) */
+  .mobile-topbar {
     display: flex;
     align-items: center;
-    gap: 4px;
-    padding-top: 0;
-    border-top: none;
+    justify-content: space-between;
+    gap: 10px;
+    position: sticky;
+    top: 0;
+    z-index: 45;
+    width: 100%;
+    padding: 8px 12px;
+    background: var(--surface);
+    border-bottom: 1px solid var(--border);
+  }
+  .mobile-topbar-left,
+  .mobile-topbar-right {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    min-width: 0;
+  }
+  .mobile-brand-mark {
+    width: 28px;
+    height: 28px;
+    font-size: 12px;
+    border-radius: 8px;
     flex-shrink: 0;
   }
-  .icon-action {
-    width: 34px;
-    height: 34px;
-    padding: 0;
-    justify-content: center;
-    border-radius: 10px;
+  .mobile-view-title {
+    font-size: 14.5px;
+    font-weight: 700;
+    letter-spacing: -0.02em;
+    color: var(--ink);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
   }
-  .icon-action > span:not(.sync-icon-wrap) { display: none; }
 
-  /* Airy main viewport */
+  /* Scrim backdrop for collapsible left drawer */
+  .sidebar-backdrop {
+    display: block;
+    position: fixed;
+    inset: 0;
+    background: rgba(0, 0, 0, 0.42);
+    z-index: 80;
+  }
+  .sidebar-backdrop[hidden] {
+    display: none;
+  }
+
+  /* Collapsible Left Drawer Sidebar (slides smoothly from left) */
+  .sidebar {
+    position: fixed;
+    inset: 0 auto 0 0;
+    width: min(292px, 84vw);
+    height: 100dvh;
+    padding: 16px 14px calc(16px + env(safe-area-inset-bottom));
+    display: flex;
+    flex-direction: column;
+    align-items: stretch;
+    justify-content: flex-start;
+    gap: 14px;
+    background: var(--bg-elevated);
+    backdrop-filter: none;
+    -webkit-backdrop-filter: none;
+    border-right: 1px solid var(--border);
+    border-bottom: none;
+    overflow-y: auto;
+    z-index: 90;
+    transform: translateX(-105%);
+    transition: transform 0.22s cubic-bezier(0.22, 1, 0.36, 1);
+    will-change: transform;
+  }
+  .sidebar.open {
+    transform: translateX(0);
+    box-shadow: 12px 0 36px rgba(0, 0, 0, 0.24);
+  }
+  .sidebar-close-btn {
+    display: inline-flex;
+    width: 30px;
+    height: 30px;
+    border-radius: 8px;
+  }
+
+  /* Restore full vertical sidebar contents inside the mobile drawer! */
+  .sidebar .nav-list { display: flex; flex-direction: column; gap: 3px; }
+  .sidebar .timer-widget { display: block; margin-top: auto; }
+  .sidebar-top-row { gap: 8px; }
+  .brand { gap: 9px; padding: 0; }
+  .brand-mark { width: 32px; height: 32px; font-size: 13.5px; border-radius: 9px; }
+  .brand-title { display: block; font-size: 14.5px; }
+  .brand-sub { display: block; font-size: 10.5px; }
+  .countdown-pill { width: 100%; padding: 8px 12px; gap: 10px; }
+  .countdown-ring { width: 34px; height: 34px; }
+  .countdown-num { font-size: 15px; }
+  .countdown-meta { display: flex; }
+  .cmd-trigger { width: 100%; height: auto; padding: 9px 12px; justify-content: flex-start; margin: 0; }
+  .cmd-trigger span { display: inline; }
+  .cmd-trigger kbd { display: none; }
+  .sidebar-footer,
+  .sidebar-footer.sidebar-footer-2 {
+    display: grid;
+    grid-template-columns: 1fr 1.35fr;
+    gap: 6px;
+    padding-top: 10px;
+    border-top: 1px solid var(--border);
+  }
+  .icon-action { width: auto; height: auto; padding: 7px 4px; }
+  .icon-action span { display: inline; }
+
+  /* Kill heavy mobile shadows & backdrop blur for zero-lag scrolling */
+  .card,
+  .kpi-card,
+  .deck-card,
+  .note-sheet,
+  .sn-reader-header,
+  .sn-section,
+  .sn-sticky-toc,
+  .fc-card,
+  .pyq-question-card {
+    box-shadow: none;
+    backdrop-filter: none;
+    -webkit-backdrop-filter: none;
+  }
+
+  /* Airy main viewport (no bottom dock eating space!) */
   .main-content {
     margin-left: 0;
     width: 100%;
     max-width: 100%;
-    padding: 16px 14px 104px;
+    padding: 16px 14px 44px;
   }
 
   /* Crisp, un-crowded headings & headers */
@@ -2809,7 +2905,7 @@ html[lang="hi"] body {
   .sn-reader-header { padding: 16px; border-radius: 18px; }
   .sn-reader-title { font-size: 21px; }
   .sn-reader-actions { gap: 7px; }
-  .sn-sticky-toc { top: 54px; padding: 8px 10px; border-radius: 14px; }
+  .sn-sticky-toc { top: 53px; padding: 8px 10px; border-radius: 12px; background: var(--surface); }
   .sn-section { padding: 16px; border-radius: 16px; }
   .sn-topics-grid, .sn-formulas-grid { grid-template-columns: 1fr; }
   .sn-compare-card { padding: 14px; }
@@ -2827,35 +2923,14 @@ html[lang="hi"] body {
   .pyq-stem { font-size: 15.5px; }
   .pyq-opt { padding: 12px 13px; font-size: 14px; }
 
-  /* Modals */
+  /* Modals & Toast */
   .modal { padding: 20px 18px; border-radius: 20px; max-height: 86vh; }
   .form-row-2, .form-row-3 { grid-template-columns: 1fr; }
-
-  /* Clean Bottom Floating Dock (7 items without text clipping) */
-  .bottom-nav {
-    left: 10px;
-    right: 10px;
-    bottom: calc(10px + env(safe-area-inset-bottom));
-    padding: 5px 4px;
-    border-radius: 20px;
-    grid-template-columns: repeat(7, 1fr);
-    gap: 2px;
-  }
-  .bnav-item { padding: 7px 2px; border-radius: 14px; gap: 2px; }
-  .bnav-item .ico { width: 18px; height: 18px; }
-  .bnav-item small {
-    font-size: 9px;
-    max-width: 100%;
-    overflow: hidden;
-    text-overflow: ellipsis;
-    white-space: nowrap;
-  }
+  .toast { bottom: 20px; left: 16px; right: 16px; text-align: center; }
 }
 
 @media (max-width: 480px) {
-  .brand-title { display: none; }
   .hero-actions { grid-template-columns: 1fr; }
   .kpi-grid { grid-template-columns: 1fr 1fr; }
   .lang-btn { padding: 3px 7px; font-size: 10.5px; }
-  .bnav-item small { font-size: 8.5px; }
 }

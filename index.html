@@ -12,7 +12,7 @@
   <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='16' fill='%23000000'/%3E%3Ctext x='32' y='43' font-family='-apple-system,sans-serif' font-weight='700' font-size='26' fill='%23F4F4F6' text-anchor='middle'%3E27%3C/text%3E%3C/svg%3E" />
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@500;600;700&family=Noto+Sans+Devanagari:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@500;600;700&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css" crossorigin="anonymous">
   <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.js" crossorigin="anonymous"></script>
   <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/contrib/auto-render.min.js" crossorigin="anonymous"></script>
@@ -20,8 +20,35 @@
 </head>
 <body>
   <div class="app-shell">
-    <!-- Sidebar Navigation (Desktop & Landscape Tablet) -->
-    <aside class="sidebar">
+    <!-- Mobile Top Header Bar (with Collapsible Left Sidebar Toggle) -->
+    <header class="mobile-topbar" id="mobileTopbar">
+      <div class="mobile-topbar-left">
+        <button class="mobile-icon-btn" id="mobileMenuBtn" type="button" aria-label="Open menu" aria-expanded="false">
+          <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><line x1="4" y1="6" x2="20" y2="6"/><line x1="4" y1="12" x2="20" y2="12"/><line x1="4" y1="18" x2="20" y2="18"/></svg>
+        </button>
+        <div class="brand-mark mobile-brand-mark">27</div>
+        <span class="mobile-view-title" id="mobileViewTitle">Dashboard</span>
+      </div>
+      <div class="mobile-topbar-right">
+        <button class="mobile-icon-btn" id="mobileQuickJumpBtn" type="button" aria-label="Quick search">
+          <svg class="ico-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>
+        </button>
+        <button class="mobile-icon-btn" id="mobileSyncBtn" type="button" aria-label="Auto-Sync Status">
+          <span class="sync-icon-wrap">
+            <svg class="ico-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M17.5 19H9a7 7 0 1 1 6.71-9h1.79a4.5 4.5 0 1 1 0 9Z"/></svg>
+            <i class="sync-dot local" id="mobileSyncDot"></i>
+          </span>
+        </button>
+        <button class="mobile-icon-btn" id="mobileThemeBtn" type="button" aria-label="Toggle Theme">
+          <svg class="ico-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M4.93 4.93l1.41 1.41m11.32 11.32 1.41 1.41M2 12h2m16 0h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"/></svg>
+        </button>
+      </div>
+    </header>
+
+    <div class="sidebar-backdrop" id="sidebarBackdrop" hidden></div>
+
+    <!-- Sidebar Navigation (Fixed on Desktop, Collapsible Left Drawer on Mobile) -->
+    <aside class="sidebar" id="appSidebar" aria-label="Sidebar Navigation">
       <div class="sidebar-top-row">
         <div class="brand">
           <div class="brand-mark">27</div>
@@ -30,10 +57,15 @@
             <span class="brand-sub" data-i18n="brandSub">Jan Session Studio</span>
           </div>
         </div>
-        <!-- Apple-Style Language Pill Switcher -->
-        <div class="lang-switch" id="langSwitch" role="group" aria-label="Language">
-          <button class="lang-btn active" data-lang="en">EN</button>
-          <button class="lang-btn" data-lang="hi">हिन्दी</button>
+        <div style="display:flex;align-items:center;gap:6px;">
+          <!-- Apple-Style Language Pill Switcher -->
+          <div class="lang-switch" id="langSwitch" role="group" aria-label="Language">
+            <button class="lang-btn active" data-lang="en">EN</button>
+            <button class="lang-btn" data-lang="hi">हिन्दी</button>
+          </div>
+          <button class="mobile-icon-btn sidebar-close-btn" id="sidebarCloseBtn" type="button" aria-label="Close sidebar">
+            <svg class="ico-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+          </button>
         </div>
       </div>
 
@@ -641,38 +673,6 @@
         </div>
       </section>
     </main>
-
-    <!-- Tablet / Mobile Floating Glass Bottom Dock (6 items) -->
-    <nav class="bottom-nav" aria-label="Mobile Navigation">
-      <button class="bnav-item active" data-view="dashboard">
-        <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="9" rx="2"/><rect x="14" y="3" width="7" height="5" rx="2"/><rect x="14" y="12" width="7" height="9" rx="2"/><rect x="3" y="16" width="7" height="5" rx="2"/></svg>
-        <small data-i18n="navDashboard">Home</small>
-      </button>
-      <button class="bnav-item" data-view="shortnotes">
-        <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14.5 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7.5L14.5 2z"/><polyline points="14 2 14 8 20 8"/></svg>
-        <small data-i18n="navShortNotes">Notes</small>
-      </button>
-      <button class="bnav-item" data-view="flashcards">
-        <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></svg>
-        <small data-i18n="navFlashcards">Cards</small>
-      </button>
-      <button class="bnav-item" data-view="pyq">
-        <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><path d="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>
-        <small data-i18n="navPyq">PYQs</small>
-      </button>
-      <button class="bnav-item" data-view="notes">
-        <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 19.5v-15A2.5 2.5 0 0 1 6.5 2H20v20H6.5a2.5 2.5 0 0 1 0-5H20"/></svg>
-        <small data-i18n="navNotes">Formulas</small>
-      </button>
-      <button class="bnav-item" data-view="mocks">
-        <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 3v18h18"/><path d="m19 9-5 5-4-4-3 3"/></svg>
-        <small data-i18n="navMocks">Mocks</small>
-      </button>
-      <button class="bnav-item" data-view="syllabus">
-        <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 11l3 3L22 4"/><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/></svg>
-        <small data-i18n="navSyllabus">Syllabus</small>
-      </button>
-    </nav>
   </div>
 
   <!-- ==================== FULL-SCREEN NTA CBT EXAM OVERLAY ==================== -->
