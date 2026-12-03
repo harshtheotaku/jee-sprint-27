@@ -47,6 +47,12 @@
         </div>
       </button>
 
+      <button class="cmd-trigger" id="openQuickJumpBtn" type="button" title="Quick Search any chapter, formula or flashcard (⌘K)">
+        <svg class="ico-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>
+        <span>Quick Jump…</span>
+        <kbd>⌘K</kbd>
+      </button>
+
       <nav class="nav-list" aria-label="Main Navigation">
         <button class="nav-item active" data-view="dashboard">
           <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="9" rx="2"/><rect x="14" y="3" width="7" height="5" rx="2"/><rect x="14" y="12" width="7" height="9" rx="2"/><rect x="3" y="16" width="7" height="5" rx="2"/></svg>
@@ -245,6 +251,11 @@
               <button class="seg-btn" data-subject="maths" data-i18n="maths">Mathematics</button>
             </div>
             <div class="toolbar-right">
+              <select id="snStatusFilter" class="select-input">
+                <option value="all">All Status</option>
+                <option value="unrevised">Not Revised Yet</option>
+                <option value="revised">Revised ✓</option>
+              </select>
               <select id="snTierFilter" class="select-input">
                 <option value="all">All ROI Tiers</option>
                 <option value="1">Tier 1 — High ROI</option>
@@ -257,6 +268,8 @@
               </div>
             </div>
           </div>
+
+          <div id="snProgressStrip" class="sn-summary-strip"></div>
 
           <div id="snChapterGrid" class="chapter-deck-grid"></div>
         </div>
@@ -281,6 +294,21 @@
             </div>
           </header>
 
+          <div class="fc-quick-strip" id="fcQuickStrip">
+            <button class="fc-quick-pill primary" id="fcDailySprintBtn" type="button">
+              <strong>⚡ Daily 25-Card Sprint</strong>
+              <span>Balanced Tier-1 due mix (P+C+M)</span>
+            </button>
+            <button class="fc-quick-pill" id="fcChemRescueBtn" type="button">
+              <strong>Chemistry Rescue Drill</strong>
+              <span>All due Physical, Inorganic &amp; Organic cards</span>
+            </button>
+            <button class="fc-quick-pill" id="fcWeakCardsBtn" type="button">
+              <strong>★ Weak &amp; Starred Cards</strong>
+              <span id="fcWeakCountMeta">Review hard &amp; bookmarked cards</span>
+            </button>
+          </div>
+
           <div class="toolbar">
             <div class="segmented" id="fcSubjectFilter">
               <button class="seg-btn active" data-subject="all" data-i18n="all">All</button>
@@ -289,6 +317,12 @@
               <button class="seg-btn" data-subject="maths" data-i18n="maths">Mathematics</button>
             </div>
             <div class="toolbar-right">
+              <select id="fcSortSelect" class="select-input">
+                <option value="default">Sort: Syllabus Order</option>
+                <option value="due">Sort: Most Due</option>
+                <option value="weak">Sort: Weakest First</option>
+                <option value="tier">Sort: Tier 1 First</option>
+              </select>
               <select id="fcTagFilter" class="select-input">
                 <option value="all" data-i18n="fcAllTypes">All Card Types</option>
                 <option value="Formula">Formulas</option>
@@ -314,9 +348,11 @@
             <div>
               <button class="btn btn-ghost btn-sm" id="fcBackToDecksBtn" style="margin-bottom:6px;padding-left:0;" data-i18n="fcBackDecks">← Back to All Chapters</button>
               <h1 id="fcDeckTitle">Chapter Deck</h1>
-              <p class="subtitle" id="fcDeckMeta">Tap card or press <kbd>Space</kbd> to flip · Swipe right (Good) / left (Again) · Keys <kbd>1</kbd>–<kbd>4</kbd></p>
+              <p class="subtitle" id="fcDeckMeta">Tap card or press <kbd>Space</kbd> to flip · Keys <kbd>1</kbd>–<kbd>4</kbd> rate · <kbd>Z</kbd> undo · <kbd>S</kbd> star</p>
             </div>
             <div class="header-actions">
+              <button class="btn btn-ghost btn-sm" id="fcUndoBtn" disabled title="Undo last rating (Z)">↩ Undo</button>
+              <button class="btn btn-secondary btn-sm" id="fcOpenChapterNoteBtn" hidden>Read Notes</button>
               <button class="btn btn-secondary" id="cramModeBtn">Mode: Due Queue</button>
               <button class="btn btn-secondary" id="shuffleDeckBtn" data-i18n="fcShuffle">Shuffle</button>
               <button class="btn btn-primary" id="addCardToChapterBtn" data-i18n="fcAddCard">+ Add Card</button>
@@ -330,8 +366,12 @@
               <button class="seg-btn" data-tag="Graph">Graphs &amp; Diagrams</button>
               <button class="seg-btn" data-tag="JEE Trap">Traps</button>
               <button class="seg-btn" data-tag="Shortcut">Shortcuts</button>
+              <button class="seg-btn" data-tag="Starred">★ Starred</button>
             </div>
-            <div class="fc-stats" id="fcQueueStats">0 due · 0 mastered</div>
+            <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;">
+              <div class="fc-stats" id="fcSessionStats">Session: 0</div>
+              <div class="fc-stats" id="fcQueueStats">0 due · 0 mastered</div>
+            </div>
           </div>
 
           <div class="deck-progress-bar">
@@ -391,9 +431,11 @@
         <header class="view-header">
           <div>
             <h1 data-i18n="fsTitle">High-Yield Formula Sheets</h1>
-            <p class="subtitle" data-i18n="fsSubtitle">Rationalized JEE Main 2027 syllabus — crisp formulas, NCERT exceptions &amp; exam traps.</p>
+            <p class="subtitle" id="fsCountSubtitle" data-i18n="fsSubtitle">All 63 chapters + Master Cheat Sheets — crisp formulas, NCERT exceptions &amp; exam traps.</p>
           </div>
           <div class="header-actions">
+            <button class="btn btn-secondary" id="fsCompactBtn">Compact View: OFF</button>
+            <button class="btn btn-secondary" id="fsCollapseAllBtn">Collapse All</button>
             <button class="btn btn-secondary" id="blurModeBtn" data-i18n="fsBlurOff">Recall Blur: OFF</button>
             <button class="btn btn-secondary" id="printNotesBtn" data-i18n="printView">Print View</button>
             <button class="btn btn-primary" id="addNoteModalBtn" data-i18n="fsAddFormula">+ Add Formula</button>
@@ -401,11 +443,17 @@
         </header>
 
         <div class="toolbar">
-          <div class="segmented" id="notesSubjectFilter">
-            <button class="seg-btn active" data-subject="all" data-i18n="all">All</button>
-            <button class="seg-btn" data-subject="physics" data-i18n="physics">Physics</button>
-            <button class="seg-btn" data-subject="chemistry" data-i18n="chemistry">Chemistry</button>
-            <button class="seg-btn" data-subject="maths" data-i18n="maths">Mathematics</button>
+          <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;">
+            <div class="segmented" id="notesSubjectFilter">
+              <button class="seg-btn active" data-subject="all" data-i18n="all">All</button>
+              <button class="seg-btn" data-subject="physics" data-i18n="physics">Physics</button>
+              <button class="seg-btn" data-subject="chemistry" data-i18n="chemistry">Chemistry</button>
+              <button class="seg-btn" data-subject="maths" data-i18n="maths">Mathematics</button>
+            </div>
+            <div class="segmented" id="notesScopeFilter">
+              <button class="seg-btn active" data-scope="all63">All 63 Chapters</button>
+              <button class="seg-btn" data-scope="master">High-ROI Packs (26)</button>
+            </div>
           </div>
           <div class="toolbar-right">
             <label class="toggle-chip">
@@ -418,6 +466,8 @@
             </div>
           </div>
         </div>
+
+        <div id="notesQuickJump" class="fs-quick-jump"></div>
 
         <div id="notesContainer" class="notes-grid"></div>
       </section>
