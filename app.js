@@ -30,6 +30,7 @@ let NTA_PORTAL_LINKS = [];
 let PYP_ARCHIVE = [];
 let BUILTIN_MOCK_TESTS = [];
 let MOCK_TESTS_HI = { tests: {}, questions: {} };
+let PLANNER_MOD = null;
 
 const _loaded = {
   shortNotes: false,
@@ -38,6 +39,7 @@ const _loaded = {
   formulas: false,
   mocks: false,
   mocksHi: false,
+  planner: false,
   hiFont: false
 };
 const _inflight = {};
@@ -146,6 +148,18 @@ async function ensureMocks(needHi = isHi()) {
   if (jobs.length) await Promise.all(jobs);
 }
 
+async function ensurePlanner() {
+  if (_loaded.planner && PLANNER_MOD) return PLANNER_MOD;
+  if (!_inflight.planner) {
+    _inflight.planner = import('./planner.js').then(m => {
+      PLANNER_MOD = m;
+      _loaded.planner = true;
+      return m;
+    }).finally(() => { delete _inflight.planner; });
+  }
+  return _inflight.planner;
+}
+
 function renderLoadingBox(targetEl, label = 'Loading…') {
   if (!targetEl) return;
   targetEl.innerHTML = `<div class="card empty-state" style="padding:36px 20px;display:flex;align-items:center;justify-content:center;gap:10px;"><span class="sync-dot syncing"></span><span>${escapeHTML(label)}</span></div>`;
@@ -169,6 +183,10 @@ function defaultState() {
     bookmarks: {},
     starredCards: {},
     snProgress: {},
+    studyLog: {},      // { [YYYY-MM-DD]: { mins, cards, pyqs, physics, chemistry, maths } }
+    vaultChecks: {},   // { [chapterId]: { lecture, notes, pyq, dpp } }
+    chapterNotes: {},  // { [chapterId]: string }
+    planner: { dailyHours: 7, weakSubject: 'chemistry', mode: 'high-roi', tasks: [] },
     customNotes: [],
     customCards: [],
     cardProgress: {},
@@ -256,6 +274,13 @@ function loadState() {
     const merged = { ...defaultState(), ...parsed };
     if (!merged.starredCards || typeof merged.starredCards !== 'object') merged.starredCards = {};
     if (!merged.snProgress || typeof merged.snProgress !== 'object') merged.snProgress = {};
+    if (!merged.studyLog || typeof merged.studyLog !== 'object') merged.studyLog = {};
+    if (!merged.vaultChecks || typeof merged.vaultChecks !== 'object') merged.vaultChecks = {};
+    if (!merged.chapterNotes || typeof merged.chapterNotes !== 'object') merged.chapterNotes = {};
+    if (!merged.planner || typeof merged.planner !== 'object') {
+      merged.planner = { dailyHours: 7, weakSubject: 'chemistry', mode: 'high-roi', tasks: [] };
+    }
+    if (!Array.isArray(merged.planner.tasks)) merged.planner.tasks = [];
     if (!merged.reviewedToday || merged.reviewedToday.date !== todayISO()) {
       merged.reviewedToday = { date: todayISO(), count: 0 };
     }
@@ -468,6 +493,7 @@ function updateMobileTitle(viewName) {
   if (!el) return;
   const map = {
     dashboard: t('navDashboard', 'Dashboard'),
+    planner: t('navPlanner', 'Study Planner'),
     shortnotes: t('navShortNotes', 'Short Notes'),
     flashcards: t('navFlashcards', 'Flashcards'),
     pyq: t('navPyq', 'PYQ Quiz'),
@@ -495,8 +521,17 @@ function switchView(viewName) {
 async function renderCurrentView() {
   ensureHindiFont();
   updateDueBadge();
+  updatePlannerBadge();
   updateMobileTitle(ui.view);
   if (ui.view === 'dashboard') { renderDashboard(); return; }
+  if (ui.view === 'planner') {
+    if (!_loaded.planner) {
+      renderLoadingBox(document.getElementById('plannerBodyContainer'), isHi() ? 'स्टडी प्लानर लोड हो रहा है…' : 'Loading Study Planner…');
+      await ensurePlanner();
+    }
+    if (ui.view === 'planner') renderPlannerView();
+    return;
+  }
   if (ui.view === 'syllabus') { renderSyllabus(); return; }
   if (ui.view === 'pyq') { renderPyqView(); return; }
 
@@ -545,6 +580,27 @@ function updateDueBadge() {
   document.getElementById('dueBadge').textContent = getAllCardsCountFast();
 }
 
+function updatePlannerBadge() {
+  const el = document.getElementById('plannerTodayBadge');
+  if (!el) return;
+  const today = todayISO();
+  const pending = (state.planner?.tasks || []).filter(t => !t.done && t.date <= today).length;
+  el.textContent = pending;
+}
+
+function logStudyActivity({ mins = 0, cards = 0, pyqs = 0, subject = null } = {}) {
+  const today = todayISO();
+  if (!state.studyLog) state.studyLog = {};
+  const cur = state.studyLog[today] || { mins: 0, cards: 0, pyqs: 0, physics: 0, chemistry: 0, maths: 0 };
+  cur.mins = (cur.mins || 0) + mins;
+  cur.cards = (cur.cards || 0) + cards;
+  cur.pyqs = (cur.pyqs || 0) + pyqs;
+  if (subject && ['physics', 'chemistry', 'maths'].includes(subject)) {
+    cur[subject] = (cur[subject] || 0) + mins;
+  }
+  state.studyLog[today] = cur;
+}
+
 // ==================== FOCUS TIMER ====================
 let timerState = { totalSecs: 25 * 60, remainingSecs: 25 * 60, running: false, interval: null };
 
@@ -586,9 +642,13 @@ function toggleTimer() {
       if (timerState.remainingSecs <= 0) {
         clearInterval(timerState.interval);
         timerState.running = false;
+        const doneMins = Math.max(1, Math.round(timerState.totalSecs / 60));
+        logStudyActivity({ mins: doneMins });
+        saveState();
         updateTimerUI();
         beepDone();
-        showToast(isHi() ? 'सत्र पूरा हुआ! थोड़ा विश्राम लें।' : 'Session complete! Take a short break.');
+        if (ui.view === 'dashboard') renderStudyHeatmap();
+        showToast(isHi() ? `सत्र पूरा! +${doneMins}m स्टडी लॉग हुई।` : `Session complete! +${doneMins}m logged to your study heatmap.`);
       }
     }, 1000);
   }
@@ -737,7 +797,311 @@ function renderDashboard() {
     </li>
   `).join('');
 
+  renderStudyHeatmap();
   renderMockSVGChart(document.getElementById('dashMockChart'), sortedMocks);
+}
+
+function renderStudyHeatmap() {
+  const wrap = document.getElementById('studyHeatmapGrid');
+  const meta = document.getElementById('heatmapSummaryMeta');
+  if (!wrap) return;
+
+  const today = todayISO();
+  const log = state.studyLog || {};
+  const days = [];
+  for (let i = 89; i >= 0; i--) {
+    const d = new Date(today + 'T00:00:00Z');
+    d.setUTCDate(d.getUTCDate() - i);
+    const iso = d.toISOString().slice(0, 10);
+    const entry = log[iso] || { mins: 0, cards: 0, pyqs: 0 };
+    const score = (entry.mins || 0) + (entry.cards || 0) * 1.5 + (entry.pyqs || 0) * 3;
+    const lvl = score <= 0 ? 0 : score < 35 ? 1 : score < 90 ? 2 : score < 180 ? 3 : 4;
+    days.push({ iso, entry, lvl });
+  }
+
+  // Compute active streak + 7-day study hours
+  let streak = 0;
+  for (let i = days.length - 1; i >= 0; i--) {
+    if (days[i].lvl > 0) streak++;
+    else if (i < days.length - 1) break;
+  }
+  const weekMins = days.slice(-7).reduce((a, d) => a + (d.entry.mins || 0), 0);
+  const weekHrs = (weekMins / 60).toFixed(1);
+  const todayMins = (log[today]?.mins || 0);
+  if (meta) {
+    meta.textContent = isHi()
+      ? `${streak} दिन स्ट्रीक · इस सप्ताह ${weekHrs}h · आज ${todayMins}m`
+      : `${streak}d streak · ${weekHrs}h this week · ${todayMins}m today`;
+  }
+
+  wrap.innerHTML = `
+    <div class="heatmap-cells">
+      ${days.map(d => {
+        const tip = `${d.iso}: ${d.entry.mins || 0}m · ${d.entry.cards || 0} cards · ${d.entry.pyqs || 0} PYQs`;
+        return `<span class="hm-cell lvl-${d.lvl} ${d.iso === today ? 'is-today' : ''}" title="${escapeHTML(tip)}"></span>`;
+      }).join('')}
+    </div>
+    <div class="heatmap-legend">
+      <span>${isHi() ? 'पिछले 90 दिन' : 'Last 90 days'}</span>
+      <div class="heatmap-legend-scale">
+        <span>${isHi() ? 'कम' : 'Less'}</span>
+        <i class="hm-cell lvl-0"></i><i class="hm-cell lvl-1"></i><i class="hm-cell lvl-2"></i><i class="hm-cell lvl-3"></i><i class="hm-cell lvl-4"></i>
+        <span>${isHi() ? 'अधिक' : 'More'}</span>
+      </div>
+    </div>
+  `;
+}
+
+// ==================== SMART STUDY PLANNER & BACKLOG MANAGER ====================
+function renderPlannerView() {
+  const container = document.getElementById('plannerBodyContainer');
+  if (!container || !PLANNER_MOD) return;
+
+  const p = state.planner || { dailyHours: 7, weakSubject: 'chemistry', mode: 'high-roi', tasks: [] };
+  const hoursInput = document.getElementById('plannerDailyHours');
+  const hoursVal = document.getElementById('plannerHoursVal');
+  const weakSel = document.getElementById('plannerWeakSubject');
+  const modeSel = document.getElementById('plannerModeSelect');
+  if (hoursInput) hoursInput.value = p.dailyHours || 7;
+  if (hoursVal) hoursVal.textContent = `${p.dailyHours || 7}h`;
+  if (weakSel) weakSel.value = p.weakSubject || 'chemistry';
+  if (modeSel) modeSel.value = p.mode || 'high-roi';
+
+  const today = todayISO();
+  const tasks = p.tasks || [];
+  const backlog = tasks.filter(t => !t.done && t.date < today);
+  const todayTasks = tasks.filter(t => t.date === today);
+  const upcoming = tasks.filter(t => t.date > today);
+  const spacedDue = PLANNER_MOD.getSpacedRevisionDue(SYLLABUS_DATA, state.syllabus, today);
+
+  const todayDone = todayTasks.filter(t => t.done).length;
+  const todayPct = todayTasks.length ? Math.round((todayDone / todayTasks.length) * 100) : 0;
+
+  // Group upcoming by date (up to next 7 days)
+  const upcomingByDate = {};
+  upcoming.forEach(t => {
+    if (!upcomingByDate[t.date]) upcomingByDate[t.date] = [];
+    upcomingByDate[t.date].push(t);
+  });
+  const upcomingDates = Object.keys(upcomingByDate).sort().slice(0, 7);
+
+  const renderTaskRow = (t) => `
+    <div class="planner-task-row ${t.done ? 'is-done' : ''}">
+      <label class="planner-check-wrap">
+        <input type="checkbox" data-plan-toggle="${escapeHTML(t.id)}" ${t.done ? 'checked' : ''} />
+        <div class="planner-task-copy">
+          <div class="planner-task-title">
+            <span class="tag ${t.subject || 'physics'}">${subjLabel(t.subject || 'physics').slice(0, 4)}</span>
+            <strong>${escapeHTML(t.chapterId ? chName(t.chapterId, t.title) : t.title)}</strong>
+            ${t.tier === 1 ? '<span class="pill-muted">Tier 1</span>' : ''}
+            ${t.rescheduled ? '<span class="pill-muted">Rebalanced</span>' : ''}
+          </div>
+          <div class="planner-task-sub">${escapeHTML(t.subtitle || '')} · ${t.mins || 60}m</div>
+        </div>
+      </label>
+      <div class="planner-task-actions">
+        ${t.chapterId ? `<button class="btn btn-secondary btn-sm" onclick="window.__openShortNote('${t.chapterId}')">Vault</button>` : ''}
+        ${t.chapterId ? `<button class="btn btn-ghost btn-sm" onclick="window.__openChapterPyq('${t.chapterId}', 'latest')">PYQs</button>` : ''}
+        ${t.isMock ? `<button class="btn btn-primary btn-sm" onclick="window.__jumpMocksSubtab('cbt-hub')">Open Mocks</button>` : ''}
+        <button class="btn btn-ghost btn-sm" data-plan-del="${escapeHTML(t.id)}" title="Remove">✕</button>
+      </div>
+    </div>
+  `;
+
+  container.innerHTML = `
+    <div class="planner-layout">
+      <div class="card">
+        <div class="card-head">
+          <div>
+            <h2>${isHi() ? `आज का लक्ष्य (${today})` : `Today's Study Queue (${today})`}</h2>
+            <span class="pill-muted">${todayDone}/${todayTasks.length} done (${todayPct}%)</span>
+          </div>
+          <button class="btn btn-ghost btn-sm" id="plannerQuickAddInlineBtn" type="button">+ Custom Task</button>
+        </div>
+        <div class="deck-mini-bar" style="margin-bottom:14px;"><div class="deck-mini-fill" style="width:${todayPct}%"></div></div>
+        ${todayTasks.length
+          ? `<div class="planner-task-list">${todayTasks.map(renderTaskRow).join('')}</div>`
+          : `<div class="empty-state" style="padding:26px 14px;">
+              <p style="margin-bottom:12px;">${isHi() ? 'अभी कोई दैनिक प्लान नहीं बना है। ऊपर "Generate 14-Day Plan" पर क्लिक करें!' : 'No schedule generated yet. Click <strong>Generate 14-Day Plan</strong> above to auto-build your weightage-prioritized timetable!'}</p>
+              <button class="btn btn-primary btn-sm" id="plannerEmptyGenBtn" type="button">Generate My 14-Day Timetable →</button>
+            </div>`
+        }
+      </div>
+
+      <div style="display:flex;flex-direction:column;gap:16px;">
+        <div class="card">
+          <div class="card-head">
+            <div>
+              <h2>Backlog Manager</h2>
+              <span class="pill-muted">${backlog.length} overdue tasks</span>
+            </div>
+            ${backlog.length ? `<button class="btn btn-primary btn-sm" id="rebalanceBacklogBtn" type="button">Auto-Rebalance →</button>` : ''}
+          </div>
+          ${backlog.length
+            ? `<div class="planner-task-list">${backlog.slice(0, 8).map(renderTaskRow).join('')}</div>`
+            : `<p style="font-size:13px;color:var(--ink-secondary);padding:6px 0;">Zero overdue backlog! Any unchecked task from past days appears here for 1-click rebalancing.</p>`
+          }
+        </div>
+
+        <div class="card">
+          <div class="card-head">
+            <div>
+              <h2>Spaced Revision Radar</h2>
+              <span class="pill-muted">1d → 3d → 7d → 15d curve</span>
+            </div>
+            <span class="tag tier1">${spacedDue.length} due</span>
+          </div>
+          ${spacedDue.length
+            ? `<div class="planner-rev-list">
+                ${spacedDue.slice(0, 8).map(item => `
+                  <div class="planner-rev-row">
+                    <div style="min-width:0;">
+                      <div style="font-weight:600;font-size:13.5px;">${escapeHTML(chName(item.chapter.id, item.chapter.name))}</div>
+                      <div style="font-size:11.5px;color:var(--ink-secondary);">Rev #${item.revisions} · ${item.elapsedDays}d ago${item.overdueDays > 0 ? ` · ${item.overdueDays}d overdue` : ' · Due today'}</div>
+                    </div>
+                    <button class="btn btn-secondary btn-sm" onclick="window.__openShortNote('${item.chapter.id}')">Revise →</button>
+                  </div>
+                `).join('')}
+              </div>`
+            : `<p style="font-size:13px;color:var(--ink-secondary);padding:6px 0;">Mark chapters revised inside any Chapter Vault or Syllabus Tracker — they will automatically reappear here right before you forget them.</p>`
+          }
+        </div>
+      </div>
+    </div>
+
+    ${upcomingDates.length ? `
+      <div class="card" style="margin-top:18px;">
+        <div class="card-head">
+          <h2>Upcoming Roadmap (${upcomingDates.length} Days)</h2>
+          <span class="pill-muted">${upcoming.length} scheduled blocks</span>
+        </div>
+        <div class="planner-days-grid">
+          ${upcomingDates.map(dt => `
+            <div class="planner-day-col">
+              <div class="planner-day-head">${escapeHTML(dt)} · ${upcomingByDate[dt].reduce((a, x) => a + (x.mins || 60), 0)}m</div>
+              ${upcomingByDate[dt].map(t => `
+                <div class="planner-mini-item">
+                  <span class="tag ${t.subject || 'physics'}" style="font-size:9.5px;padding:1px 6px;">${subjLabel(t.subject || 'physics').slice(0, 3)}</span>
+                  <span class="planner-mini-title">${escapeHTML(t.chapterId ? chName(t.chapterId, t.title) : t.title)}</span>
+                  ${t.chapterId ? `<button class="link-btn" style="font-size:11px;margin-left:auto;" onclick="window.__openShortNote('${t.chapterId}')">→</button>` : ''}
+                </div>
+              `).join('')}
+            </div>
+          `).join('')}
+        </div>
+      </div>
+    ` : ''}
+  `;
+
+  document.getElementById('plannerEmptyGenBtn')?.addEventListener('click', generateAndSavePlan);
+  document.getElementById('plannerQuickAddInlineBtn')?.addEventListener('click', showAddPlannerTaskModal);
+  document.getElementById('rebalanceBacklogBtn')?.addEventListener('click', () => {
+    const res = PLANNER_MOD.rebalanceBacklogTasks(state.planner.tasks, todayISO());
+    state.planner.tasks = res.tasks;
+    saveState();
+    updatePlannerBadge();
+    showToast(`Rebalanced ${res.movedCount} overdue task(s) across the next 5 days!`);
+    renderPlannerView();
+  });
+
+  container.querySelectorAll('[data-plan-toggle]').forEach(cb => {
+    cb.addEventListener('change', () => {
+      const task = (state.planner.tasks || []).find(t => t.id === cb.dataset.planToggle);
+      if (!task) return;
+      task.done = cb.checked;
+      if (task.done) logStudyActivity({ mins: Math.min(180, task.mins || 45), subject: task.subject });
+      saveState();
+      updatePlannerBadge();
+      renderPlannerView();
+    });
+  });
+
+  container.querySelectorAll('[data-plan-del]').forEach(btn => {
+    btn.addEventListener('click', () => {
+      state.planner.tasks = (state.planner.tasks || []).filter(t => t.id !== btn.dataset.planDel);
+      saveState();
+      updatePlannerBadge();
+      renderPlannerView();
+    });
+  });
+}
+
+async function generateAndSavePlan() {
+  await ensurePlanner();
+  const dailyHours = Number(document.getElementById('plannerDailyHours')?.value || state.planner?.dailyHours || 7);
+  const weakSubject = document.getElementById('plannerWeakSubject')?.value || state.planner?.weakSubject || 'chemistry';
+  const mode = document.getElementById('plannerModeSelect')?.value || state.planner?.mode || 'high-roi';
+  const generated = PLANNER_MOD.generateSmartTimetable({
+    syllabusData: SYLLABUS_DATA,
+    syllabusState: state.syllabus,
+    todayISO: todayISO(),
+    dailyHours,
+    weakSubject,
+    mode,
+    daysCount: 14
+  });
+  // Keep any completed tasks from today so user doesn't lose today's checkmarks
+  const doneToday = (state.planner?.tasks || []).filter(t => t.done && t.date === todayISO());
+  state.planner = { dailyHours, weakSubject, mode, tasks: [...doneToday, ...generated] };
+  saveState();
+  updatePlannerBadge();
+  showToast(`14-Day Timetable generated (${generated.length} study blocks)!`);
+  renderPlannerView();
+}
+
+function showAddPlannerTaskModal() {
+  const chOptions = `<option value="">— General / Custom Task —</option>` +
+    SYLLABUS_DATA.map(c => `<option value="${c.id}">${escapeHTML(chName(c.id, c.name))}</option>`).join('');
+  openModal(`
+    <h2>Add Study Task</h2>
+    <form class="form-grid" id="addPlannerTaskForm">
+      <div>
+        <label class="field-label">Link Chapter (optional)</label>
+        <select name="chapterId" class="select-input" style="width:100%;">${chOptions}</select>
+      </div>
+      <div>
+        <label class="field-label">Task Title</label>
+        <input name="title" class="field-input" style="width:100%;" placeholder="e.g. Solve 30 Electrochemistry PYQs" required />
+      </div>
+      <div class="form-row-2">
+        <div>
+          <label class="field-label">Date</label>
+          <input type="date" name="date" class="field-input" style="width:100%;" value="${todayISO()}" required />
+        </div>
+        <div>
+          <label class="field-label">Duration (mins)</label>
+          <input type="number" name="mins" class="field-input" style="width:100%;" value="60" min="15" max="300" required />
+        </div>
+      </div>
+      <div class="modal-actions">
+        <button type="button" class="btn btn-ghost" id="cancelModalBtn">Cancel</button>
+        <button type="submit" class="btn btn-primary">Add to Planner</button>
+      </div>
+    </form>
+  `);
+  document.getElementById('cancelModalBtn').onclick = closeModal;
+  document.getElementById('addPlannerTaskForm').onsubmit = (e) => {
+    e.preventDefault();
+    const fd = new FormData(e.target);
+    const chId = fd.get('chapterId') || null;
+    const ch = chId ? SYLLABUS_DATA.find(c => c.id === chId) : null;
+    if (!state.planner) state.planner = { dailyHours: 7, weakSubject: 'chemistry', mode: 'high-roi', tasks: [] };
+    state.planner.tasks.unshift({
+      id: 'custom-task-' + Date.now(),
+      date: fd.get('date'),
+      chapterId: chId,
+      subject: ch ? ch.subject : 'chemistry',
+      title: String(fd.get('title')).trim(),
+      subtitle: 'Custom study block',
+      mins: Number(fd.get('mins') || 60),
+      done: false,
+      tier: ch ? ch.weight : 2
+    });
+    saveState();
+    updatePlannerBadge();
+    closeModal();
+    renderPlannerView();
+  };
 }
 
 function renderMockSVGChart(container, sortedMocks) {
@@ -899,6 +1263,15 @@ function renderShortNoteReader() {
   const progressPct = topics.length ? Math.round((doneTopics / topics.length) * 100) : 0;
 
   const compare = SHORT_NOTES_COMPARE[note.chapterId] || null;
+  const vchk = (state.vaultChecks && state.vaultChecks[note.chapterId]) || { lecture: false, notes: false, pyq: !!cs.pyqDone, dpp: false };
+  const personalNote = (state.chapterNotes && state.chapterNotes[note.chapterId]) || '';
+  const intervals = [1, 3, 7, 15, 30];
+  let nextRevStr = isHi() ? 'शुरू नहीं' : 'Not scheduled';
+  if (cs.lastRevised) {
+    const d = new Date(cs.lastRevised + 'T00:00:00Z');
+    d.setUTCDate(d.getUTCDate() + intervals[Math.min(intervals.length - 1, Math.max(0, (cs.revisions || 1) - 1))]);
+    nextRevStr = d.toISOString().slice(0, 10);
+  }
 
   // Pull 3 active-recall flashcards from this exact chapter for instant post-reading self-check!
   const chapterCards = getAllCards().filter(c => c.chapterId === note.chapterId);
@@ -914,12 +1287,26 @@ function renderShortNoteReader() {
           <span class="tag ${note.subject}">${subjLabel(note.subject)}</span>
           <span class="pill-muted">${escapeHTML(note.readTime || '6 min')}</span>
           <span class="pill-muted">${doneTopics}/${topics.length} ${isHi() ? 'पूर्ण' : 'checked'}</span>
-          ${cs.lastRevised ? `<span class="pill-muted">✓ ${t('revised', 'Revised')} ${cs.lastRevised}</span>` : ''}
+          <span class="pill-muted">Rev #${cs.revisions || 0}${cs.lastRevised ? ` · Next: ${nextRevStr}` : ''}</span>
         </div>
       </div>
       <h1 class="sn-reader-title">${escapeHTML(loc.title)}</h1>
       <p class="sn-reader-tagline">${escapeHTML(loc.tagline)}</p>
       <div class="sn-reader-progress"><div class="sn-reader-progress-fill" style="width:${progressPct}%"></div></div>
+      <div class="vault-mastery-bar">
+        <div class="vault-checks">
+          <button type="button" class="vault-chip ${vchk.lecture ? 'checked' : ''}" data-vault-chk="lecture">${vchk.lecture ? '✓ ' : ''}Lecture</button>
+          <button type="button" class="vault-chip ${vchk.notes ? 'checked' : ''}" data-vault-chk="notes">${vchk.notes ? '✓ ' : ''}Notes</button>
+          <button type="button" class="vault-chip ${vchk.pyq || cs.pyqDone ? 'checked' : ''}" data-vault-chk="pyq">${vchk.pyq || cs.pyqDone ? '✓ ' : ''}PYQs</button>
+          <button type="button" class="vault-chip ${vchk.dpp ? 'checked' : ''}" data-vault-chk="dpp">${vchk.dpp ? '✓ ' : ''}DPP / Practice</button>
+        </div>
+        <div class="vault-conf-wrap">
+          <span style="font-size:11.5px;color:var(--ink-secondary);font-weight:600;">Confidence:</span>
+          <div class="conf-stars">
+            ${[1, 2, 3, 4, 5].map(v => `<button type="button" class="star-dot ${(cs.confidence || 3) >= v ? 'on' : ''}" data-vault-conf="${v}" title="Confidence ${v}/5"></button>`).join('')}
+          </div>
+        </div>
+      </div>
       <div class="sn-reader-actions">
         <a class="btn btn-primary btn-sm" href="${ytUrl}" target="_blank" rel="noopener noreferrer" title="${escapeHTML(vid.title)}">${t('snWatchPw', 'Watch Chapter Lecture ↗')}${vid.year ? " ('" + escapeHTML(vid.year.slice(-2)) + (vid.duration ? ' · ' + escapeHTML(vid.duration) : '') + ')' : ''}</a>
         <button class="btn btn-secondary btn-sm" onclick="window.__openChapterPyq('${note.chapterId}', 'latest')">${isHi() ? '100+ PYQ हल करें' : 'Solve 100+ PYQs'}</button>
@@ -996,7 +1383,7 @@ function renderShortNoteReader() {
         ${(loc.formulas || []).map((f, fi) => `
           <div class="sn-formula-tile">
             <div style="display:flex;justify-content:space-between;align-items:center;gap:6px;">
-              <span class="sn-formula-name">${escapeHTML(f.name)}</span>
+              <span class="sn-formula-name">${fi < 3 ? '<span class="hot-badge">HOT</span> ' : ''}${escapeHTML(f.name)}</span>
               <button class="formula-mini-btn" data-sn-copy="${fi}" title="Copy formula">Copy</button>
             </div>
             <div class="sn-formula-expr">${escapeHTML(f.expr)}</div>
@@ -1037,6 +1424,16 @@ function renderShortNoteReader() {
         </div>
       </div>
     ` : ''}
+
+    <div class="card vault-scratchpad-card" id="snSecScratchpad" style="margin-top:18px;">
+      <div class="card-head">
+        <div>
+          <h2>${isHi() ? 'मेरे निजी अध्याय नोट्स (ऑटो-सिंक)' : 'My Personal Chapter Scratchpad (Auto-Synced)'}</h2>
+          <span class="pill-muted" id="snScratchStatus">${personalNote ? 'Saved' : 'Add your own tricks, coaching points or weak spots'}</span>
+        </div>
+      </div>
+      <textarea id="snPersonalScratchpad" class="field-textarea vault-scratchpad-input" placeholder="${isHi() ? 'यहाँ अपने शॉर्टकट, गलतियाँ या क्लास नोट्स लिखें — यह अपने-आप क्लाउड में सिंक होता रहेगा...' : 'Write your own shortcuts, coaching tricks, or mistake reminders for this chapter — auto-saves & syncs to cloud...'}">${escapeHTML(personalNote)}</textarea>
+    </div>
 
     <div style="display:flex;justify-content:space-between;margin-top:24px;gap:10px;flex-wrap:wrap;">
       ${prevNote ? `<button class="btn btn-secondary" onclick="window.__openShortNote('${prevNote.chapterId}')">← ${escapeHTML((prevNote[state.lang] || prevNote.en).title.slice(0, 32))}</button>` : '<span></span>'}
@@ -1087,6 +1484,46 @@ function renderShortNoteReader() {
       if (ans) ans.hidden = !ans.hidden;
     });
   });
+  el.querySelectorAll('[data-vault-chk]').forEach(btn => {
+    btn.addEventListener('click', () => {
+      const k = btn.dataset.vaultChk;
+      if (!state.vaultChecks) state.vaultChecks = {};
+      const cur = state.vaultChecks[note.chapterId] || { lecture: false, notes: false, pyq: !!cs.pyqDone, dpp: false };
+      cur[k] = !cur[k];
+      state.vaultChecks[note.chapterId] = cur;
+      const syl = getChapterState(note.chapterId);
+      const nextSyl = { ...syl };
+      if (k === 'pyq') nextSyl.pyqDone = cur.pyq;
+      if (cur.lecture && cur.notes && cur.pyq && cur.dpp) nextSyl.status = 'mastered';
+      else if ((cur.lecture || cur.notes) && nextSyl.status === 'not-started') nextSyl.status = 'revising';
+      state.syllabus[note.chapterId] = nextSyl;
+      saveState();
+      renderShortNoteReader();
+    });
+  });
+  el.querySelectorAll('[data-vault-conf]').forEach(btn => {
+    btn.addEventListener('click', () => {
+      const cur = getChapterState(note.chapterId);
+      state.syllabus[note.chapterId] = { ...cur, confidence: Number(btn.dataset.vaultConf) };
+      saveState();
+      renderShortNoteReader();
+    });
+  });
+  const scratchEl = document.getElementById('snPersonalScratchpad');
+  if (scratchEl) {
+    let scratchTimer = null;
+    scratchEl.addEventListener('input', () => {
+      const stEl = document.getElementById('snScratchStatus');
+      if (stEl) stEl.textContent = 'Saving…';
+      clearTimeout(scratchTimer);
+      scratchTimer = setTimeout(() => {
+        if (!state.chapterNotes) state.chapterNotes = {};
+        state.chapterNotes[note.chapterId] = scratchEl.value;
+        saveState();
+        if (stEl) stEl.textContent = 'Saved ✓';
+      }, 450);
+    });
+  }
   document.getElementById('snMarkRevBtn')?.addEventListener('click', () => {
     const cur = getChapterState(note.chapterId);
     state.syllabus[note.chapterId] = {
@@ -1510,6 +1947,7 @@ function gradeCurrentCard(grade) {
   state.cardProgress[card.id] = { dueAt, intervalDays, ease, reps };
   if (state.reviewedToday.date !== todayISO()) state.reviewedToday = { date: todayISO(), count: 0 };
   state.reviewedToday.count += 1;
+  logStudyActivity({ cards: 1 });
   saveState();
 
   const nextQueue = getActiveDeckQueue();
@@ -1769,18 +2207,122 @@ function getLocalizedMock(test) {
   };
 }
 
-function renderMocksView() {
+async function renderMocksView() {
   document.querySelectorAll('#mocksSubtabs .seg-btn').forEach(b => {
     b.classList.toggle('active', b.dataset.subtab === ui.mocksSubtab);
   });
-  ['cbt-hub', 'auto-report', 'mock-log', 'mistake-log'].forEach(tab => {
+  ['cbt-hub', 'auto-report', 'rank-predictor', 'mock-log', 'mistake-log'].forEach(tab => {
     document.getElementById(`panel-${tab}`)?.classList.toggle('active', ui.mocksSubtab === tab);
   });
 
   if (ui.mocksSubtab === 'cbt-hub') renderCbtHub();
   if (ui.mocksSubtab === 'auto-report') renderAutoAnalysis();
+  if (ui.mocksSubtab === 'rank-predictor') {
+    if (!_loaded.planner) await ensurePlanner();
+    renderRankPredictor();
+  }
   if (ui.mocksSubtab === 'mock-log') renderMockHistory();
   if (ui.mocksSubtab === 'mistake-log') renderMistakeNotebook();
+}
+
+function renderRankPredictor() {
+  const el = document.getElementById('rankPredictorContainer');
+  if (!el || !PLANNER_MOD) return;
+
+  const latest = state.mocks.length ? state.mocks[state.mocks.length - 1] : null;
+  if (ui.rpPhy === undefined) ui.rpPhy = latest ? Math.max(0, Math.min(100, latest.phy)) : 64;
+  if (ui.rpChem === undefined) ui.rpChem = latest ? Math.max(0, Math.min(100, latest.chem)) : 68;
+  if (ui.rpMath === undefined) ui.rpMath = latest ? Math.max(0, Math.min(100, latest.math)) : 48;
+  if (!ui.rpDiff) ui.rpDiff = 'moderate';
+
+  const total = ui.rpPhy + ui.rpChem + ui.rpMath;
+  const pred = PLANNER_MOD.predictPercentileAndRank(total, ui.rpDiff);
+
+  const weakestSubj = ui.rpChem <= ui.rpPhy && ui.rpChem <= ui.rpMath ? 'Chemistry'
+    : ui.rpPhy <= ui.rpMath ? 'Physics' : 'Mathematics';
+
+  el.innerHTML = `
+    <div class="rp-grid">
+      <div class="card">
+        <div class="card-head">
+          <h2>Interactive Marks → Percentile &amp; AIR Simulator</h2>
+          <span class="pill-muted">NTA 2024–2026 Curves</span>
+        </div>
+        <div class="rp-sliders">
+          <div class="rp-slider-row">
+            <div class="rp-slider-head">
+              <span>Physics</span>
+              <strong id="rpPhyVal">${ui.rpPhy} / 100</strong>
+            </div>
+            <input type="range" id="rpPhyRange" class="mono-range" min="0" max="100" step="1" value="${ui.rpPhy}" />
+          </div>
+          <div class="rp-slider-row">
+            <div class="rp-slider-head">
+              <span>Chemistry</span>
+              <strong id="rpChemVal">${ui.rpChem} / 100</strong>
+            </div>
+            <input type="range" id="rpChemRange" class="mono-range" min="0" max="100" step="1" value="${ui.rpChem}" />
+          </div>
+          <div class="rp-slider-row">
+            <div class="rp-slider-head">
+              <span>Mathematics</span>
+              <strong id="rpMathVal">${ui.rpMath} / 100</strong>
+            </div>
+            <input type="range" id="rpMathRange" class="mono-range" min="0" max="100" step="1" value="${ui.rpMath}" />
+          </div>
+          <div style="margin-top:8px;">
+            <label class="field-label">Shift Difficulty</label>
+            <div class="segmented" id="rpDiffSeg" style="width:100%;">
+              <button type="button" class="seg-btn ${ui.rpDiff === 'hard' ? 'active' : ''}" data-rp-diff="hard" style="flex:1;">Hard Shift</button>
+              <button type="button" class="seg-btn ${ui.rpDiff === 'moderate' ? 'active' : ''}" data-rp-diff="moderate" style="flex:1;">Moderate Shift</button>
+              <button type="button" class="seg-btn ${ui.rpDiff === 'easy' ? 'active' : ''}" data-rp-diff="easy" style="flex:1;">Easy Shift</button>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="card rp-result-card">
+        <span class="pill-muted">Projected JEE Main Outcome (14.5L Candidates)</span>
+        <div class="rp-big-row">
+          <div>
+            <div class="rp-big-num">${pred.percentile.toFixed(2)}%ile</div>
+            <div class="rp-big-lbl">Estimated Percentile</div>
+          </div>
+          <div>
+            <div class="rp-big-num">~${pred.rank.toLocaleString()}</div>
+            <div class="rp-big-lbl">Projected CRL Rank</div>
+          </div>
+          <div>
+            <div class="rp-big-num">${total}<span style="font-size:16px;color:var(--ink-muted);">/300</span></div>
+            <div class="rp-big-lbl">Total Score</div>
+          </div>
+        </div>
+        <div class="rp-band-box">
+          <strong>Target College Band:</strong> ${escapeHTML(pred.collegeBand)}
+        </div>
+        <div class="rp-gap-box">
+          ${pred.gapTo99 === 0
+            ? `<strong>✓ 99%ile Zone Reached!</strong> (${pred.target99Marks}+ marks for a ${ui.rpDiff} shift). Push ${weakestSubj} by +16 marks for 99.5%ile+!`
+            : `<strong>+${pred.gapTo99} marks needed for 99.0%ile</strong> (~${pred.target99Marks}/300 in a ${ui.rpDiff} shift) — fastest gain is +${Math.ceil(pred.gapTo99 / 4)} more correct Qs in <strong>${weakestSubj}</strong>.`
+          }
+        </div>
+      </div>
+    </div>
+  `;
+
+  ['Phy', 'Chem', 'Math'].forEach(k => {
+    const inp = document.getElementById(`rp${k}Range`);
+    inp?.addEventListener('input', () => {
+      ui[`rp${k}`] = Number(inp.value);
+      renderRankPredictor();
+    });
+  });
+  el.querySelectorAll('[data-rp-diff]').forEach(btn => {
+    btn.addEventListener('click', () => {
+      ui.rpDiff = btn.dataset.rpDiff;
+      renderRankPredictor();
+    });
+  });
 }
 
 function renderCbtHub() {
@@ -2600,6 +3142,7 @@ function renderPyqRunner() {
     // Instant check on click for fast Marks-App practice feel!
     const ok = ui.pyqSelectedOpt === q.answer;
     state.pyqProgress[q.id] = { chapterId: q.chapterId, status: ok ? 'correct' : 'wrong', userAnswer: ui.pyqSelectedOpt };
+    logStudyActivity({ pyqs: 1 });
     ui.pyqChecked = true;
     saveState();
     renderPyqRunner();
@@ -2610,6 +3153,7 @@ function renderPyqRunner() {
     if (!val) return;
     const ok = isNumericalMatch(val, q.answer);
     state.pyqProgress[q.id] = { chapterId: q.chapterId, status: ok ? 'correct' : 'wrong', userAnswer: val };
+    logStudyActivity({ pyqs: 1 });
     ui.pyqChecked = true;
     saveState();
     renderPyqRunner();
@@ -3216,6 +3760,26 @@ function bindEvents() {
   });
   document.getElementById('cloudSyncBtn')?.addEventListener('click', () => { closeMobileSidebar(); showCloudSyncModal(); });
   document.getElementById('heroSyncBtn')?.addEventListener('click', () => showCloudSyncModal());
+
+  // Dashboard Quick Study Log + Planner Controls
+  document.getElementById('quickLog30mBtn')?.addEventListener('click', () => {
+    logStudyActivity({ mins: 30 });
+    saveState();
+    renderStudyHeatmap();
+    showToast(isHi() ? '+30 मिनट लॉग किए गए!' : '+30m logged to today\'s study heatmap!');
+  });
+  document.getElementById('quickLog60mBtn')?.addEventListener('click', () => {
+    logStudyActivity({ mins: 60 });
+    saveState();
+    renderStudyHeatmap();
+    showToast(isHi() ? '+1 घंटा लॉग किया गया!' : '+1h logged to today\'s study heatmap!');
+  });
+  document.getElementById('plannerDailyHours')?.addEventListener('input', (e) => {
+    const el = document.getElementById('plannerHoursVal');
+    if (el) el.textContent = `${e.target.value}h`;
+  });
+  document.getElementById('plannerGenerateBtn')?.addEventListener('click', generateAndSavePlan);
+  document.getElementById('plannerAddTaskBtn')?.addEventListener('click', showAddPlannerTaskModal);
 
   // Timer
   document.getElementById('timerToggleBtn').addEventListener('click', toggleTimer);

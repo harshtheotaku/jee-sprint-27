@@ -39,11 +39,14 @@ A fast, zero-backend, Apple Monochrome & Titanium static web app for **JEE Main 
 - **Automatic Post-Mock Analysis:** Raw & scaled `/300` score, estimated percentile, subject split, accuracy %, weak chapters table (with 1-click drill to that chapter's flashcards), Time-Trap detector (`>2 min` misses), KaTeX solutions, and **1-click Import Wrong Qs → Mistake Notebook & Flashcards**.
 - **External NTA OMR Companion Analyzer** + direct links to official NTA portals (`nta.ac.in/Quiz`, `nta.ac.in/Downloads`, `jeemain.nta.nic.in`, NCERT e-Textbooks).
 
-### 6. Studio Navigation, Dashboard & Productivity
-- **Global Quick Jump (`⌘K` / `Ctrl+K`):** Search any of the 63 chapters or Master Packs and jump straight to **Notes**, **Formulas**, **Cards**, or **PYQs**.
-- **Readiness Dashboard & Syllabus Weightage Tracker:** Weighted readiness ring, subject progress bars, auto-prioritized ROI next actions, and mock score progression chart.
-- **Built-in Focus / Mock Timer** (`25m` Focus Sprint, `50m` Deep Block, `3h` NTA Mock).
-- **Light & OLED Dark Themes**, **Automatic Local & Cross-Tab Persistence**, and **Real-Time Cloud Auto-Sync (Supabase)** across your laptop, phone, and tablet (with smart offline conflict merge).
+### 6. Smart Study Planner, Backlog Manager & Consistency Analytics
+- **14-Day Auto-Timetable Builder:** Generates a weightage-prioritized daily schedule from your unmastered chapters based on daily study hours (`3–12h`), weakest subject boost, and strategy mode (*99%ile High-ROI First*, *Full Syllabus*, or *Rapid Revision*).
+- **Backlog Manager & 1-Click Auto-Rebalance:** Overdue unchecked tasks automatically queue up and can be spread cleanly across the next 5 days without overwhelming today.
+- **Spaced Revision Radar (`1d → 3d → 7d → 15d`):** Automatically surfaces chapters right before you forget them.
+- **90-Day Monochrome Study Heatmap:** Auto-logs minutes from the Focus Timer (`25m`/`50m`/`3h`), completed planner tasks, flashcards reviewed, and PYQs solved — with live streak & weekly hours tracking.
+- **Unified Chapter Revision Vaults:** Inside every chapter note, track `Lecture ✓ · Notes ✓ · PYQs ✓ · DPP ✓`, Confidence (`1–5`), `HOT` high-frequency formulas, revision counter + next revision date, and an auto-synced **Personal Chapter Scratchpad**.
+- **Interactive Marks → Percentile & AIR Rank Predictor:** Adjust Physics/Chemistry/Maths scores + Shift Difficulty (`Easy`/`Moderate`/`Hard`) to see projected percentile, CRL rank, college target band, and exact marks needed for 99%ile.
+- **Global Quick Jump (`⌘K` / `Ctrl+K`), Collapsible Mobile Sidebar, Light & OLED Dark Themes, Lazy-Loaded Mobile Performance, and Real-Time Cloud Auto-Sync (Supabase · Google & Email Login).**
 
 ---
 

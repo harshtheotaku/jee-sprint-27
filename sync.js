@@ -116,6 +116,47 @@ export function mergeStates(local, remote) {
     snProgress[cid] = { ...(snProgress[cid] || {}), ...(map || {}) };
   }
 
+  // Study consistency log: merge per date taking max activity
+  const studyLog = { ...(older.studyLog || {}) };
+  for (const [dt, v] of Object.entries(newer.studyLog || {})) {
+    const prev = studyLog[dt];
+    if (!prev) {
+      studyLog[dt] = v;
+    } else {
+      studyLog[dt] = {
+        mins: Math.max(prev.mins || 0, v.mins || 0),
+        cards: Math.max(prev.cards || 0, v.cards || 0),
+        pyqs: Math.max(prev.pyqs || 0, v.pyqs || 0),
+        physics: Math.max(prev.physics || 0, v.physics || 0),
+        chemistry: Math.max(prev.chemistry || 0, v.chemistry || 0),
+        maths: Math.max(prev.maths || 0, v.maths || 0)
+      };
+    }
+  }
+
+  // Unified Chapter Vault checklists (lecture, notes, pyq, dpp)
+  const vaultChecks = { ...(older.vaultChecks || {}) };
+  for (const [cid, v] of Object.entries(newer.vaultChecks || {})) {
+    const prev = vaultChecks[cid] || {};
+    vaultChecks[cid] = {
+      lecture: !!(prev.lecture || v.lecture),
+      notes: !!(prev.notes || v.notes),
+      pyq: !!(prev.pyq || v.pyq),
+      dpp: !!(prev.dpp || v.dpp)
+    };
+  }
+
+  // Personal chapter scratchpad notes (newer text wins per chapter, never wipe non-empty with empty)
+  const chapterNotes = { ...(older.chapterNotes || {}) };
+  for (const [cid, txt] of Object.entries(newer.chapterNotes || {})) {
+    if (typeof txt === 'string' && (txt.length > 0 || !chapterNotes[cid])) chapterNotes[cid] = txt;
+  }
+
+  // Study Planner config & tasks
+  const planner = newer.planner && Array.isArray(newer.planner.tasks)
+    ? newer.planner
+    : (older.planner || { dailyHours: 7, weakSubject: 'chemistry', mode: 'high-roi', tasks: [] });
+
   // Reviewed today: if same date, take max count; otherwise newer date
   let reviewedToday = newer.reviewedToday || older.reviewedToday;
   if (local.reviewedToday && remote.reviewedToday && local.reviewedToday.date === remote.reviewedToday.date) {
@@ -132,6 +173,10 @@ export function mergeStates(local, remote) {
     cardProgress,
     pyqProgress,
     snProgress,
+    studyLog,
+    vaultChecks,
+    chapterNotes,
+    planner,
     reviewedToday,
     bookmarks: newer.bookmarks || older.bookmarks || {},
     starredCards: newer.starredCards || older.starredCards || {},

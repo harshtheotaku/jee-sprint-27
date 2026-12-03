@@ -90,6 +90,11 @@
           <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="9" rx="2"/><rect x="14" y="3" width="7" height="5" rx="2"/><rect x="14" y="12" width="7" height="9" rx="2"/><rect x="3" y="16" width="7" height="5" rx="2"/></svg>
           <span data-i18n="navDashboard">Dashboard</span>
         </button>
+        <button class="nav-item" data-view="planner">
+          <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="18" rx="2" ry="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/><path d="m9 16 2 2 4-4"/></svg>
+          <span data-i18n="navPlanner">Study Planner</span>
+          <span class="nav-badge" id="plannerTodayBadge">0</span>
+        </button>
         <button class="nav-item" data-view="shortnotes">
           <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14.5 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7.5L14.5 2z"/><polyline points="14 2 14 8 20 8"/><line x1="8" y1="13" x2="16" y2="13"/><line x1="8" y1="17" x2="13" y2="17"/></svg>
           <span data-i18n="navShortNotes">Short Notes</span>
@@ -255,12 +260,69 @@
 
           <div class="card span-2">
             <div class="card-head">
+              <div>
+                <h2>Study Consistency &amp; Activity Heatmap (90 Days)</h2>
+                <span class="pill-muted" id="heatmapSummaryMeta">0 day streak · 0h this week</span>
+              </div>
+              <div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center;">
+                <button class="btn btn-secondary btn-sm" id="quickLog30mBtn" type="button">+30m Study</button>
+                <button class="btn btn-secondary btn-sm" id="quickLog60mBtn" type="button">+1h Study</button>
+                <button class="link-btn" data-jump="planner">Open Planner →</button>
+              </div>
+            </div>
+            <div id="studyHeatmapGrid" class="heatmap-wrap"></div>
+          </div>
+
+          <div class="card span-2">
+            <div class="card-head">
               <h2 data-i18n="mockProgression">Mock Score Progression (/ 300)</h2>
               <button class="link-btn" data-jump="mocks" data-i18n="openMocks">Open NTA Mocks →</button>
             </div>
             <div id="dashMockChart" class="chart-box"></div>
           </div>
         </div>
+      </section>
+
+      <!-- ==================== VIEW: SMART STUDY PLANNER & BACKLOG ==================== -->
+      <section class="view" id="view-planner">
+        <header class="view-header">
+          <div>
+            <h1>Smart Study Planner &amp; Backlog Manager</h1>
+            <p class="subtitle">Auto-build a weightage-prioritized daily timetable, rebalance overdue backlog cleanly, and stay ahead of the 1–3–7–15 day forgetting curve.</p>
+          </div>
+          <div class="header-actions">
+            <button class="btn btn-secondary" id="plannerAddTaskBtn" type="button">+ Add Task</button>
+            <button class="btn btn-primary" id="plannerGenerateBtn" type="button">Generate 14-Day Plan</button>
+          </div>
+        </header>
+
+        <div class="card planner-config-card">
+          <div class="planner-config-grid">
+            <div>
+              <label class="field-label" for="plannerDailyHours">Daily Study Hours: <strong id="plannerHoursVal">7h</strong></label>
+              <input type="range" id="plannerDailyHours" min="3" max="12" step="1" value="7" class="mono-range" />
+            </div>
+            <div>
+              <label class="field-label" for="plannerWeakSubject">Boost Weakest Subject</label>
+              <select id="plannerWeakSubject" class="select-input" style="width:100%;">
+                <option value="chemistry">Chemistry (High-ROI Rescue)</option>
+                <option value="physics">Physics</option>
+                <option value="maths">Mathematics</option>
+                <option value="balanced">Balanced (P + C + M)</option>
+              </select>
+            </div>
+            <div>
+              <label class="field-label" for="plannerModeSelect">Strategy Mode</label>
+              <select id="plannerModeSelect" class="select-input" style="width:100%;">
+                <option value="high-roi">99%ile High-ROI First (Tier 1 + 2)</option>
+                <option value="balanced">Full 63-Chapter Syllabus</option>
+                <option value="revision">Rapid Revision &amp; PYQ Sprint</option>
+              </select>
+            </div>
+          </div>
+        </div>
+
+        <div id="plannerBodyContainer"></div>
       </section>
 
       <!-- ==================== VIEW: ONE-SHOT SHORT NOTES ==================== -->
@@ -520,6 +582,7 @@
         <div class="segmented subtab-bar" id="mocksSubtabs">
           <button class="seg-btn active" data-subtab="cbt-hub" data-i18n="mkTabHub">NTA Mocks &amp; PYPs</button>
           <button class="seg-btn" data-subtab="auto-report" data-i18n="mkTabReport">Auto-Analysis Report</button>
+          <button class="seg-btn" data-subtab="rank-predictor">Percentile &amp; Rank Predictor</button>
           <button class="seg-btn" data-subtab="mock-log" data-i18n="mkTabHistory">Score History</button>
           <button class="seg-btn" data-subtab="mistake-log" data-i18n="mkTabMistakes">Mistake Notebook</button>
         </div>
@@ -594,6 +657,10 @@
               <tbody id="mocksTbody"></tbody>
             </table>
           </div>
+        </div>
+
+        <div class="subtab-panel" id="panel-rank-predictor">
+          <div id="rankPredictorContainer"></div>
         </div>
 
         <div class="subtab-panel" id="panel-mistake-log">
