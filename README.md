@@ -1,32 +1,59 @@
-# JEE Sprint '27 — Jan Session Revision Hub
+# JEE Sprint '27 — Jan Session Revision Studio
 
-A tablet-ready, zero-backend static website for **JEE Main 2027 (January Session)** revision — built to share with friends across laptops, iPads, and Android tablets.
+**Live App:** **[https://harshtheotaku.github.io/jee-sprint-27/](https://harshtheotaku.github.io/jee-sprint-27/)**
 
-## What's Included
-- **2,268 Chapter-Wise Flashcards (36 cards × all 63 rationalized chapters)**:
-  - **Physics**: 792 cards (22 chapters)
-  - **Chemistry**: 720 cards (20 chapters — Physical, Inorganic & Organic)
-  - **Mathematics**: 756 cards (21 chapters)
-  - Covers formulas, equations, NCERT exceptions, named reactions, shortcuts, JEE traps, and **64 inline SVG diagram & graph cards** (from a 40-figure vector library).
-  - SM-2 spaced repetition, **Due Queue vs Cram All**, tag filters (`Formulas`, `Graphs/Diagrams`, `Traps`, `Shortcuts`), keyboard shortcuts (`Space`, `1`–`4`, `←`/`→`), and **tablet touch-swipe support**.
-- **NTA Mock Tests, PYPs & Automatic Post-Mock Analyzer**:
-  - Direct links to **Official NTA Mock Portal (`nta.ac.in/Quiz`)**, **NTA Previous Papers (`nta.ac.in/Downloads`)**, **JEE Main Portal (`jeemain.nta.nic.in`)**, and **NCERT e-Textbooks**.
-  - **3 Built-In Playable NTA CBT Mock Tests** (105 verified questions, `+4 / -1` MCQ & Numerical marking, NTA question palette, countdown timer, per-question time tracking).
-  - **Automatic Post-Mock Analysis** immediately on submit: Raw & Scaled `/300` score, estimated Jan percentile, Subject split, Accuracy %, Negative-Mark leak, Weak Chapters table (with 1-click drill to that chapter's 36 cards), Time-Trap detector (`>2 min` misses), full KaTeX solutions, and **1-click Import Wrong Qs → Mistake Notebook & Flashcards**.
-  - **External NTA OMR Companion Auto-Analyzer** for scoring & analyzing external NTA portal / PDF shift papers.
-- **High-Yield Formula Sheets** (108 formula blocks + Recall Blur Mode + Print View) & **Syllabus Weightage Tracker** (63 chapters).
-- **Tablet & PWA Ready**: Responsive portrait/landscape tablet layout, bottom navigation bar, large touch targets, and `manifest.json` for **Add to Home Screen**.
+A fast, zero-backend, Apple Monochrome & Titanium static web app for **JEE Main 2027 (January Session)** revision — covering all **63 rationalized chapters** across Physics, Chemistry, and Mathematics in **English & हिन्दी (`EN | हिन्दी`)**, built for laptops, iPads, Android tablets, and phones (PWA-ready).
 
-## Run & Share with Your Friend (Tablet)
-### Option 1: Free Permanent Public Link (Works Anywhere)
-Because the entire app is pure static HTML/CSS/JS (no backend needed), you can publish this folder in seconds:
-- **Netlify Drop (10 seconds, no CLI needed)**: Go to https://app.netlify.com/drop and drag-and-drop this project folder — you immediately get a live `https://...netlify.app` link to send to your friend!
-- **Vercel / GitHub Pages**: Push this folder to GitHub or deploy directly with Vercel for a permanent `https://...vercel.app` link.
+---
 
-### Option 2: Instant Local / Same Wi-Fi Sharing
+## Core Features
+
+### 1. Manzil 2027 Short Notes (All 63 Chapters · EN + हिन्दी)
+- One-shot chapter notes covering every rationalized JEE Main chapter with concepts, formulas, star tricks, and PYQ focus.
+- **At-a-Glance Comparison Tables** for 13 high-ROI chapters (e.g., Kinetics 0th/1st/2nd order, Coordination $d^8$/$d^6$ spins, GOC aqueous amine basicity `213`/`231`, $\text{S}_\text{N}1$ vs $\text{S}_\text{N}2$, Aldol/Cannizzaro/Haloform, Rolling Race, Capacitor Battery Connected vs Disconnected, Conics, Definite Integration).
+- **40+ Inline Vector Graphs & Diagrams** mapped across core and extended chapters.
+- **Sticky Jump-To Table of Contents** (`Topics`, `Comparison Table`, `Formulas`, `Diagrams`, `Tricks`, `Self-Check`).
+- **Interactive Subtopic Checklists** with live chapter progress bars & **Revised / Not Revised** status filtering.
+- **In-Reader Active Recall Tools:** Font size controls (`A− / A / A+`), **Blur Formulas** mode, 1-click formula copy, direct PW JEE Wallah search links, and an **Inline 3-Card Self-Check** at the end of every chapter.
+
+### 2. High-Yield Formula Sheets (All 63 Chapters + 6 Master Cheat Packs)
+- **69 Formula Sheets · 646 Key Formulas** in **All 63 Chapters** mode, plus a **High-ROI Packs (26)** toggle (20 core sheets + 6 Master Cheat Packs: *Organic Reagents Master*, *Inorganic & NCERT Exceptions*, *Mechanics Core*, *Fluids, SHM & Waves*, *Coordinate & Trig*, *Probability, Stats & P&C*).
+- **Quick Chapter Jump Pill Bar**, **Compact View**, and **Collapse / Expand** per sheet or all at once.
+- **Recall Blur Mode** (tap any formula to reveal), **★ Bookmarking**, **Print View**, **Copy Formula**, **+ Card** (save any formula straight to Flashcards), and custom formula creation.
+
+### 3. Chapter-Wise Flashcards (2,268+ Cards · SM-2 Spaced Repetition)
+- **36 exam-grade cards × all 63 chapters** (792 Physics · 720 Chemistry · 756 Mathematics) plus Hindi flashcards & **64 inline SVG graph/diagram cards**.
+- **3 One-Click Smart Study Drills:**
+  - **⚡ Daily 25-Card Sprint** — balanced Tier-1 due mix across Physics, Chemistry & Maths.
+  - **Chemistry Rescue Drill** — all due Physical, Inorganic & Organic cards.
+  - **★ Weak & Starred Cards** — focus directly on hard & starred cards.
+- **Deck & Player Controls:** Syllabus / Most Due / Weakest First / Tier 1 sorting, **Due Queue vs Cram All**, **Undo (`Z`)**, **Star (`S`)** + `★ Starred` filter tab, **Maturity Badges** (`New` / `Learning` / `Mastered`), live **Session Count & Streak**, **Read Notes** jump button, keyboard shortcuts (`Space`, `1`–`4`, `Z`, `S`, `←`/`→`), and **touch-swipe support**.
+
+### 4. Chapterwise PYQ Quiz (6,500+ JEE Main Questions)
+- 100+ verified JEE Main PYQs per chapter across all 63 chapters, filterable by year (`2026 → 2025 → 2024 → 2022`), unsolved, or wrong attempts.
+- **Timed Chapter CBT** launcher directly from any chapter card with instant solutions and accuracy tracking.
+
+### 5. NTA Mock Tests, PYPs & Automatic Post-Mock Analyzer
+- **3 Built-In Playable NTA CBT Mock Tests** with `+4 / -1` MCQ & Numerical marking, NTA question palette, countdown timer, and per-question time tracking.
+- **Automatic Post-Mock Analysis:** Raw & scaled `/300` score, estimated percentile, subject split, accuracy %, weak chapters table (with 1-click drill to that chapter's flashcards), Time-Trap detector (`>2 min` misses), KaTeX solutions, and **1-click Import Wrong Qs → Mistake Notebook & Flashcards**.
+- **External NTA OMR Companion Analyzer** + direct links to official NTA portals (`nta.ac.in/Quiz`, `nta.ac.in/Downloads`, `jeemain.nta.nic.in`, NCERT e-Textbooks).
+
+### 6. Studio Navigation, Dashboard & Productivity
+- **Global Quick Jump (`⌘K` / `Ctrl+K`):** Search any of the 63 chapters or Master Packs and jump straight to **Notes**, **Formulas**, **Cards**, or **PYQs**.
+- **Readiness Dashboard & Syllabus Weightage Tracker:** Weighted readiness ring, subject progress bars, auto-prioritized ROI next actions, and mock score progression chart.
+- **Built-in Focus / Mock Timer** (`25m` Focus Sprint, `50m` Deep Block, `3h` NTA Mock).
+- **Light & OLED Dark Themes**, **100% offline-friendly `localStorage` persistence**, and **JSON Backup / Restore**.
+
+---
+
+## Run Locally
+
+Pure static HTML, CSS, and ES Modules — no build step or backend required:
+
 ```bash
+git clone https://github.com/harshtheotaku/jee-sprint-27.git
+cd jee-sprint-27
 python3 -m http.server 8000
 ```
-- On this Mac: `http://localhost:8000`
-- On a tablet on the same Wi-Fi: `http://<your-mac-ip>:8000`
-- On iPad/Android tablet, tap **Share → Add to Home Screen** to use it like a native app!
+
+Then open `http://localhost:8000` (or `http://<your-local-ip>:8000` on a phone/tablet on the same Wi-Fi, and tap **Share → Add to Home Screen** to install as a PWA).
