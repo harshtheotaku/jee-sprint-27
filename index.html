@@ -155,6 +155,10 @@
           <button class="btn btn-primary btn-sm" id="timerToggleBtn" data-i18n="start">Start</button>
           <button class="btn btn-ghost btn-sm" id="timerResetBtn" data-i18n="reset">Reset</button>
         </div>
+        <button class="ambience-pill" id="ambientNoiseBtn" type="button" title="Offline Focus Soundscape (Brown Noise / Soft Rain)">
+          <span class="amb-dot" aria-hidden="true"></span>
+          <span id="ambientNoiseLabel">Ambience: Off</span>
+        </button>
       </div>
 
       <div class="sidebar-footer sidebar-footer-2">
@@ -853,6 +857,8 @@
             <button class="btn btn-secondary" id="markAllRevisionReadyBtn" data-i18n="sylPresetBtn">Quick Preset: Syllabus Done</button>
           </div>
         </header>
+
+        <div class="syl-summary-strip" id="sylSummaryStrip"></div>
 
         <div class="toolbar">
           <div class="segmented" id="sylSubjectFilter">

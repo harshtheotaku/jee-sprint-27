@@ -1257,6 +1257,93 @@ function toggleTimer() {
   updateTimerUI();
 }
 
+// ==================== OFFLINE PROCEDURAL FOCUS AMBIENCE (WEB AUDIO) ====================
+const ambientAudio = { mode: 'off', ctx: null, src: null, gain: null };
+function stopAmbientNoise() {
+  try {
+    if (ambientAudio.gain && ambientAudio.ctx) {
+      ambientAudio.gain.gain.exponentialRampToValueAtTime(0.0001, ambientAudio.ctx.currentTime + 0.18);
+    }
+    const oldSrc = ambientAudio.src;
+    const oldCtx = ambientAudio.ctx;
+    setTimeout(() => {
+      try { oldSrc?.stop(); oldCtx?.close(); } catch { /* ignore */ }
+    }, 200);
+  } catch { /* ignore */ }
+  ambientAudio.src = null;
+  ambientAudio.ctx = null;
+  ambientAudio.gain = null;
+  ambientAudio.mode = 'off';
+  updateAmbientNoiseUI();
+}
+function startAmbientNoise(mode) {
+  stopAmbientNoise();
+  if (mode === 'off') return;
+  try {
+    const AudioCtx = window.AudioContext || window.webkitAudioContext;
+    if (!AudioCtx) return;
+    const ctx = new AudioCtx();
+    const bufferSize = ctx.sampleRate * 3;
+    const buffer = ctx.createBuffer(1, bufferSize, ctx.sampleRate);
+    const data = buffer.getChannelData(0);
+    let lastOut = 0;
+    for (let i = 0; i < bufferSize; i++) {
+      const white = Math.random() * 2 - 1;
+      if (mode === 'brown') {
+        lastOut = (lastOut + 0.02 * white) / 1.02;
+        data[i] = lastOut * 3.2;
+      } else {
+        // Soft rain pink-ish shimmer
+        lastOut = lastOut * 0.92 + white * 0.08;
+        data[i] = lastOut * 1.9 + white * 0.06;
+      }
+    }
+    const src = ctx.createBufferSource();
+    src.buffer = buffer;
+    src.loop = true;
+
+    const filter = ctx.createBiquadFilter();
+    filter.type = mode === 'brown' ? 'lowpass' : 'bandpass';
+    filter.frequency.value = mode === 'brown' ? 320 : 1150;
+    filter.Q.value = mode === 'brown' ? 0.7 : 0.45;
+
+    const gain = ctx.createGain();
+    gain.gain.setValueAtTime(0.0001, ctx.currentTime);
+    gain.gain.exponentialRampToValueAtTime(mode === 'brown' ? 0.14 : 0.09, ctx.currentTime + 0.4);
+
+    src.connect(filter);
+    filter.connect(gain);
+    gain.connect(ctx.destination);
+    src.start();
+
+    ambientAudio.ctx = ctx;
+    ambientAudio.src = src;
+    ambientAudio.gain = gain;
+    ambientAudio.mode = mode;
+    updateAmbientNoiseUI();
+  } catch {
+    ambientAudio.mode = 'off';
+    updateAmbientNoiseUI();
+  }
+}
+function cycleAmbientNoise() {
+  const next = ambientAudio.mode === 'off' ? 'brown' : ambientAudio.mode === 'brown' ? 'rain' : 'off';
+  if (next === 'off') stopAmbientNoise();
+  else startAmbientNoise(next);
+}
+function updateAmbientNoiseUI() {
+  const btn = document.getElementById('ambientNoiseBtn');
+  const lbl = document.getElementById('ambientNoiseLabel');
+  if (!btn || !lbl) return;
+  const active = ambientAudio.mode !== 'off';
+  btn.classList.toggle('active', active);
+  lbl.textContent = ambientAudio.mode === 'brown'
+    ? (isHi() ? 'ब्राउन नॉइज़ · चालू' : 'Brown Noise · On')
+    : ambientAudio.mode === 'rain'
+    ? (isHi() ? 'हल्की बारिश · चालू' : 'Soft Rain · On')
+    : (isHi() ? 'फोकस साउंड: बंद' : 'Ambience: Off');
+}
+
 function setTimerPreset(mins, labelKey) {
   clearInterval(timerState.interval);
   timerState.running = false;
@@ -2257,6 +2344,9 @@ function renderShortNoteReader() {
         <button class="sn-toc-pill ${ui.snBlur ? 'active' : ''}" id="snToggleBlurBtn" type="button">
           ${ui.snBlur ? (isHi() ? 'सूत्र छिपाएँ: ON' : 'Hide Formulas: ON') : (isHi() ? 'सूत्र छिपाएँ' : 'Hide Formulas')}
         </button>
+        <button class="sn-toc-pill" id="snFoldAllBtn" type="button" title="Collapse or expand all sections">
+          ${isHi() ? 'सब छिपाएँ' : 'Fold All'}
+        </button>
         <button class="sn-toc-pill" id="snFontCycleBtn" type="button" title="Adjust Reading Font Size">
           ${ui.snFontSize === 'sm' ? 'A−' : ui.snFontSize === 'lg' ? 'A+' : 'A'}
         </button>
@@ -2527,6 +2617,19 @@ function renderShortNoteReader() {
         ? (isHi() ? 'दिखाएँ' : 'Expand')
         : (isHi() ? 'छिपाएँ' : 'Collapse');
     });
+  });
+  document.getElementById('snFoldAllBtn')?.addEventListener('click', () => {
+    const foldBtns = [...el.querySelectorAll('[data-sn-fold]')];
+    if (!foldBtns.length) return;
+    const anyExpanded = foldBtns.some(b => !document.getElementById(b.dataset.snFold)?.classList.contains('sn-section-folded'));
+    foldBtns.forEach(b => {
+      const sec = document.getElementById(b.dataset.snFold);
+      if (!sec) return;
+      sec.classList.toggle('sn-section-folded', anyExpanded);
+      b.textContent = anyExpanded ? (isHi() ? 'दिखाएँ' : 'Expand') : (isHi() ? 'छिपाएँ' : 'Collapse');
+    });
+    const allBtn = document.getElementById('snFoldAllBtn');
+    if (allBtn) allBtn.textContent = anyExpanded ? (isHi() ? 'सब दिखाएँ' : 'Expand All') : (isHi() ? 'सब छिपाएँ' : 'Fold All');
   });
   el.querySelectorAll('[data-sn-minifc]').forEach(card => {
     card.addEventListener('click', () => {
@@ -4874,6 +4977,30 @@ function renderMistakeNotebook() {
 
 // ==================== SYLLABUS TRACKER ====================
 function renderSyllabus() {
+  const sumHost = document.getElementById('sylSummaryStrip');
+  if (sumHost) {
+    sumHost.innerHTML = ['physics', 'chemistry', 'maths'].map(sub => {
+      const st = computeSubjectStats(sub);
+      const isAct = ui.sylSubject === sub;
+      return `
+        <button type="button" class="syl-sum-card ${isAct ? 'active' : ''}" data-syl-sum="${sub}">
+          <div class="syl-sum-top">
+            <span class="tag ${sub}">${subjLabel(sub)}</span>
+            <strong>${st.pct}%</strong>
+          </div>
+          <div class="syl-sum-track"><div class="syl-sum-fill" style="width:${st.pct}%"></div></div>
+          <div class="syl-sum-meta">${st.doneCount} / ${st.totalCount} ${isHi() ? 'अध्याय पूर्ण' : 'chapters done'}</div>
+        </button>
+      `;
+    }).join('');
+    sumHost.querySelectorAll('[data-syl-sum]').forEach(b => {
+      b.addEventListener('click', () => {
+        ui.sylSubject = ui.sylSubject === b.dataset.sylSum ? 'all' : b.dataset.sylSum;
+        document.querySelectorAll('#sylSubjectFilter .seg-btn').forEach(seg => seg.classList.toggle('active', seg.dataset.subject === ui.sylSubject));
+        renderSyllabus();
+      });
+    });
+  }
   const tbody = document.getElementById('syllabusTbody');
   const q = ui.sylSearch.trim().toLowerCase();
   const today = todayISO();
@@ -7868,6 +7995,7 @@ function bindEvents() {
     card.addEventListener('keydown', (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); go(); } });
   });
   document.getElementById('desktopSidebarToggleBtn')?.addEventListener('click', toggleZenSidebar);
+  document.getElementById('ambientNoiseBtn')?.addEventListener('click', cycleAmbientNoise);
   document.getElementById('zenSidebarReopenBtn')?.addEventListener('click', toggleZenSidebar);
   document.getElementById('floatingTimerPill')?.addEventListener('click', toggleTimer);
   document.getElementById('constantsFabBtn')?.addEventListener('click', () => {
