@@ -134,6 +134,56 @@ export const CONCEPT_LAB_META = {
     subtitle: 'Trace f(x) solid, derivative f′(x) dashed, live tangent & normal lines at x₀, and highlighted local extrema & inflections.',
     formulaHint: 'y − y₀ = f′(x₀)(x − x₀)  ·  m_N = −1/f′(x₀)  ·  f′=0, f″≶0',
   },
+  'phy-experimental': {
+    title: 'Vernier Calipers & Screw Gauge Simulator',
+    subtitle: 'Toggle Vernier Calipers (LC 0.1 mm) and Screw Gauge (LC 0.01 mm) to inspect coinciding divisions and Zero Error correction.',
+    formulaHint: 'Observed = MSR + (VSR/CSR × LC)  ·  Corrected = Obs − Zero Error',
+  },
+  'phy-nlm': {
+    title: 'Block Friction Regime & Force Curve Lab',
+    subtitle: 'Inspect scaled FBD vectors (F, f, N, mg) alongside the f vs F ramp-drop-plateau graph across Static, Limiting & Kinetic regimes.',
+    formulaHint: 'f_s ≤ μ_s N  ·  f_k = μ_k N  ·  a = (F − f_k)/m',
+  },
+  'phy-com': {
+    title: '1D Elastic & Inelastic Collision Lab',
+    subtitle: 'Animate colliding blocks across elastic (e = 1) to plastic (e = 0) impacts with velocity vectors, constant v_cm, and ΔKE loss.',
+    formulaHint: 'm₁u₁ + m₂u₂ = m₁v₁ + m₂v₂  ·  e = (v₂ − v₁)/(u₁ − u₂)',
+  },
+  'phy-solids-fluids': {
+    title: 'Torricelli Efflux Tank & Max Range Lab',
+    subtitle: 'Vary water height H and hole depth y to trace the parabolic efflux stream, complementary hole (H − y), and max range at y = H/2.',
+    formulaHint: 'v = √(2gy)  ·  R = 2√(y(H − y))  ·  R_max = H at y = H/2',
+  },
+  'phy-emi': {
+    title: 'Motional EMF Sliding Rod & Faraday Flux Lab',
+    subtitle: 'Animate a conducting rod sliding on ⊗ B-field rails with live Lenz current loop, braking force F_m, and Joule thermal power.',
+    formulaHint: 'ℰ = Blv  ·  I = Blv/R  ·  F_m = B²l²v/R  ·  P = I²R',
+  },
+  'chem-solutions': {
+    title: "Raoult's Law & Non-Ideal Azeotrope Explorer",
+    subtitle: 'Compare Ideal, Positive (Ethanol+H₂O), and Negative (HNO₃+H₂O) deviation curves, vapor mole fraction y_A, and azeotropes.',
+    formulaHint: 'P_total = x_A P°_A + x_B P°_B  ·  y_A = P_A / P_total',
+  },
+  'chem-bonding': {
+    title: 'Interactive VSEPR 3D Geometry & Lone-Pair Lab',
+    subtitle: 'Combine Bond Pairs (2–6) & Lone Pairs (0–3) within SN 2–6 to inspect 3D wedge/dash geometry, lone-pair lobes, angles & polarity.',
+    formulaHint: 'SN = BP + LP  ·  LP–LP > LP–BP > BP–BP repulsion',
+  },
+  'math-matrices': {
+    title: '2×2 Matrix Transformation & Determinant Area Lab',
+    subtitle: 'Transform the coordinate grid & unit square via A = [[a,b],[c,d]] to visualize area scaling |det(A)| and singular collapse.',
+    formulaHint: 'Area′ = |det(A)| = |ad − bc|  ·  tr(A) = a + d  ·  det = 0 ⇒ Singular',
+  },
+  'math-circles': {
+    title: 'Two Circles Common Tangents & Radical Axis Lab',
+    subtitle: 'Adjust r₁, r₂, and separation d to count direct & transverse common tangents (4→0), Radical Axis, and orthogonality.',
+    formulaHint: 'Radical Axis: S₁ − S₂ = 0  ·  Orthogonal: d² = r₁² + r₂²',
+  },
+  'math-area': {
+    title: 'Area Between Two Curves Explorer',
+    subtitle: 'Shade exact enclosed regions across classic JEE curve pairs with intersection markers and exact analytical area formulas.',
+    formulaHint: 'A = ∫ₐᵇ |f(x) − g(x)| dx  ·  Two Parabolas: 16a²/3',
+  },
 };
 
 export function hasConceptLab(chapterId) {
@@ -8396,6 +8446,3453 @@ function initAodLab({ canvas, controlsEl, kpiEl, onRegister }) {
   draw();
 }
 
+// ============================================================================
+// LAB 27: phy-experimental — Vernier Calipers & Screw Gauge Simulator
+// ============================================================================
+function initExperimentalLab({ canvas, controlsEl, kpiEl, onRegister }) {
+  const defaults = { mode: 'vernier', size: 12.4, ze: 0.1 };
+  const state = { ...defaults };
+
+  const seg = buildSegmented(
+    controlsEl,
+    [
+      { label: 'Vernier Calipers (LC 0.1 mm)', value: 'vernier' },
+      { label: 'Screw Gauge (LC 0.01 mm)', value: 'screw' },
+    ],
+    state.mode,
+    (v) => {
+      state.mode = v;
+      draw();
+    }
+  );
+
+  const sliders = buildSliders(
+    controlsEl,
+    [
+      {
+        key: 'size',
+        label: 'Object Size (True)',
+        min: 0,
+        max: 25,
+        step: 0.01,
+        value: state.size,
+        format: (v) => `${v.toFixed(2)} mm`,
+      },
+      {
+        key: 'ze',
+        label: 'Zero Error',
+        min: -0.5,
+        max: 0.5,
+        step: 0.01,
+        value: state.ze,
+        format: (v) => `${v >= 0 ? '+' : '−'}${Math.abs(v).toFixed(2)} mm`,
+      },
+    ],
+    (key, val) => {
+      state[key] = val;
+      draw();
+    }
+  );
+
+  const kpis = buildKpiStrip(kpiEl, [
+    { key: 'msr', label: 'Main Scale (MSR)' },
+    { key: 'vsr', label: 'Vernier / Circular' },
+    { key: 'obs', label: 'Observed Reading' },
+    { key: 'corr', label: 'Corrected (Obs − ZE)' },
+  ]);
+
+  function draw() {
+    const pal = getPalette();
+    const { ctx, w, h } = setupCanvas(canvas, 264);
+    clearCanvas(ctx, w, h, pal);
+
+    const { mode, size, ze } = state;
+
+    if (mode === 'vernier') {
+      // Standard Vernier: 1 MSD = 1 mm, 10 VSD = 9 MSD -> LC = 0.1 mm
+      const lc = 0.1;
+      const obsRaw = size + ze;
+      const obsQ = Math.round(obsRaw / lc) * lc;
+      let msr = Math.floor(obsQ + 1e-9);
+      let vsr = Math.round((obsQ - msr) / lc);
+      if (vsr >= 10) {
+        msr += 1;
+        vsr = 0;
+      } else if (vsr < 0) {
+        msr -= 1;
+        vsr += 10;
+      }
+      const obsRead = msr + vsr * lc;
+      const corrected = obsRead - ze;
+
+      // Top schematic: Jaws clamping object
+      const jawTop = 34;
+      const jawBaseY = 74;
+      const jawBarH = 14;
+      const fixedX = 36;
+      const maxGapPx = Math.min(180, w * 0.34);
+      const gapPx = (Math.max(0, Math.min(25, size)) / 25) * maxGapPx;
+      const slideX = fixedX + gapPx;
+
+      // Caliper beam
+      ctx.fillStyle = pal.surface;
+      ctx.strokeStyle = pal.borderStrong;
+      ctx.lineWidth = 1.2;
+      ctx.fillRect(fixedX - 8, jawTop, Math.max(200, w - fixedX - 18), jawBarH);
+      ctx.strokeRect(fixedX - 8, jawTop, Math.max(200, w - fixedX - 18), jawBarH);
+
+      // Fixed jaw
+      ctx.fillStyle = withAlpha(pal.ink, 0.12);
+      ctx.strokeStyle = pal.ink;
+      ctx.lineWidth = 1.4;
+      ctx.beginPath();
+      ctx.moveTo(fixedX - 14, jawTop);
+      ctx.lineTo(fixedX, jawTop);
+      ctx.lineTo(fixedX, jawBaseY);
+      ctx.lineTo(fixedX - 10, jawBaseY - 8);
+      ctx.lineTo(fixedX - 14, jawBaseY - 14);
+      ctx.closePath();
+      ctx.fill();
+      ctx.stroke();
+
+      // Sliding jaw
+      ctx.beginPath();
+      ctx.moveTo(slideX, jawTop);
+      ctx.lineTo(slideX + 14, jawTop);
+      ctx.lineTo(slideX + 14, jawBaseY - 14);
+      ctx.lineTo(slideX + 10, jawBaseY - 8);
+      ctx.lineTo(slideX, jawBaseY);
+      ctx.closePath();
+      ctx.fill();
+      ctx.stroke();
+
+      // Clamped object between jaws
+      if (gapPx > 2) {
+        ctx.fillStyle = withAlpha(pal.ink, 0.22);
+        ctx.strokeStyle = pal.ink;
+        ctx.lineWidth = 1.2;
+        ctx.fillRect(fixedX + 1, jawTop + jawBarH + 5, gapPx - 2, 16);
+        ctx.strokeRect(fixedX + 1, jawTop + jawBarH + 5, gapPx - 2, 16);
+      }
+      ctx.fillStyle = pal.inkSecondary;
+      ctx.font = `600 9.5px ${FONT_MONO}`;
+      ctx.textAlign = 'left';
+      ctx.textBaseline = 'middle';
+      ctx.fillText(`Object = ${size.toFixed(2)} mm`, slideX + 24, jawTop + jawBarH + 13);
+
+      // Magnified Scale Inspection Window
+      const boxX = 16;
+      const boxY = 92;
+      const boxW = w - 32;
+      const boxH = h - boxY - 14;
+
+      ctx.fillStyle = pal.surface;
+      ctx.strokeStyle = pal.borderStrong;
+      ctx.lineWidth = 1.3;
+      ctx.fillRect(boxX, boxY, boxW, boxH);
+      ctx.strokeRect(boxX, boxY, boxW, boxH);
+
+      ctx.save();
+      ctx.beginPath();
+      ctx.rect(boxX + 1, boxY + 1, boxW - 2, boxH - 2);
+      ctx.clip();
+
+      // Scale coordinate mapping: 1 mm = pxPerMm, centered around obsRead + 4.5 mm
+      const spanMm = 15;
+      const pxPerMm = boxW / spanMm;
+      const viewCenterMm = obsRead + 4.5;
+      const mmToX = (mm) => boxX + boxW / 2 + (mm - viewCenterMm) * pxPerMm;
+
+      const splitY = boxY + Math.round(boxH * 0.52);
+
+      // Main scale bar (upper half of window)
+      ctx.fillStyle = withAlpha(pal.surfaceSubtle, 0.7);
+      ctx.fillRect(boxX, boxY, boxW, splitY - boxY);
+      ctx.strokeStyle = pal.ink;
+      ctx.lineWidth = 1.4;
+      ctx.beginPath();
+      ctx.moveTo(boxX, splitY);
+      ctx.lineTo(boxX + boxW, splitY);
+      ctx.stroke();
+
+      const mmStart = Math.floor(viewCenterMm - spanMm / 2) - 1;
+      const mmEnd = Math.ceil(viewCenterMm + spanMm / 2) + 1;
+      const coincMainMm = msr + vsr; // Exact main-scale mm tick matching VSR!
+
+      for (let m = mmStart; m <= mmEnd; m++) {
+        if (m < -2 || m > 35) continue;
+        const x = mmToX(m);
+        const isTen = m % 10 === 0;
+        const isFive = m % 5 === 0;
+        const tickH = isTen ? 26 : isFive ? 20 : 13;
+        const isCoinc = m === coincMainMm;
+
+        ctx.strokeStyle = isCoinc ? pal.success : pal.ink;
+        ctx.lineWidth = isCoinc ? 2.4 : isTen ? 1.6 : 1.1;
+        ctx.beginPath();
+        ctx.moveTo(x, splitY);
+        ctx.lineTo(x, splitY - tickH);
+        ctx.stroke();
+
+        if (isFive || isCoinc) {
+          ctx.fillStyle = isCoinc ? pal.success : pal.inkSecondary;
+          ctx.font = `${isCoinc ? '700' : '600'} 9.5px ${FONT_MONO}`;
+          ctx.textAlign = 'center';
+          ctx.textBaseline = 'bottom';
+          ctx.fillText(String(m), x, splitY - tickH - 3);
+        }
+      }
+
+      // Vernier Scale slider block (lower half of window)
+      const v0X = mmToX(obsRead);
+      const v10X = mmToX(obsRead + 9.0);
+      ctx.fillStyle = withAlpha(pal.ink, pal.isDark ? 0.14 : 0.06);
+      ctx.strokeStyle = pal.borderStrong;
+      ctx.lineWidth = 1.2;
+      ctx.fillRect(v0X - 10, splitY + 1, v10X - v0X + 20, boxY + boxH - splitY - 12);
+      ctx.strokeRect(v0X - 10, splitY + 1, v10X - v0X + 20, boxY + boxH - splitY - 12);
+
+      // Vernier 10 divisions (each 0.9 mm)
+      for (let k = 0; k <= 10; k++) {
+        const vx = mmToX(obsRead + k * 0.9);
+        const isCoinc = k === vsr;
+        const isZero = k === 0;
+        const tickH = k % 5 === 0 ? 22 : 14;
+
+        ctx.strokeStyle = isCoinc ? pal.success : isZero ? pal.danger : pal.ink;
+        ctx.lineWidth = isCoinc ? 2.5 : isZero ? 1.9 : 1.1;
+        ctx.beginPath();
+        ctx.moveTo(vx, splitY);
+        ctx.lineTo(vx, splitY + tickH);
+        ctx.stroke();
+
+        if (k % 2 === 0 || isCoinc || k === 5) {
+          ctx.fillStyle = isCoinc ? pal.success : isZero ? pal.danger : pal.inkSecondary;
+          ctx.font = `${isCoinc || isZero ? '700' : '500'} 9px ${FONT_MONO}`;
+          ctx.textAlign = 'center';
+          ctx.textBaseline = 'top';
+          ctx.fillText(String(k), vx, splitY + tickH + 3);
+        }
+      }
+
+      // Highlight laser line at coinciding division
+      const coincX = mmToX(obsRead + vsr * 0.9);
+      ctx.save();
+      ctx.strokeStyle = pal.success;
+      ctx.setLineDash([3, 2]);
+      ctx.lineWidth = 1.5;
+      ctx.beginPath();
+      ctx.moveTo(coincX, boxY + 6);
+      ctx.lineTo(coincX, boxY + boxH - 6);
+      ctx.stroke();
+      ctx.restore();
+
+      // Label MSR & Coinciding division inside zoom box
+      ctx.fillStyle = pal.inkMuted;
+      ctx.font = `600 9px ${FONT_MONO}`;
+      ctx.textAlign = 'left';
+      ctx.textBaseline = 'top';
+      ctx.fillText('MAIN SCALE (mm)', boxX + 8, boxY + 5);
+      ctx.textBaseline = 'bottom';
+      ctx.fillText('VERNIER SCALE (10 VSD = 9 mm)', boxX + 8, boxY + boxH - 4);
+
+      ctx.fillStyle = pal.success;
+      ctx.font = `700 9.5px ${FONT_MONO}`;
+      ctx.textAlign = 'right';
+      ctx.textBaseline = 'top';
+      ctx.fillText(`Coincides: VSR = ${vsr}  (MSD ${coincMainMm})`, boxX + boxW - 8, boxY + 5);
+
+      ctx.restore();
+
+      // Header pills
+      drawPillTag(ctx, 12, 8, `Vernier Calipers · LC = 0.10 mm`, pal, 'left');
+      drawPillTag(
+        ctx,
+        w - 12,
+        8,
+        ze === 0 ? 'No Zero Error' : `Zero Error: ${ze > 0 ? '+' : '−'}${Math.abs(ze).toFixed(2)} mm`,
+        pal,
+        'right',
+        ze === 0 ? pal.success : pal.danger
+      );
+
+      // KPIs
+      kpis.set('msr', `${msr.toFixed(1)} mm`, 'Main scale left of 0');
+      kpis.set('vsr', `${(vsr * lc).toFixed(2)} mm`, `Coinciding div VSR = ${vsr}`);
+      kpis.set('obs', `${obsRead.toFixed(2)} mm`, `MSR + VSR × 0.1 mm`);
+      kpis.set(
+        'corr',
+        `${corrected.toFixed(2)} mm`,
+        `Obs − (${ze >= 0 ? '+' : '−'}${Math.abs(ze).toFixed(2)})`,
+        'success'
+      );
+    } else {
+      // Screw Gauge: Pitch = 0.5 mm, 50 Circular Divisions -> LC = 0.01 mm
+      const pitch = 0.5;
+      const nDiv = 50;
+      const lc = 0.01;
+      const obsRaw = size + ze;
+      const obsQ = Math.round(obsRaw / lc) * lc;
+      let nPitch = Math.floor((obsQ + 1e-9) / pitch);
+      let msr = nPitch * pitch;
+      let csr = Math.round((obsQ - msr) / lc);
+      if (csr >= nDiv) {
+        msr += pitch;
+        csr -= nDiv;
+      } else if (csr < 0) {
+        msr -= pitch;
+        csr += nDiv;
+      }
+      const obsRead = msr + csr * lc;
+      const corrected = obsRead - ze;
+
+      // Left Schematic: Anvil + Spindle + Clamped Wire/Object
+      const midY = Math.round(h * 0.54);
+      const anvilX = 28;
+      const maxSpindleGap = Math.min(72, w * 0.15);
+      const gapPx = (Math.max(0, Math.min(25, size)) / 25) * maxSpindleGap;
+      const spindleTipX = anvilX + 10 + gapPx;
+      const sleeveStartX = Math.max(spindleTipX + 26, Math.round(w * 0.25));
+
+      // U-frame arc
+      ctx.strokeStyle = pal.borderStrong;
+      ctx.lineWidth = 6;
+      ctx.beginPath();
+      ctx.moveTo(anvilX, midY);
+      ctx.lineTo(anvilX, midY + 52);
+      ctx.quadraticCurveTo((anvilX + sleeveStartX) / 2, midY + 86, sleeveStartX, midY + 52);
+      ctx.lineTo(sleeveStartX, midY);
+      ctx.stroke();
+
+      // Anvil
+      ctx.fillStyle = pal.ink;
+      ctx.fillRect(anvilX, midY - 7, 10, 14);
+      // Spindle rod
+      ctx.fillStyle = withAlpha(pal.ink, 0.22);
+      ctx.strokeStyle = pal.ink;
+      ctx.lineWidth = 1.3;
+      ctx.fillRect(spindleTipX, midY - 6, sleeveStartX - spindleTipX, 12);
+      ctx.strokeRect(spindleTipX, midY - 6, sleeveStartX - spindleTipX, 12);
+
+      // Object between anvil & spindle
+      if (gapPx > 2) {
+        ctx.fillStyle = withAlpha(pal.success, 0.24);
+        ctx.strokeStyle = pal.success;
+        ctx.lineWidth = 1.3;
+        ctx.fillRect(anvilX + 11, midY - 12, gapPx - 2, 24);
+        ctx.strokeRect(anvilX + 11, midY - 12, gapPx - 2, 24);
+      }
+
+      // Magnified Sleeve + Circular Thimble
+      const sleeveW = Math.max(150, Math.round(w * 0.43));
+      const sleeveH = 66;
+      const thimbleW = Math.max(82, w - sleeveStartX - sleeveW - 22);
+      const thimbleH = 112;
+
+      // Sleeve body
+      ctx.fillStyle = pal.surface;
+      ctx.strokeStyle = pal.ink;
+      ctx.lineWidth = 1.5;
+      ctx.fillRect(sleeveStartX, midY - sleeveH / 2, sleeveW, sleeveH);
+      ctx.strokeRect(sleeveStartX, midY - sleeveH / 2, sleeveW, sleeveH);
+
+      // Horizontal datum reference line
+      ctx.strokeStyle = pal.danger;
+      ctx.lineWidth = 1.4;
+      ctx.beginPath();
+      ctx.moveTo(sleeveStartX + 4, midY);
+      ctx.lineTo(sleeveStartX + sleeveW + 24, midY);
+      ctx.stroke();
+
+      // Sleeve pitch markings (zoom window showing ~10 mm span ending at thimble edge)
+      const thimbleBevelX = sleeveStartX + sleeveW - 12;
+      const spanMm = 9.0;
+      const pxPerMm = (sleeveW - 22) / spanMm;
+      const mmToX = (mm) => thimbleBevelX - (obsRead - mm) * pxPerMm;
+
+      ctx.save();
+      ctx.beginPath();
+      ctx.rect(sleeveStartX + 2, midY - sleeveH / 2 + 2, sleeveW - 14, sleeveH - 4);
+      ctx.clip();
+
+      const mmMin = Math.floor(obsRead - spanMm - 1);
+      const mmMax = Math.ceil(obsRead + 0.5);
+      for (let halfIdx = mmMin * 2; halfIdx <= mmMax * 2; halfIdx++) {
+        const mm = halfIdx * 0.5;
+        if (mm < -1 || mm > 28) continue;
+        const x = mmToX(mm);
+        if (x < sleeveStartX || x > thimbleBevelX + 1) continue;
+        const isWhole = halfIdx % 2 === 0;
+        const isFive = isWhole && Math.round(mm) % 5 === 0;
+        const isActiveMsr = Math.abs(mm - msr) < 1e-6;
+
+        ctx.strokeStyle = isActiveMsr ? pal.success : pal.ink;
+        ctx.lineWidth = isActiveMsr ? 2.2 : isFive ? 1.6 : 1.1;
+        ctx.beginPath();
+        if (isWhole) {
+          ctx.moveTo(x, midY);
+          ctx.lineTo(x, midY - (isFive ? 18 : 12));
+        } else {
+          ctx.moveTo(x, midY);
+          ctx.lineTo(x, midY + 12);
+        }
+        ctx.stroke();
+
+        if (isWhole && (isFive || isActiveMsr || Math.round(mm) % 2 === 0)) {
+          ctx.fillStyle = isActiveMsr ? pal.success : pal.inkSecondary;
+          ctx.font = `${isActiveMsr ? '700' : '500'} 8.5px ${FONT_MONO}`;
+          ctx.textAlign = 'center';
+          ctx.textBaseline = 'bottom';
+          ctx.fillText(String(Math.round(mm)), x, midY - (isFive ? 20 : 14));
+        }
+      }
+      ctx.restore();
+
+      // Rotating Beveled Circular Thimble
+      const tLeft = thimbleBevelX;
+      const bevelW = 24;
+      ctx.fillStyle = pal.surface;
+      ctx.strokeStyle = pal.ink;
+      ctx.lineWidth = 1.6;
+      ctx.beginPath();
+      ctx.moveTo(tLeft, midY - sleeveH / 2 - 2);
+      ctx.lineTo(tLeft + bevelW, midY - thimbleH / 2);
+      ctx.lineTo(tLeft + bevelW + thimbleW, midY - thimbleH / 2);
+      ctx.lineTo(tLeft + bevelW + thimbleW, midY + thimbleH / 2);
+      ctx.lineTo(tLeft + bevelW, midY + thimbleH / 2);
+      ctx.lineTo(tLeft, midY + sleeveH / 2 + 2);
+      ctx.closePath();
+      ctx.fill();
+      ctx.stroke();
+
+      // Subtle cylindrical shading bands on thimble
+      ctx.fillStyle = withAlpha(pal.ink, pal.isDark ? 0.16 : 0.08);
+      ctx.fillRect(tLeft + bevelW, midY - thimbleH / 2, thimbleW, 14);
+      ctx.fillRect(tLeft + bevelW, midY + thimbleH / 2 - 14, thimbleW, 14);
+
+      // Circular scale divisions around datum line (showing ±12 divisions around csr)
+      const divSpacing = 6.2;
+      for (let dOffset = -8; dOffset <= 8; dOffset++) {
+        const divIdx = ((csr + dOffset) % nDiv + nDiv) % nDiv;
+        // Higher numbers sit above datum as screw unwinds CCW
+        const py = midY - dOffset * divSpacing;
+        if (py < midY - thimbleH / 2 + 6 || py > midY + thimbleH / 2 - 6) continue;
+        const isAligned = dOffset === 0;
+        const isFive = divIdx % 5 === 0;
+        const tickLen = isAligned ? 24 : isFive ? 19 : 11;
+
+        ctx.strokeStyle = isAligned ? pal.success : pal.ink;
+        ctx.lineWidth = isAligned ? 2.4 : isFive ? 1.4 : 1.0;
+        ctx.beginPath();
+        ctx.moveTo(tLeft + 2, py);
+        ctx.lineTo(tLeft + 2 + tickLen, py);
+        ctx.stroke();
+
+        if (isFive || isAligned) {
+          ctx.fillStyle = isAligned ? pal.success : pal.inkSecondary;
+          ctx.font = `${isAligned ? '700' : '500'} 9px ${FONT_MONO}`;
+          ctx.textAlign = 'left';
+          ctx.textBaseline = 'middle';
+          ctx.fillText(String(divIdx).padStart(2, '0'), tLeft + 2 + tickLen + 4, py);
+        }
+      }
+
+      // Datum alignment highlight marker
+      drawDot(ctx, tLeft + 1, midY, 3.2, pal.success, pal.surface, 1.2);
+
+      // Labels below sleeve & thimble
+      ctx.fillStyle = pal.inkMuted;
+      ctx.font = `600 9px ${FONT_MONO}`;
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'top';
+      ctx.fillText('SLEEVE / PITCH SCALE (0.5 mm)', sleeveStartX + sleeveW / 2 - 6, midY + sleeveH / 2 + 12);
+      ctx.fillText('CIRCULAR SCALE (50 div)', tLeft + bevelW + thimbleW / 2 - 6, midY + thimbleH / 2 + 8);
+
+      drawPillTag(ctx, 12, 8, `Screw Gauge · Pitch 0.5 mm · LC = 0.01 mm`, pal, 'left');
+      drawPillTag(
+        ctx,
+        w - 12,
+        8,
+        ze === 0 ? 'No Zero Error' : `Zero Error: ${ze > 0 ? '+' : '−'}${Math.abs(ze).toFixed(2)} mm`,
+        pal,
+        'right',
+        ze === 0 ? pal.success : pal.danger
+      );
+
+      // KPIs
+      kpis.set('msr', `${msr.toFixed(1)} mm`, 'Last visible pitch mark');
+      kpis.set('vsr', `${(csr * lc).toFixed(2)} mm`, `Aligned div CSR = ${csr}`);
+      kpis.set('obs', `${obsRead.toFixed(2)} mm`, `MSR + CSR × 0.01 mm`);
+      kpis.set(
+        'corr',
+        `${corrected.toFixed(2)} mm`,
+        `Obs − (${ze >= 0 ? '+' : '−'}${Math.abs(ze).toFixed(2)})`,
+        'success'
+      );
+    }
+  }
+
+  onRegister({
+    redraw: draw,
+    reset() {
+      Object.assign(state, defaults);
+      seg.setActive(state.mode);
+      sliders.size.setValue(state.size);
+      sliders.ze.setValue(state.ze);
+      draw();
+    },
+  });
+  draw();
+}
+
+// ============================================================================
+// LAB 28: phy-nlm — Block Friction Regime & Force Curve Lab
+// ============================================================================
+function initNlmFrictionLab({ canvas, controlsEl, kpiEl, onRegister }) {
+  const defaults = { m: 5.0, F: 22, mus: 0.5, muk: 0.36 };
+  const state = { ...defaults };
+
+  const sliders = buildSliders(
+    controlsEl,
+    [
+      { key: 'm', label: 'Block Mass m', min: 1, max: 15, step: 0.5, value: state.m, format: (v) => `${v.toFixed(1)} kg` },
+      { key: 'F', label: 'Applied Force F', min: 0, max: 100, step: 1, value: state.F, format: (v) => `${v.toFixed(0)} N` },
+      { key: 'mus', label: 'Static μ_s', min: 0.2, max: 0.8, step: 0.02, value: state.mus, format: (v) => v.toFixed(2) },
+      { key: 'muk', label: 'Kinetic μ_k', min: 0.1, max: 0.6, step: 0.02, value: state.muk, format: (v) => v.toFixed(2) },
+    ],
+    (key, val) => {
+      state[key] = val;
+      if (key === 'mus' && state.muk > state.mus) {
+        state.muk = state.mus;
+        sliders.muk.setValue(state.muk);
+      } else if (key === 'muk' && state.muk > state.mus) {
+        state.mus = state.muk;
+        sliders.mus.setValue(state.mus);
+      }
+      draw();
+    }
+  );
+
+  const kpis = buildKpiStrip(kpiEl, [
+    { key: 'regime', label: 'Friction Regime' },
+    { key: 'fric', label: 'Friction Force f' },
+    { key: 'acc', label: 'Acceleration a' },
+    { key: 'limits', label: 'Thresholds (f_max / f_k)' },
+  ]);
+
+  function draw() {
+    const pal = getPalette();
+    const { ctx, w, h } = setupCanvas(canvas, 260);
+    clearCanvas(ctx, w, h, pal);
+
+    const g = 10;
+    const { m, F, mus, muk } = state;
+    const N = m * g;
+    const fMax = mus * N;
+    const fk = muk * N;
+
+    let regime = 'Static Rest';
+    let regimeTone = 'success';
+    let fric = F;
+    let acc = 0;
+
+    if (Math.abs(F - fMax) <= 0.6 && fMax > 0) {
+      regime = 'Limiting Friction';
+      regimeTone = 'danger';
+      fric = fMax;
+      acc = 0;
+    } else if (F > fMax + 0.6) {
+      regime = 'Kinetic Sliding';
+      regimeTone = 'danger';
+      fric = fk;
+      acc = (F - fk) / m;
+    } else {
+      regime = 'Static Rest';
+      regimeTone = 'success';
+      fric = F;
+      acc = 0;
+    }
+
+    const splitX = Math.round(w * 0.45);
+
+    // Subtle divider between FBD and Graph
+    ctx.strokeStyle = pal.border;
+    ctx.lineWidth = 1;
+    ctx.beginPath();
+    ctx.moveTo(splitX, 34);
+    ctx.lineTo(splitX, h - 14);
+    ctx.stroke();
+
+    // ---------------- LEFT PANEL: Live Block FBD ----------------
+    const groundY = Math.round(h * 0.67);
+    const blockW = 54 + Math.min(20, m * 1.3);
+    const blockH = 40 + Math.min(12, m * 0.7);
+    const blkCx = Math.round(splitX * 0.5);
+    const blkX = blkCx - blockW / 2;
+    const blkY = groundY - blockH;
+
+    // Ground & hatching
+    ctx.strokeStyle = pal.ink;
+    ctx.lineWidth = 1.6;
+    ctx.beginPath();
+    ctx.moveTo(14, groundY);
+    ctx.lineTo(splitX - 14, groundY);
+    ctx.stroke();
+
+    ctx.strokeStyle = pal.borderStrong;
+    ctx.lineWidth = 1;
+    for (let gx = 18; gx < splitX - 16; gx += 10) {
+      ctx.beginPath();
+      ctx.moveTo(gx, groundY);
+      ctx.lineTo(gx - 6, groundY + 8);
+      ctx.stroke();
+    }
+
+    // Motion streaks if sliding
+    if (acc > 0.01) {
+      ctx.strokeStyle = withAlpha(pal.danger, 0.45);
+      ctx.lineWidth = 1.3;
+      for (let i = 0; i < 3; i++) {
+        const sy = blkY + 10 + i * 12;
+        ctx.beginPath();
+        ctx.moveTo(blkX - 10 - i * 4, sy);
+        ctx.lineTo(blkX - 28 - i * 5, sy);
+        ctx.stroke();
+      }
+    }
+
+    // Block body
+    ctx.fillStyle = pal.surface;
+    ctx.strokeStyle = pal.ink;
+    ctx.lineWidth = 1.8;
+    ctx.fillRect(blkX, blkY, blockW, blockH);
+    ctx.strokeRect(blkX, blkY, blockW, blockH);
+
+    ctx.fillStyle = pal.ink;
+    ctx.font = `700 11px ${FONT_MONO}`;
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.fillText(`${m.toFixed(1)} kg`, blkCx, blkY + blockH / 2);
+
+    // Helper for FBD arrow
+    const drawVec = (x1, y1, x2, y2, color, label, lxOff = 0, lyOff = 0, align = 'center') => {
+      if (Math.hypot(x2 - x1, y2 - y1) < 3) return;
+      ctx.strokeStyle = color;
+      ctx.lineWidth = 2.1;
+      ctx.beginPath();
+      ctx.moveTo(x1, y1);
+      ctx.lineTo(x2, y2);
+      ctx.stroke();
+      drawArrowHead(ctx, x1, y1, x2, y2, 7.5, color);
+      if (label) {
+        ctx.fillStyle = color;
+        ctx.font = `700 9.5px ${FONT_MONO}`;
+        ctx.textAlign = align;
+        ctx.textBaseline = 'middle';
+        ctx.fillText(label, x2 + lxOff, y2 + lyOff);
+      }
+    };
+
+    const maxHorizLen = Math.max(32, splitX * 0.36 - blockW / 2 + 12);
+    const maxVertLen = 46;
+    const vertLen = 22 + (Math.min(N, 150) / 150) * (maxVertLen - 22);
+
+    // Normal N (up) and Weight mg (down)
+    drawVec(blkCx, blkY, blkCx, blkY - vertLen, pal.inkSecondary, `N=${N.toFixed(0)}N`, 0, -10, 'center');
+    drawVec(blkCx, groundY, blkCx, groundY + vertLen * 0.9, pal.inkSecondary, `mg=${N.toFixed(0)}N`, 0, 11, 'center');
+
+    // Applied Force F (right)
+    const fScale = maxHorizLen / 100;
+    const fLen = Math.min(maxHorizLen, Math.max(F > 0 ? 12 : 0, F * fScale));
+    drawVec(
+      blkX + blockW,
+      blkY + blockH * 0.5,
+      blkX + blockW + fLen,
+      blkY + blockH * 0.5,
+      pal.ink,
+      `F=${F}N`,
+      4,
+      -10,
+      'left'
+    );
+
+    // Friction Force f (left at contact surface)
+    const fricLen = Math.min(maxHorizLen, Math.max(fric > 0 ? 12 : 0, fric * fScale));
+    const fricColor = regime === 'Static Rest' ? pal.success : pal.danger;
+    drawVec(
+      blkX,
+      groundY - 5,
+      blkX - fricLen,
+      groundY - 5,
+      fricColor,
+      `f=${fric.toFixed(1)}N`,
+      -4,
+      -11,
+      'right'
+    );
+
+    // Acceleration indicator above block if sliding
+    if (acc > 0.01) {
+      ctx.fillStyle = pal.danger;
+      ctx.font = `700 10px ${FONT_MONO}`;
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'bottom';
+      ctx.fillText(`a = ${acc.toFixed(2)} m/s² →`, blkCx, Math.max(46, blkY - vertLen - 18));
+    }
+
+    // ---------------- RIGHT PANEL: f vs F Curve ----------------
+    const gL = splitX + 42;
+    const gR = w - 18;
+    const gT = 40;
+    const gB = h - 32;
+    const gW = Math.max(100, gR - gL);
+    const gH = Math.max(80, gB - gT);
+
+    const maxF = 100;
+    const maxY = Math.max(60, Math.ceil((fMax * 1.25) / 10) * 10);
+    const toGX = (valF) => gL + (Math.min(maxF, Math.max(0, valF)) / maxF) * gW;
+    const toGY = (valf) => gB - (Math.min(maxY, Math.max(0, valf)) / maxY) * gH;
+
+    // Plot background & grid
+    ctx.fillStyle = pal.surface;
+    ctx.fillRect(gL, gT, gW, gH);
+
+    ctx.strokeStyle = pal.border;
+    ctx.lineWidth = 1;
+    for (let i = 1; i <= 4; i++) {
+      const gx = gL + (i / 4) * gW;
+      const gy = gT + (i / 4) * gH;
+      ctx.beginPath();
+      ctx.moveTo(gx, gT);
+      ctx.lineTo(gx, gB);
+      ctx.moveTo(gL, gy);
+      ctx.lineTo(gR, gy);
+      ctx.stroke();
+    }
+
+    // Threshold dashed guides (f_max and f_k)
+    const yFmax = toGY(fMax);
+    const yFk = toGY(fk);
+    const xFmax = toGX(Math.min(fMax, maxF));
+
+    ctx.save();
+    ctx.setLineDash([3, 3]);
+    ctx.strokeStyle = withAlpha(pal.inkMuted, 0.7);
+    ctx.lineWidth = 1;
+    ctx.beginPath();
+    ctx.moveTo(gL, yFmax);
+    ctx.lineTo(xFmax, yFmax);
+    ctx.moveTo(xFmax, yFmax);
+    ctx.lineTo(xFmax, gB);
+    ctx.moveTo(gL, yFk);
+    ctx.lineTo(gR, yFk);
+    ctx.stroke();
+    ctx.restore();
+
+    // Ramp-Drop-Plateau curve
+    // 1) Static ramp (0,0) -> (min(fMax,100), min(fMax,100))
+    const rampEnd = Math.min(fMax, maxF);
+    ctx.strokeStyle = pal.ink;
+    ctx.lineWidth = 2.3;
+    ctx.beginPath();
+    ctx.moveTo(toGX(0), toGY(0));
+    ctx.lineTo(toGX(rampEnd), toGY(rampEnd));
+    ctx.stroke();
+
+    if (fMax < maxF) {
+      // 2) Drop from f_max to f_k
+      ctx.save();
+      ctx.strokeStyle = pal.danger;
+      ctx.setLineDash([3, 2]);
+      ctx.lineWidth = 1.6;
+      ctx.beginPath();
+      ctx.moveTo(xFmax, yFmax);
+      ctx.lineTo(xFmax, yFk);
+      ctx.stroke();
+      ctx.restore();
+
+      // 3) Kinetic plateau (fMax, fk) -> (100, fk)
+      ctx.strokeStyle = pal.danger;
+      ctx.lineWidth = 2.3;
+      ctx.beginPath();
+      ctx.moveTo(xFmax, yFk);
+      ctx.lineTo(toGX(maxF), yFk);
+      ctx.stroke();
+
+      // Peak & drop markers
+      drawDot(ctx, xFmax, yFmax, 3.6, pal.ink, pal.surface, 1.3);
+      drawDot(ctx, xFmax, yFk, 3.6, pal.surface, pal.danger, 1.6);
+    }
+
+    // Live operating point (F, fric)
+    const opX = toGX(F);
+    const opY = toGY(fric);
+    ctx.save();
+    ctx.strokeStyle = withAlpha(fricColor, 0.5);
+    ctx.setLineDash([2, 2]);
+    ctx.lineWidth = 1.1;
+    ctx.beginPath();
+    ctx.moveTo(opX, gB);
+    ctx.lineTo(opX, opY);
+    ctx.lineTo(gL, opY);
+    ctx.stroke();
+    ctx.restore();
+    drawDot(ctx, opX, opY, 5.5, fricColor, pal.surface, 1.8);
+
+    // Axes border & labels
+    ctx.strokeStyle = pal.borderStrong;
+    ctx.lineWidth = 1.3;
+    ctx.strokeRect(gL, gT, gW, gH);
+
+    ctx.fillStyle = pal.inkMuted;
+    ctx.font = `500 9px ${FONT_MONO}`;
+    ctx.textAlign = 'right';
+    ctx.textBaseline = 'middle';
+    ctx.fillText(`${maxY}`, gL - 5, gT + 4);
+    ctx.fillText('0', gL - 5, gB);
+    ctx.fillStyle = pal.inkSecondary;
+    ctx.fillText(`f_s`, gL - 5, yFmax);
+    if (Math.abs(yFk - yFmax) > 12) {
+      ctx.fillStyle = pal.danger;
+      ctx.fillText(`f_k`, gL - 5, yFk);
+    }
+
+    ctx.fillStyle = pal.inkMuted;
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'top';
+    ctx.fillText('0', gL, gB + 5);
+    ctx.fillText('Applied Force F (N)', gL + gW / 2, gB + 15);
+    ctx.fillText('100', gR - 4, gB + 5);
+
+    ctx.fillStyle = pal.inkSecondary;
+    ctx.font = `600 9px ${FONT_MONO}`;
+    ctx.textAlign = 'left';
+    ctx.textBaseline = 'top';
+    ctx.fillText('45° Static (f = F)', gL + 6, gT + 5);
+    if (fMax < maxF - 12) {
+      ctx.fillStyle = pal.danger;
+      ctx.textAlign = 'right';
+      ctx.fillText('Kinetic (f = μ_kN)', gR - 6, Math.max(gT + 18, yFk - 14));
+    }
+
+    // Top pills
+    drawPillTag(ctx, 12, 8, `FBD · g = 10 m/s² · μ_s=${mus.toFixed(2)}, μ_k=${muk.toFixed(2)}`, pal, 'left');
+    drawPillTag(ctx, w - 12, 8, regime.toUpperCase(), pal, 'right', regimeTone === 'success' ? pal.success : pal.danger);
+
+    // KPIs
+    kpis.set('regime', regime, F <= fMax ? 'No slipping (v = 0)' : 'Block accelerating', regimeTone);
+    kpis.set('fric', `${fric.toFixed(1)} N`, regime === 'Static Rest' ? 'Self-adjusting f = F' : 'Kinetic f_k = μ_k N');
+    kpis.set('acc', `${acc.toFixed(2)} m/s²`, `Net F − f = ${Math.max(0, F - fric).toFixed(1)} N`, acc > 0 ? 'danger' : 'success');
+    kpis.set('limits', `${fMax.toFixed(1)} / ${fk.toFixed(1)} N`, `Normal N = ${N.toFixed(0)} N`);
+  }
+
+  onRegister({
+    redraw: draw,
+    reset() {
+      Object.assign(state, defaults);
+      sliders.m.setValue(state.m);
+      sliders.F.setValue(state.F);
+      sliders.mus.setValue(state.mus);
+      sliders.muk.setValue(state.muk);
+      draw();
+    },
+  });
+  draw();
+}
+
+// ============================================================================
+// LAB 29: phy-com — 1D Elastic & Inelastic Collision Lab
+// ============================================================================
+function initComCollisionLab({ canvas, controlsEl, kpiEl, onRegister, session }) {
+  const defaults = { m1: 4.0, m2: 2.0, u1: 10.0, u2: -2.0, e: 1.0 };
+  const state = { ...defaults, t: 0, playing: true };
+
+  const playBtn = createEl('button', 'clab-action-btn is-primary', 'Pause');
+  playBtn.type = 'button';
+  const replayBtn = createEl('button', 'clab-action-btn', 'Replay');
+  replayBtn.type = 'button';
+
+  playBtn.addEventListener('click', () => {
+    state.playing = !state.playing;
+    playBtn.textContent = state.playing ? 'Pause' : 'Play';
+    playBtn.classList.toggle('is-primary', state.playing);
+  });
+
+  replayBtn.addEventListener('click', () => {
+    state.t = 0;
+    state.playing = true;
+    playBtn.textContent = 'Pause';
+    playBtn.classList.add('is-primary');
+    draw();
+  });
+
+  const seg = buildSegmented(
+    controlsEl,
+    [
+      { label: 'Elastic (e=1)', value: 1.0 },
+      { label: 'Inelastic (e=0.5)', value: 0.5 },
+      { label: 'Plastic (e=0)', value: 0.0 },
+    ],
+    state.e,
+    (v) => {
+      state.e = v;
+      sliders.e.setValue(v);
+      state.t = 0;
+      draw();
+    },
+    [playBtn, replayBtn]
+  );
+
+  const sliders = buildSliders(
+    controlsEl,
+    [
+      { key: 'm1', label: 'Mass m₁', min: 1, max: 10, step: 0.5, value: state.m1, format: (v) => `${v.toFixed(1)} kg` },
+      { key: 'm2', label: 'Mass m₂', min: 1, max: 10, step: 0.5, value: state.m2, format: (v) => `${v.toFixed(1)} kg` },
+      { key: 'u1', label: 'Initial u₁', min: 2, max: 15, step: 0.5, value: state.u1, format: (v) => `+${v.toFixed(1)} m/s` },
+      {
+        key: 'u2',
+        label: 'Initial u₂',
+        min: -10,
+        max: 5,
+        step: 0.5,
+        value: state.u2,
+        format: (v) => `${v >= 0 ? '+' : '−'}${Math.abs(v).toFixed(1)} m/s`,
+      },
+      { key: 'e', label: 'Restitution e', min: 0, max: 1, step: 0.05, value: state.e, format: (v) => v.toFixed(2) },
+    ],
+    (key, val) => {
+      state[key] = val;
+      if (key === 'e') {
+        seg.setActive(Math.abs(val - 1) < 0.01 ? 1.0 : Math.abs(val - 0.5) < 0.01 ? 0.5 : Math.abs(val) < 0.01 ? 0.0 : -1);
+      }
+      state.t = 0;
+      draw();
+    }
+  );
+
+  const kpis = buildKpiStrip(kpiEl, [
+    { key: 'vel', label: 'Post-Collision v₁ / v₂' },
+    { key: 'vcm', label: 'COM Velocity v_cm' },
+    { key: 'loss', label: 'KE Loss (ΔKE)' },
+    { key: 'type', label: 'Impact Regime' },
+  ]);
+
+  function computePhysics() {
+    const { m1, m2, u1, u2, e } = state;
+    const M = m1 + m2;
+    const P = m1 * u1 + m2 * u2;
+    const vcm = P / M;
+    const willCollide = u1 > u2 + 1e-6;
+    const v1 = willCollide ? (m1 * u1 + m2 * u2 - m2 * e * (u1 - u2)) / M : u1;
+    const v2 = willCollide ? (m1 * u1 + m2 * u2 + m1 * e * (u1 - u2)) / M : u2;
+    const keInit = 0.5 * m1 * u1 * u1 + 0.5 * m2 * u2 * u2;
+    const keFinal = 0.5 * m1 * v1 * v1 + 0.5 * m2 * v2 * v2;
+    const keLoss = willCollide ? 0.5 * ((m1 * m2) / M) * (u1 - u2) * (u1 - u2) * (1 - e * e) : 0;
+    return { M, P, vcm, willCollide, v1, v2, keInit, keFinal, keLoss };
+  }
+
+  function draw() {
+    const pal = getPalette();
+    const { ctx, w, h } = setupCanvas(canvas, 260);
+    clearCanvas(ctx, w, h, pal);
+
+    const { m1, m2, u1, u2, e } = state;
+    const phys = computePhysics();
+    const { vcm, willCollide, v1, v2, keInit, keFinal, keLoss } = phys;
+
+    const trackY = Math.round(h * 0.58);
+    const padX = 28;
+    const trackW = Math.max(160, w - padX * 2);
+
+    // Time model: collision happens at tCol = 1.6s, total loop = 3.6s
+    const tCol = 1.6;
+    const tTotal = 3.6;
+    const t = state.t % tTotal;
+    const post = willCollide && t >= tCol;
+
+    // World coordinate scale (meters -> pixels)
+    const maxSpeed = Math.max(Math.abs(u1), Math.abs(u2), Math.abs(v1), Math.abs(v2), 5);
+    const worldSpan = Math.max(26, maxSpeed * 3.6);
+    const pxPerM = trackW / worldSpan;
+    const cx = w / 2;
+
+    const bw1 = 30 + m1 * 2.4;
+    const bh1 = 28 + m1 * 1.6;
+    const bw2 = 30 + m2 * 2.4;
+    const bh2 = 28 + m2 * 1.6;
+    const hw1 = bw1 / 2 / pxPerM;
+    const hw2 = bw2 / 2 / pxPerM;
+
+    let x1m;
+    let x2m;
+    let curV1;
+    let curV2;
+    if (willCollide) {
+      if (!post) {
+        const dt = tCol - t;
+        x1m = -hw1 - u1 * dt;
+        x2m = hw2 - u2 * dt;
+        curV1 = u1;
+        curV2 = u2;
+      } else {
+        const dt = t - tCol;
+        x1m = -hw1 + v1 * dt;
+        x2m = hw2 + v2 * dt;
+        curV1 = v1;
+        curV2 = v2;
+      }
+    } else {
+      x1m = -worldSpan * 0.22 + u1 * (t - tTotal * 0.35) * 0.4;
+      x2m = worldSpan * 0.14 + u2 * (t - tTotal * 0.35) * 0.4;
+      curV1 = u1;
+      curV2 = u2;
+    }
+
+    const toPx = (xm) => cx + xm * pxPerM;
+    const p1x = toPx(x1m);
+    const p2x = toPx(x2m);
+    const xComM = (m1 * x1m + m2 * x2m) / (m1 + m2);
+    const pComX = toPx(xComM);
+
+    // Frictionless track surface
+    ctx.strokeStyle = pal.borderStrong;
+    ctx.lineWidth = 1.6;
+    ctx.beginPath();
+    ctx.moveTo(padX, trackY);
+    ctx.lineTo(w - padX, trackY);
+    ctx.stroke();
+
+    // Subtle track ruler ticks
+    ctx.strokeStyle = pal.border;
+    ctx.lineWidth = 1;
+    for (let i = 0; i <= 10; i++) {
+      const tx = padX + (i / 10) * trackW;
+      ctx.beginPath();
+      ctx.moveTo(tx, trackY);
+      ctx.lineTo(tx, trackY + 6);
+      ctx.stroke();
+    }
+
+    // Impact ring flash at collision instant
+    if (willCollide && Math.abs(t - tCol) < 0.22) {
+      const alpha = 1 - Math.abs(t - tCol) / 0.22;
+      const rRing = 8 + (1 - alpha) * 26;
+      ctx.save();
+      ctx.strokeStyle = withAlpha(e > 0.98 ? pal.success : pal.danger, alpha * 0.85);
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.arc(cx, trackY - Math.min(bh1, bh2) / 2, rRing, 0, Math.PI * 2);
+      ctx.stroke();
+      ctx.restore();
+    }
+
+    // Clip blocks cleanly to track viewport
+    ctx.save();
+    ctx.beginPath();
+    ctx.rect(padX - 6, 32, trackW + 12, trackY - 24);
+    ctx.clip();
+
+    // Draw Block 1 (m1)
+    ctx.fillStyle = pal.ink;
+    ctx.strokeStyle = pal.surface;
+    ctx.lineWidth = 1.4;
+    ctx.fillRect(p1x - bw1 / 2, trackY - bh1, bw1, bh1);
+    ctx.strokeRect(p1x - bw1 / 2, trackY - bh1, bw1, bh1);
+
+    ctx.fillStyle = pal.surface;
+    ctx.font = `700 10px ${FONT_MONO}`;
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.fillText(`${m1.toFixed(1)}kg`, p1x, trackY - bh1 / 2);
+
+    // Draw Block 2 (m2)
+    ctx.fillStyle = pal.surface;
+    ctx.strokeStyle = pal.ink;
+    ctx.lineWidth = 1.8;
+    ctx.fillRect(p2x - bw2 / 2, trackY - bh2, bw2, bh2);
+    ctx.strokeRect(p2x - bw2 / 2, trackY - bh2, bw2, bh2);
+
+    ctx.fillStyle = pal.ink;
+    ctx.fillText(`${m2.toFixed(1)}kg`, p2x, trackY - bh2 / 2);
+
+    // Velocity vector arrows above each block
+    const drawVelArrow = (bx, by, vel, color, tag) => {
+      const len = Math.max(-64, Math.min(64, vel * 4.2));
+      if (Math.abs(vel) > 0.08) {
+        ctx.strokeStyle = color;
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.moveTo(bx, by);
+        ctx.lineTo(bx + len, by);
+        ctx.stroke();
+        drawArrowHead(ctx, bx, by, bx + len, by, 7, color);
+      } else {
+        drawDot(ctx, bx, by, 3, color, pal.surface, 1);
+      }
+      ctx.fillStyle = color;
+      ctx.font = `700 9.5px ${FONT_MONO}`;
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'bottom';
+      ctx.fillText(`${tag}=${vel >= 0 ? '+' : '−'}${Math.abs(vel).toFixed(1)}`, bx + len / 2, by - 5);
+    };
+
+    drawVelArrow(p1x, trackY - bh1 - 16, curV1, pal.ink, post ? 'v₁' : 'u₁');
+    drawVelArrow(p2x, trackY - bh2 - 16, curV2, pal.inkSecondary, post ? 'v₂' : 'u₂');
+
+    // COM diamond marker gliding smoothly at constant v_cm
+    const comY = trackY + 12;
+    ctx.save();
+    ctx.fillStyle = pal.success;
+    ctx.beginPath();
+    ctx.moveTo(pComX, comY - 5);
+    ctx.lineTo(pComX + 5, comY);
+    ctx.lineTo(pComX, comY + 5);
+    ctx.lineTo(pComX - 5, comY);
+    ctx.closePath();
+    ctx.fill();
+    ctx.restore();
+
+    ctx.restore(); // end track clip
+
+    // COM velocity tag below track
+    ctx.fillStyle = pal.success;
+    ctx.font = `700 9.5px ${FONT_MONO}`;
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'top';
+    ctx.fillText(`◆ COM moves at constant v_cm = ${vcm >= 0 ? '+' : '−'}${Math.abs(vcm).toFixed(2)} m/s`, w / 2, trackY + 20);
+
+    // Bottom KE Conservation / Loss Bar
+    const barX = padX;
+    const barY = h - 38;
+    const barW = trackW;
+    const barH = 14;
+
+    ctx.fillStyle = pal.surface;
+    ctx.strokeStyle = pal.borderStrong;
+    ctx.lineWidth = 1.2;
+    ctx.fillRect(barX, barY, barW, barH);
+
+    const fracRemain = keInit > 1e-6 ? Math.max(0, Math.min(1, keFinal / keInit)) : 1;
+    const remW = barW * fracRemain;
+
+    ctx.fillStyle = withAlpha(pal.ink, pal.isDark ? 0.72 : 0.8);
+    ctx.fillRect(barX, barY, remW, barH);
+
+    if (barW - remW > 1) {
+      ctx.fillStyle = withAlpha(pal.danger, 0.25);
+      ctx.fillRect(barX + remW, barY, barW - remW, barH);
+    }
+    ctx.strokeRect(barX, barY, barW, barH);
+
+    ctx.fillStyle = pal.inkSecondary;
+    ctx.font = `600 9.5px ${FONT_MONO}`;
+    ctx.textAlign = 'left';
+    ctx.textBaseline = 'top';
+    ctx.fillText(`KE_i = ${keInit.toFixed(1)} J  →  KE_f = ${keFinal.toFixed(1)} J`, barX, barY + barH + 4);
+    ctx.textAlign = 'right';
+    ctx.fillStyle = keLoss > 0.05 ? pal.danger : pal.success;
+    const pctLoss = keInit > 1e-6 ? (keLoss / keInit) * 100 : 0;
+    ctx.fillText(`ΔKE_loss = ${keLoss.toFixed(1)} J (${pctLoss.toFixed(1)}%)`, barX + barW, barY + barH + 4);
+
+    // Header pills
+    const phaseStr = !willCollide ? 'NO COLLISION (u₁ ≤ u₂)' : post ? 'POST-COLLISION' : 'APPROACHING';
+    drawPillTag(ctx, 12, 8, `e = ${e.toFixed(2)} · P = ${(m1 * u1 + m2 * u2).toFixed(1)} kg·m/s`, pal, 'left');
+    drawPillTag(ctx, w - 12, 8, phaseStr, pal, 'right', post ? pal.success : pal.ink);
+
+    // KPIs
+    const fmtV = (val) => `${val >= 0 ? '+' : '−'}${Math.abs(val).toFixed(2)}`;
+    const typeLabel = !willCollide
+      ? 'No Impact'
+      : e >= 0.99
+        ? 'Elastic (e = 1)'
+        : e <= 0.01
+          ? 'Perfectly Inelastic'
+          : 'Partially Inelastic';
+
+    kpis.set('vel', `${fmtV(v1)} / ${fmtV(v2)} m/s`, willCollide ? 'Exact post-impact velocities' : 'u₁ ≤ u₂ (never catches up)');
+    kpis.set('vcm', `${fmtV(vcm)} m/s`, 'Conserved (F_ext = 0)', 'success');
+    kpis.set(
+      'loss',
+      `${keLoss.toFixed(1)} J`,
+      `${pctLoss.toFixed(1)}% of ${keInit.toFixed(1)} J`,
+      keLoss < 0.05 ? 'success' : 'danger'
+    );
+    kpis.set('type', typeLabel, e <= 0.01 && willCollide ? 'Blocks stick (v₁ = v₂ = v_cm)' : `v₂ − v₁ = e(u₁ − u₂)`);
+  }
+
+  let lastTs = null;
+  function tick(ts) {
+    if (activeSession !== session) return;
+    if (lastTs != null && state.playing) {
+      const dt = Math.min(Math.max((ts - lastTs) / 1000, 0), 0.05);
+      state.t += dt;
+    }
+    lastTs = ts;
+    draw();
+    session.rafId = requestAnimationFrame(tick);
+  }
+
+  onRegister({
+    redraw: draw,
+    reset() {
+      Object.assign(state, defaults, { t: 0, playing: true });
+      seg.setActive(state.e);
+      playBtn.textContent = 'Pause';
+      playBtn.classList.add('is-primary');
+      sliders.m1.setValue(state.m1);
+      sliders.m2.setValue(state.m2);
+      sliders.u1.setValue(state.u1);
+      sliders.u2.setValue(state.u2);
+      sliders.e.setValue(state.e);
+      draw();
+    },
+  });
+
+  draw();
+  if (typeof requestAnimationFrame === 'function') {
+    session.rafId = requestAnimationFrame(tick);
+  }
+}
+
+// ============================================================================
+// LAB 30: phy-solids-fluids — Torricelli Efflux Tank & Max Range Lab
+// ============================================================================
+function initTorricelliLab({ canvas, controlsEl, kpiEl, onRegister }) {
+  const defaults = { H: 8.0, y: 2.0 };
+  const state = { ...defaults };
+
+  const seg = buildSegmented(
+    controlsEl,
+    [
+      { label: 'Upper (y = H/4)', value: 'q1' },
+      { label: 'Max Range (y = H/2)', value: 'mid' },
+      { label: 'Lower (y = 3H/4)', value: 'q3' },
+    ],
+    'q1',
+    (mode) => {
+      const frac = mode === 'q1' ? 0.25 : mode === 'mid' ? 0.5 : 0.75;
+      state.y = Math.round(state.H * frac * 10) / 10;
+      sliders.y.setValue(state.y);
+      draw();
+    }
+  );
+
+  const sliders = buildSliders(
+    controlsEl,
+    [
+      { key: 'H', label: 'Water Height H', min: 2.0, max: 10.0, step: 0.5, value: state.H, format: (v) => `${v.toFixed(1)} m` },
+      { key: 'y', label: 'Hole Depth y', min: 0.5, max: 7.5, step: 0.1, value: state.y, format: (v) => `${v.toFixed(1)} m` },
+    ],
+    (key, val) => {
+      state[key] = val;
+      if (key === 'H') {
+        const maxY = Math.max(0.5, Math.round((state.H - 0.5) * 10) / 10);
+        sliders.y.input.max = String(maxY);
+        if (state.y > maxY) {
+          state.y = maxY;
+          sliders.y.setValue(state.y);
+        }
+      }
+      const ratio = state.y / state.H;
+      seg.setActive(
+        Math.abs(ratio - 0.25) < 0.03 ? 'q1' : Math.abs(ratio - 0.5) < 0.03 ? 'mid' : Math.abs(ratio - 0.75) < 0.03 ? 'q3' : ''
+      );
+      draw();
+    }
+  );
+
+  const kpis = buildKpiStrip(kpiEl, [
+    { key: 'v', label: 'Efflux Speed v' },
+    { key: 'R', label: 'Range R = 2√(y(H−y))' },
+    { key: 't', label: 'Fall Time t' },
+    { key: 'comp', label: 'Complementary Hole' },
+  ]);
+
+  function draw() {
+    const pal = getPalette();
+    const { ctx, w, h } = setupCanvas(canvas, 256);
+    clearCanvas(ctx, w, h, pal);
+
+    const g = 9.8;
+    const H = state.H;
+    const y = Math.min(H - 0.5, Math.max(0.5, state.y));
+    const hBelow = H - y;
+    const v = Math.sqrt(2 * g * y);
+    const tFall = Math.sqrt((2 * hBelow) / g);
+    const R = 2 * Math.sqrt(y * hBelow);
+    const yComp = H - y;
+    const isMax = Math.abs(y - H / 2) < 0.12;
+
+    const groundY = h - 32;
+    const topPad = 42;
+    const tankLeft = 46;
+    const tankW = Math.min(92, Math.max(66, w * 0.16));
+    const tankRight = tankLeft + tankW;
+
+    const maxScaleH = (groundY - topPad) / 10.5;
+    const maxScaleX = (w - tankRight - 28) / 11.0;
+    const scale = Math.min(maxScaleH, maxScaleX);
+
+    const waterTopY = groundY - H * scale;
+    const tankTopY = Math.min(waterTopY - 12, groundY - 10.2 * scale);
+    const holeY = waterTopY + y * scale;
+    const compY = waterTopY + yComp * scale;
+
+    // Ground plane
+    ctx.strokeStyle = pal.ink;
+    ctx.lineWidth = 1.6;
+    ctx.beginPath();
+    ctx.moveTo(16, groundY);
+    ctx.lineTo(w - 16, groundY);
+    ctx.stroke();
+
+    // Water body inside tank
+    const waterH = groundY - waterTopY;
+    ctx.fillStyle = withAlpha(pal.ink, pal.isDark ? 0.18 : 0.1);
+    ctx.fillRect(tankLeft + 2, waterTopY, tankW - 4, waterH);
+
+    // Subtle horizontal water strata lines
+    ctx.strokeStyle = withAlpha(pal.inkMuted, 0.25);
+    ctx.lineWidth = 1;
+    for (let wy = waterTopY + 12; wy < groundY - 4; wy += 14) {
+      ctx.beginPath();
+      ctx.moveTo(tankLeft + 6, wy);
+      ctx.lineTo(tankRight - 6, wy);
+      ctx.stroke();
+    }
+
+    // Water surface meniscus line
+    ctx.strokeStyle = pal.ink;
+    ctx.lineWidth = 1.5;
+    ctx.beginPath();
+    ctx.moveTo(tankLeft + 2, waterTopY);
+    ctx.lineTo(tankRight - 2, waterTopY);
+    ctx.stroke();
+
+    // Tank walls (open top)
+    ctx.strokeStyle = pal.ink;
+    ctx.lineWidth = 2.4;
+    ctx.beginPath();
+    ctx.moveTo(tankLeft, tankTopY);
+    ctx.lineTo(tankLeft, groundY);
+    ctx.lineTo(tankRight, groundY);
+    ctx.lineTo(tankRight, tankTopY);
+    ctx.stroke();
+
+    // Left height ruler bracket H
+    ctx.strokeStyle = pal.inkSecondary;
+    ctx.lineWidth = 1.1;
+    ctx.beginPath();
+    ctx.moveTo(tankLeft - 14, waterTopY);
+    ctx.lineTo(tankLeft - 14, groundY);
+    ctx.moveTo(tankLeft - 18, waterTopY);
+    ctx.lineTo(tankLeft - 10, waterTopY);
+    ctx.moveTo(tankLeft - 18, groundY);
+    ctx.lineTo(tankLeft - 10, groundY);
+    ctx.stroke();
+    ctx.fillStyle = pal.inkSecondary;
+    ctx.font = `600 9.5px ${FONT_MONO}`;
+    ctx.textAlign = 'right';
+    ctx.textBaseline = 'middle';
+    ctx.fillText(`H=${H.toFixed(1)}`, tankLeft - 20, (waterTopY + groundY) / 2);
+
+    // Max range marker R_max = H on ground
+    const rMaxX = tankRight + H * scale;
+    ctx.save();
+    ctx.strokeStyle = withAlpha(pal.inkMuted, 0.7);
+    ctx.setLineDash([3, 3]);
+    ctx.lineWidth = 1;
+    ctx.beginPath();
+    ctx.moveTo(rMaxX, groundY - 12);
+    ctx.lineTo(rMaxX, groundY + 12);
+    ctx.stroke();
+    ctx.restore();
+    ctx.fillStyle = pal.inkMuted;
+    ctx.font = `600 8.5px ${FONT_MONO}`;
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'top';
+    ctx.fillText(`R_max=${H.toFixed(1)}m`, rMaxX, groundY + 14);
+
+    // Complementary ghost parabolic stream from depth H - y
+    const landX = tankRight + R * scale;
+    if (Math.abs(y - yComp) > 0.14) {
+      ctx.save();
+      ctx.strokeStyle = withAlpha(pal.inkSecondary, 0.68);
+      ctx.setLineDash([5, 4]);
+      ctx.lineWidth = 1.6;
+      ctx.beginPath();
+      const steps = 60;
+      for (let i = 0; i <= steps; i++) {
+        const s = i / steps;
+        const px = tankRight + R * s * scale;
+        const py = compY + (groundY - compY) * s * s;
+        if (i === 0) ctx.moveTo(px, py);
+        else ctx.lineTo(px, py);
+      }
+      ctx.stroke();
+      ctx.restore();
+
+      drawDot(ctx, tankRight, compY, 3.8, pal.surface, pal.inkSecondary, 1.6);
+      ctx.fillStyle = pal.inkSecondary;
+      ctx.font = `600 9px ${FONT_MONO}`;
+      ctx.textAlign = 'right';
+      ctx.textBaseline = 'middle';
+      ctx.fillText(`H−y`, tankRight - 7, compY);
+    }
+
+    // Main active parabolic efflux stream from depth y
+    ctx.strokeStyle = isMax ? pal.success : pal.ink;
+    ctx.lineWidth = 2.6;
+    ctx.beginPath();
+    const steps = 70;
+    for (let i = 0; i <= steps; i++) {
+      const s = i / steps;
+      const px = tankRight + R * s * scale;
+      const py = holeY + (groundY - holeY) * s * s;
+      if (i === 0) ctx.moveTo(px, py);
+      else ctx.lineTo(px, py);
+    }
+    ctx.stroke();
+
+    // Active hole + efflux velocity arrow
+    drawDot(ctx, tankRight, holeY, 4.4, isMax ? pal.success : pal.ink, pal.surface, 1.5);
+    const vArrowLen = Math.min(54, Math.max(20, v * 3.2));
+    ctx.strokeStyle = isMax ? pal.success : pal.ink;
+    ctx.lineWidth = 1.6;
+    ctx.beginPath();
+    ctx.moveTo(tankRight + 4, holeY);
+    ctx.lineTo(tankRight + 4 + vArrowLen, holeY);
+    ctx.stroke();
+    drawArrowHead(ctx, tankRight + 4, holeY, tankRight + 4 + vArrowLen, holeY, 6.5, isMax ? pal.success : pal.ink);
+
+    ctx.fillStyle = isMax ? pal.success : pal.ink;
+    ctx.font = `700 9.5px ${FONT_MONO}`;
+    ctx.textAlign = 'left';
+    ctx.textBaseline = 'bottom';
+    ctx.fillText(`v=${v.toFixed(1)}m/s`, tankRight + 8, holeY - 5);
+
+    // Depth y label inside tank
+    ctx.strokeStyle = withAlpha(pal.ink, 0.5);
+    ctx.lineWidth = 1;
+    ctx.beginPath();
+    ctx.moveTo(tankRight - 10, waterTopY);
+    ctx.lineTo(tankRight - 10, holeY);
+    ctx.stroke();
+    ctx.fillStyle = pal.ink;
+    ctx.font = `600 9px ${FONT_MONO}`;
+    ctx.textAlign = 'right';
+    ctx.textBaseline = 'middle';
+    ctx.fillText(`y=${y.toFixed(1)}`, tankRight - 14, (waterTopY + holeY) / 2);
+
+    // Landing spot & Range dimension R
+    drawDot(ctx, landX, groundY, 5, isMax ? pal.success : pal.ink, pal.surface, 1.7);
+    ctx.strokeStyle = isMax ? pal.success : pal.ink;
+    ctx.lineWidth = 1.2;
+    ctx.beginPath();
+    ctx.moveTo(tankRight, groundY + 7);
+    ctx.lineTo(landX, groundY + 7);
+    ctx.stroke();
+    ctx.fillStyle = isMax ? pal.success : pal.ink;
+    ctx.font = `700 9.5px ${FONT_MONO}`;
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'top';
+    ctx.fillText(`R = ${R.toFixed(2)} m`, (tankRight + landX) / 2, groundY + 11);
+
+    // Header pills
+    drawPillTag(ctx, 12, 8, `— Hole y=${y.toFixed(1)}m   -- Comp. H−y=${yComp.toFixed(1)}m`, pal, 'left');
+    drawPillTag(
+      ctx,
+      w - 12,
+      8,
+      isMax ? 'MAX RANGE (y = H/2)' : `R / R_max = ${((R / H) * 100).toFixed(0)}%`,
+      pal,
+      'right',
+      isMax ? pal.success : pal.ink
+    );
+
+    // KPIs
+    kpis.set('v', `${v.toFixed(2)} m/s`, `√(2gy) · g = 9.8 m/s²`);
+    kpis.set('R', `${R.toFixed(2)} m`, `Max R_max = H = ${H.toFixed(1)} m`, isMax ? 'success' : undefined);
+    kpis.set('t', `${tFall.toFixed(2)} s`, `Fall height H − y = ${hBelow.toFixed(1)} m`);
+    kpis.set(
+      'comp',
+      `y′ = ${yComp.toFixed(1)} m`,
+      isMax ? 'Coincides at y = H/2!' : `Same landing R = ${R.toFixed(2)} m`,
+      isMax ? 'success' : undefined
+    );
+  }
+
+  onRegister({
+    redraw: draw,
+    reset() {
+      Object.assign(state, defaults);
+      sliders.H.setValue(state.H);
+      sliders.y.input.max = String((state.H - 0.5).toFixed(1));
+      sliders.y.setValue(state.y);
+      seg.setActive('q1');
+      draw();
+    },
+  });
+  draw();
+}
+
+// ============================================================================
+// LAB 31: phy-emi — Motional EMF Sliding Rod & Faraday Flux Lab
+// ============================================================================
+function initEmiRodLab({ canvas, controlsEl, kpiEl, onRegister, session }) {
+  const defaults = { B: 1.0, l: 0.8, v: 6.0, R: 4.0, bDir: 'in' };
+  const state = { ...defaults, rodFrac: 0.25, playing: true };
+
+  const playBtn = createEl('button', 'clab-action-btn is-primary', 'Pause');
+  playBtn.type = 'button';
+  const resetRodBtn = createEl('button', 'clab-action-btn', 'Reset Rod');
+  resetRodBtn.type = 'button';
+
+  playBtn.addEventListener('click', () => {
+    state.playing = !state.playing;
+    playBtn.textContent = state.playing ? 'Pause' : 'Play';
+    playBtn.classList.toggle('is-primary', state.playing);
+  });
+
+  resetRodBtn.addEventListener('click', () => {
+    state.rodFrac = 0.2;
+    draw();
+  });
+
+  const seg = buildSegmented(
+    controlsEl,
+    [
+      { label: 'B Into Page (⊗)', value: 'in' },
+      { label: 'B Out of Page (⊙)', value: 'out' },
+    ],
+    state.bDir,
+    (v) => {
+      state.bDir = v;
+      draw();
+    },
+    [playBtn, resetRodBtn]
+  );
+
+  const sliders = buildSliders(
+    controlsEl,
+    [
+      { key: 'B', label: 'Magnetic Field B', min: 0.2, max: 2.0, step: 0.1, value: state.B, format: (v) => `${v.toFixed(1)} T` },
+      { key: 'l', label: 'Rod Length l', min: 0.2, max: 1.5, step: 0.05, value: state.l, format: (v) => `${v.toFixed(2)} m` },
+      { key: 'v', label: 'Rod Speed v', min: 1.0, max: 15.0, step: 0.5, value: state.v, format: (v) => `${v.toFixed(1)} m/s` },
+      { key: 'R', label: 'Resistance R', min: 1.0, max: 20.0, step: 0.5, value: state.R, format: (v) => `${v.toFixed(1)} Ω` },
+    ],
+    (key, val) => {
+      state[key] = val;
+      draw();
+    }
+  );
+
+  const kpis = buildKpiStrip(kpiEl, [
+    { key: 'emf', label: 'Induced EMF ℰ' },
+    { key: 'curr', label: 'Induced Current I' },
+    { key: 'force', label: 'Braking Force F_m' },
+    { key: 'power', label: 'Thermal Power P' },
+  ]);
+
+  function draw() {
+    const pal = getPalette();
+    const { ctx, w, h } = setupCanvas(canvas, 260);
+    clearCanvas(ctx, w, h, pal);
+
+    const { B, l, v, R, bDir, rodFrac } = state;
+    const emf = B * l * v;
+    const I = emf / R;
+    const Fm = (B * B * l * l * v) / R;
+    const P = I * I * R;
+    const isCCW = bDir === 'in'; // Expanding loop in ⊗ B => induced ⊙ => CCW current
+
+    const railLeft = 56;
+    const railRight = w - 28;
+    const railW = Math.max(180, railRight - railLeft);
+    const midY = Math.round(h * 0.54);
+    const railGap = Math.round(52 + (l / 1.5) * 92);
+    const topY = midY - Math.round(railGap / 2);
+    const botY = midY + Math.round(railGap / 2);
+
+    // Uniform Magnetic Field Symbols Grid (⊗ or ⊙)
+    const fieldPad = 14;
+    const cols = Math.max(6, Math.round(railW / 44));
+    const rows = Math.max(3, Math.round((railGap + 36) / 36));
+    const bAlpha = 0.22 + (B / 2.0) * 0.45;
+    ctx.strokeStyle = withAlpha(pal.inkMuted, bAlpha);
+    ctx.fillStyle = withAlpha(pal.inkMuted, bAlpha);
+    ctx.lineWidth = 1.1;
+
+    for (let r = 0; r < rows; r++) {
+      const fy = topY - fieldPad + (r / Math.max(1, rows - 1)) * (railGap + fieldPad * 2);
+      for (let c = 0; c < cols; c++) {
+        const fx = railLeft + 18 + (c / Math.max(1, cols - 1)) * (railW - 36);
+        ctx.beginPath();
+        ctx.arc(fx, fy, 4.5, 0, Math.PI * 2);
+        ctx.stroke();
+        if (bDir === 'in') {
+          ctx.beginPath();
+          ctx.moveTo(fx - 2.8, fy - 2.8);
+          ctx.lineTo(fx + 2.8, fy + 2.8);
+          ctx.moveTo(fx + 2.8, fy - 2.8);
+          ctx.lineTo(fx - 2.8, fy + 2.8);
+          ctx.stroke();
+        } else {
+          ctx.beginPath();
+          ctx.arc(fx, fy, 1.4, 0, Math.PI * 2);
+          ctx.fill();
+        }
+      }
+    }
+
+    // Active rod x position
+    const rodX = railLeft + 34 + rodFrac * (railW - 92);
+    const xMeters = ((rodX - railLeft) / railW) * 2.5;
+    const fluxWb = B * l * xMeters;
+
+    // Shaded active enclosed flux area Φ = B·l·x
+    ctx.fillStyle = withAlpha(pal.success, pal.isDark ? 0.12 : 0.08);
+    ctx.fillRect(railLeft, topY, rodX - railLeft, railGap);
+
+    // Parallel rails (top & bottom)
+    ctx.strokeStyle = pal.ink;
+    ctx.lineWidth = 2.6;
+    ctx.beginPath();
+    ctx.moveTo(railLeft, topY);
+    ctx.lineTo(railRight, topY);
+    ctx.moveTo(railLeft, botY);
+    ctx.lineTo(railRight, botY);
+    ctx.stroke();
+
+    // Left vertical rail + zigzag resistor R
+    const zigTop = midY - 22;
+    const zigBot = midY + 22;
+    ctx.strokeStyle = pal.ink;
+    ctx.lineWidth = 2.2;
+    ctx.beginPath();
+    ctx.moveTo(railLeft, topY);
+    ctx.lineTo(railLeft, zigTop);
+    const segs = 6;
+    for (let i = 0; i < segs; i++) {
+      const y1 = zigTop + ((i + 0.5) / segs) * (zigBot - zigTop);
+      const xOff = i % 2 === 0 ? -7 : 7;
+      ctx.lineTo(railLeft + xOff, y1);
+    }
+    ctx.lineTo(railLeft, zigBot);
+    ctx.lineTo(railLeft, botY);
+    ctx.stroke();
+
+    // Subtle Joule glow behind resistor scaled with power P
+    const heatAlpha = Math.min(0.42, (P / 40) * 0.36);
+    if (heatAlpha > 0.02) {
+      ctx.fillStyle = withAlpha(pal.danger, heatAlpha);
+      ctx.beginPath();
+      ctx.arc(railLeft, midY, 15, 0, Math.PI * 2);
+      ctx.fill();
+    }
+
+    ctx.fillStyle = pal.ink;
+    ctx.font = `700 9.5px ${FONT_MONO}`;
+    ctx.textAlign = 'right';
+    ctx.textBaseline = 'middle';
+    ctx.fillText(`R=${R.toFixed(1)}Ω`, railLeft - 11, midY);
+
+    // Sliding conducting rod
+    ctx.fillStyle = pal.surface;
+    ctx.strokeStyle = pal.ink;
+    ctx.lineWidth = 2.2;
+    ctx.fillRect(rodX - 5, topY - 8, 10, railGap + 16);
+    ctx.strokeRect(rodX - 5, topY - 8, 10, railGap + 16);
+
+    // Rod induced polarity (+ / −)
+    ctx.fillStyle = pal.success;
+    ctx.font = `700 11px ${FONT_MONO}`;
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'bottom';
+    ctx.fillText(isCCW ? '+' : '−', rodX, topY - 10);
+    ctx.textBaseline = 'top';
+    ctx.fillText(isCCW ? '−' : '+', rodX, botY + 10);
+
+    // Lenz current loop arrows on top rail, bottom rail, and rod
+    const arrowCol = pal.success;
+    const midLoopX = (railLeft + rodX) / 2;
+    // Top rail current arrow
+    if (rodX - railLeft > 42) {
+      const dirTop = isCCW ? -1 : 1;
+      ctx.strokeStyle = arrowCol;
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.moveTo(midLoopX - dirTop * 14, topY);
+      ctx.lineTo(midLoopX + dirTop * 14, topY);
+      ctx.stroke();
+      drawArrowHead(ctx, midLoopX - dirTop * 14, topY, midLoopX + dirTop * 14, topY, 7, arrowCol);
+
+      // Bottom rail current arrow
+      const dirBot = -dirTop;
+      ctx.beginPath();
+      ctx.moveTo(midLoopX - dirBot * 14, botY);
+      ctx.lineTo(midLoopX + dirBot * 14, botY);
+      ctx.stroke();
+      drawArrowHead(ctx, midLoopX - dirBot * 14, botY, midLoopX + dirBot * 14, botY, 7, arrowCol);
+    }
+
+    // Current arrow inside sliding rod
+    const rodDir = isCCW ? -1 : 1;
+    ctx.strokeStyle = arrowCol;
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.moveTo(rodX, midY - rodDir * 14);
+    ctx.lineTo(rodX, midY + rodDir * 14);
+    ctx.stroke();
+    drawArrowHead(ctx, rodX, midY - rodDir * 14, rodX, midY + rodDir * 14, 7, arrowCol);
+
+    // Velocity vector v → (rightward)
+    const vLen = 22 + (v / 15) * 34;
+    ctx.strokeStyle = pal.ink;
+    ctx.lineWidth = 2.1;
+    ctx.beginPath();
+    ctx.moveTo(rodX + 7, midY - 14);
+    ctx.lineTo(rodX + 7 + vLen, midY - 14);
+    ctx.stroke();
+    drawArrowHead(ctx, rodX + 7, midY - 14, rodX + 7 + vLen, midY - 14, 7, pal.ink);
+    ctx.fillStyle = pal.ink;
+    ctx.font = `700 9.5px ${FONT_MONO}`;
+    ctx.textAlign = 'left';
+    ctx.textBaseline = 'bottom';
+    ctx.fillText(`v=${v.toFixed(1)}`, rodX + 12, midY - 19);
+
+    // Magnetic Braking Force vector ← F_m (leftward, always opposes v!)
+    const fmLen = Math.min(58, Math.max(18, Math.sqrt(Fm) * 14));
+    ctx.strokeStyle = pal.danger;
+    ctx.lineWidth = 2.1;
+    ctx.beginPath();
+    ctx.moveTo(rodX - 7, midY + 14);
+    ctx.lineTo(rodX - 7 - fmLen, midY + 14);
+    ctx.stroke();
+    drawArrowHead(ctx, rodX - 7, midY + 14, rodX - 7 - fmLen, midY + 14, 7, pal.danger);
+    ctx.fillStyle = pal.danger;
+    ctx.font = `700 9.5px ${FONT_MONO}`;
+    ctx.textAlign = 'right';
+    ctx.textBaseline = 'top';
+    ctx.fillText(`F_m=${Fm.toFixed(2)}N`, rodX - 10, midY + 19);
+
+    // Flux readout inside enclosed region
+    ctx.fillStyle = pal.inkSecondary;
+    ctx.font = `600 9px ${FONT_MONO}`;
+    ctx.textAlign = 'left';
+    ctx.textBaseline = 'top';
+    ctx.fillText(`Φ = ${fluxWb.toFixed(2)} Wb`, railLeft + 10, topY + 6);
+
+    // Header pills
+    drawPillTag(
+      ctx,
+      12,
+      8,
+      `B = ${B.toFixed(1)} T (${bDir === 'in' ? '⊗ In' : '⊙ Out'}) · dΦ/dt = ${emf.toFixed(2)} V`,
+      pal,
+      'left'
+    );
+    drawPillTag(ctx, w - 12, 8, `Lenz Loop: ${isCCW ? 'CCW ↺' : 'CW ↻'}`, pal, 'right', pal.success);
+
+    // KPIs
+    kpis.set('emf', `${emf.toFixed(2)} V`, `ℰ = Blv = dΦ/dt`, 'success');
+    kpis.set('curr', `${I.toFixed(2)} A`, `${isCCW ? 'CCW (up in rod)' : 'CW (down in rod)'}`);
+    kpis.set('force', `${Fm.toFixed(2)} N`, 'Opposes motion (Lenz)', 'danger');
+    kpis.set('power', `${P.toFixed(2)} W`, `I²R = F_m · v`);
+  }
+
+  let lastTs = null;
+  function tick(ts) {
+    if (activeSession !== session) return;
+    if (lastTs != null && state.playing) {
+      const dt = Math.min(Math.max((ts - lastTs) / 1000, 0), 0.05);
+      state.rodFrac += dt * (0.07 + state.v * 0.025);
+      if (state.rodFrac > 0.92) state.rodFrac = 0.14;
+    }
+    lastTs = ts;
+    draw();
+    session.rafId = requestAnimationFrame(tick);
+  }
+
+  onRegister({
+    redraw: draw,
+    reset() {
+      Object.assign(state, defaults, { rodFrac: 0.25, playing: true });
+      seg.setActive(state.bDir);
+      playBtn.textContent = 'Pause';
+      playBtn.classList.add('is-primary');
+      sliders.B.setValue(state.B);
+      sliders.l.setValue(state.l);
+      sliders.v.setValue(state.v);
+      sliders.R.setValue(state.R);
+      draw();
+    },
+  });
+
+  draw();
+  if (typeof requestAnimationFrame === 'function') {
+    session.rafId = requestAnimationFrame(tick);
+  }
+}
+
+// ============================================================================
+// LAB 32: chem-solutions — Raoult's Law & Non-Ideal Azeotrope Explorer
+// ============================================================================
+function initRaoultLab({ canvas, controlsEl, kpiEl, onRegister }) {
+  const defaults = { mode: 'ideal', pA0: 420, pB0: 220, xA: 0.4 };
+  const state = { ...defaults };
+
+  const seg = buildSegmented(
+    controlsEl,
+    [
+      { label: 'Ideal Solution', value: 'ideal' },
+      { label: 'Pos. Dev (Ethanol+H₂O)', value: 'pos' },
+      { label: 'Neg. Dev (HNO₃+H₂O)', value: 'neg' },
+    ],
+    state.mode,
+    (v) => {
+      state.mode = v;
+      draw();
+    }
+  );
+
+  const sliders = buildSliders(
+    controlsEl,
+    [
+      { key: 'pA0', label: 'Pure Vapor P°_A', min: 100, max: 600, step: 10, value: state.pA0, format: (v) => `${v} mmHg` },
+      { key: 'pB0', label: 'Pure Vapor P°_B', min: 100, max: 600, step: 10, value: state.pB0, format: (v) => `${v} mmHg` },
+      { key: 'xA', label: 'Liquid Mole Frac x_A', min: 0, max: 1, step: 0.02, value: state.xA, format: (v) => v.toFixed(2) },
+    ],
+    (key, val) => {
+      state[key] = val;
+      draw();
+    }
+  );
+
+  const kpis = buildKpiStrip(kpiEl, [
+    { key: 'ptot', label: 'Total Pressure P_total' },
+    { key: 'partial', label: 'Partial P_A / P_B' },
+    { key: 'vapor', label: 'Vapor Frac y_A' },
+    { key: 'azeo', label: 'Azeotrope & Mix' },
+  ]);
+
+  function draw() {
+    const pal = getPalette();
+    const { ctx, w, h } = setupCanvas(canvas, 260);
+    clearCanvas(ctx, w, h, pal);
+
+    const { mode, pA0, pB0, xA } = state;
+    const alpha = mode === 'pos' ? 1.35 : mode === 'neg' ? -1.35 : 0;
+
+    const evalAt = (x) => {
+      const xb = 1 - x;
+      const pA_id = x * pA0;
+      const pB_id = xb * pB0;
+      const pT_id = pA_id + pB_id;
+      const pA = pA_id * Math.exp(alpha * xb * xb);
+      const pB = pB_id * Math.exp(alpha * x * x);
+      const pT = pA + pB;
+      return { pA_id, pB_id, pT_id, pA, pB, pT };
+    };
+
+    // Sample curve to find maxY and any interior azeotrope extremum
+    const samples = 140;
+    let maxP = Math.max(pA0, pB0);
+    let azX = null;
+    let azP = null;
+    let prevPt = null;
+    const pts = [];
+    for (let i = 0; i <= samples; i++) {
+      const x = i / samples;
+      const res = evalAt(x);
+      if (res.pT > maxP) maxP = res.pT;
+      pts.push({ x, ...res });
+      if (mode !== 'ideal' && i >= 2) {
+        const pPrev = pts[i - 2].pT;
+        const pMid = pts[i - 1].pT;
+        const pCur = res.pT;
+        if (mode === 'pos' && pMid > pPrev && pMid > pCur) {
+          azX = pts[i - 1].x;
+          azP = pMid;
+        } else if (mode === 'neg' && pMid < pPrev && pMid < pCur) {
+          azX = pts[i - 1].x;
+          azP = pMid;
+        }
+      }
+      prevPt = res;
+    }
+    void prevPt;
+
+    const yMax = Math.max(600, Math.ceil((maxP * 1.12) / 100) * 100);
+
+    // Split layout: left plot (~73%), right Liquid vs Vapor composition bar (~27%)
+    const padL = 48;
+    const padT = 36;
+    const padB = 34;
+    const barPanelW = Math.min(138, Math.max(96, Math.round(w * 0.24)));
+    const padR = barPanelW + 18;
+    const plotW = Math.max(140, w - padL - padR);
+    const plotH = Math.max(100, h - padT - padB);
+
+    const toX = (x) => padL + x * plotW;
+    const toY = (p) => h - padB - (p / yMax) * plotH;
+
+    // Plot box & grid
+    ctx.fillStyle = pal.surface;
+    ctx.fillRect(padL, padT, plotW, plotH);
+
+    ctx.strokeStyle = pal.border;
+    ctx.lineWidth = 1;
+    for (let i = 1; i <= 4; i++) {
+      const gx = padL + (i / 4) * plotW;
+      const gy = padT + (i / 4) * plotH;
+      ctx.beginPath();
+      ctx.moveTo(gx, padT);
+      ctx.lineTo(gx, h - padB);
+      ctx.moveTo(padL, gy);
+      ctx.lineTo(padL + plotW, gy);
+      ctx.stroke();
+    }
+
+    // Deviation shaded band between actual P_total and ideal P_total
+    if (mode !== 'ideal') {
+      ctx.save();
+      ctx.fillStyle = withAlpha(mode === 'pos' ? pal.danger : pal.success, 0.11);
+      ctx.beginPath();
+      for (let i = 0; i <= samples; i++) {
+        const px = toX(pts[i].x);
+        const py = toY(pts[i].pT);
+        if (i === 0) ctx.moveTo(px, py);
+        else ctx.lineTo(px, py);
+      }
+      for (let i = samples; i >= 0; i--) {
+        ctx.lineTo(toX(pts[i].x), toY(pts[i].pT_id));
+      }
+      ctx.closePath();
+      ctx.fill();
+      ctx.restore();
+    }
+
+    // Ideal dashed reference lines (P_A, P_B, P_total)
+    ctx.save();
+    ctx.setLineDash([4, 3]);
+    ctx.strokeStyle = withAlpha(pal.inkMuted, 0.65);
+    ctx.lineWidth = 1.2;
+    ctx.beginPath();
+    ctx.moveTo(toX(0), toY(pB0));
+    ctx.lineTo(toX(1), toY(pA0));
+    ctx.moveTo(toX(0), toY(0));
+    ctx.lineTo(toX(1), toY(pA0));
+    ctx.moveTo(toX(0), toY(pB0));
+    ctx.lineTo(toX(1), toY(0));
+    ctx.stroke();
+    ctx.restore();
+
+    // Actual P_A and P_B curves
+    const strokeSeries = (prop, color, width, dash = null) => {
+      ctx.save();
+      ctx.strokeStyle = color;
+      ctx.lineWidth = width;
+      if (dash) ctx.setLineDash(dash);
+      ctx.beginPath();
+      for (let i = 0; i <= samples; i++) {
+        const px = toX(pts[i].x);
+        const py = toY(pts[i][prop]);
+        if (i === 0) ctx.moveTo(px, py);
+        else ctx.lineTo(px, py);
+      }
+      ctx.stroke();
+      ctx.restore();
+    };
+
+    strokeSeries('pA', pal.inkSecondary, 1.6);
+    strokeSeries('pB', withAlpha(pal.inkSecondary, 0.72), 1.6, [6, 3]);
+    strokeSeries('pT', mode === 'pos' ? pal.danger : mode === 'neg' ? pal.success : pal.ink, 2.4);
+
+    // Azeotrope peak/valley marker
+    if (azX != null && azP != null) {
+      const ax = toX(azX);
+      const ay = toY(azP);
+      const azCol = mode === 'pos' ? pal.danger : pal.success;
+      drawDot(ctx, ax, ay, 4.5, azCol, pal.surface, 1.5);
+      ctx.fillStyle = azCol;
+      ctx.font = `700 8.5px ${FONT_MONO}`;
+      ctx.textAlign = 'center';
+      ctx.textBaseline = mode === 'pos' ? 'bottom' : 'top';
+      ctx.fillText(`Azeotrope (${azX.toFixed(2)})`, ax, mode === 'pos' ? ay - 6 : ay + 6);
+    }
+
+    // Active vertical cursor at x_A
+    const cur = evalAt(xA);
+    const yA = cur.pT > 1e-9 ? cur.pA / cur.pT : xA;
+    const yB = 1 - yA;
+    const cx = toX(xA);
+
+    ctx.save();
+    ctx.strokeStyle = withAlpha(pal.ink, 0.45);
+    ctx.setLineDash([2, 2]);
+    ctx.lineWidth = 1.2;
+    ctx.beginPath();
+    ctx.moveTo(cx, padT);
+    ctx.lineTo(cx, h - padB);
+    ctx.stroke();
+    ctx.restore();
+
+    drawDot(ctx, cx, toY(cur.pA), 3.8, pal.inkSecondary, pal.surface, 1.2);
+    drawDot(ctx, cx, toY(cur.pB), 3.8, pal.surface, pal.inkSecondary, 1.5);
+    drawDot(ctx, cx, toY(cur.pT), 5.2, pal.ink, pal.surface, 1.7);
+
+    // Plot border & axis labels
+    ctx.strokeStyle = pal.borderStrong;
+    ctx.lineWidth = 1.3;
+    ctx.strokeRect(padL, padT, plotW, plotH);
+
+    ctx.fillStyle = pal.inkMuted;
+    ctx.font = `500 9px ${FONT_MONO}`;
+    ctx.textAlign = 'right';
+    ctx.textBaseline = 'middle';
+    ctx.fillText(`${yMax}`, padL - 6, padT + 4);
+    ctx.fillText(`${Math.round(yMax / 2)}`, padL - 6, padT + plotH / 2);
+    ctx.fillText('0', padL - 6, h - padB);
+
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'top';
+    ctx.fillText('x_A=0', padL + 4, h - padB + 5);
+    ctx.fillText('0.5', padL + plotW / 2, h - padB + 5);
+    ctx.fillText('x_A=1', padL + plotW - 4, h - padB + 5);
+    ctx.fillStyle = pal.inkSecondary;
+    ctx.fillText('Mole Fraction x_A (x_B = 1 − x_A)', padL + plotW / 2, h - padB + 17);
+
+    // Pure endpoint tags
+    ctx.fillStyle = pal.inkSecondary;
+    ctx.font = `600 8.5px ${FONT_MONO}`;
+    ctx.textAlign = 'left';
+    ctx.textBaseline = 'bottom';
+    ctx.fillText(`P°_B`, padL + 4, toY(pB0) - 3);
+    ctx.textAlign = 'right';
+    ctx.fillText(`P°_A`, padL + plotW - 4, toY(pA0) - 3);
+
+    // ---------------- RIGHT INSET: Liquid x_A vs Vapor y_A ----------------
+    const rX = padL + plotW + 14;
+    const rW = w - rX - 12;
+    const rT = padT;
+    const rH = plotH;
+
+    ctx.fillStyle = pal.surface;
+    ctx.strokeStyle = pal.border;
+    ctx.lineWidth = 1.1;
+    ctx.fillRect(rX, rT, rW, rH);
+    ctx.strokeRect(rX, rT, rW, rH);
+
+    ctx.fillStyle = pal.inkSecondary;
+    ctx.font = `700 9px ${FONT_MONO}`;
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'top';
+    ctx.fillText('PHASE COMP.', rX + rW / 2, rT + 7);
+
+    const drawCompBar = (bx, label, fracA, accent) => {
+      const bw = Math.min(26, Math.max(18, Math.floor((rW - 28) / 2)));
+      const bTop = rT + 26;
+      const bH = Math.max(60, rH - 56);
+      const hA = bH * fracA;
+
+      ctx.fillStyle = withAlpha(pal.inkMuted, 0.16);
+      ctx.fillRect(bx, bTop, bw, bH);
+      ctx.fillStyle = accent;
+      ctx.fillRect(bx, bTop + bH - hA, bw, hA);
+      ctx.strokeStyle = pal.borderStrong;
+      ctx.lineWidth = 1.1;
+      ctx.strokeRect(bx, bTop, bw, bH);
+
+      ctx.fillStyle = pal.ink;
+      ctx.font = `700 8.5px ${FONT_MONO}`;
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'top';
+      ctx.fillText(label, bx + bw / 2, bTop + bH + 5);
+      ctx.fillStyle = pal.inkSecondary;
+      ctx.fillText(`${(fracA * 100).toFixed(0)}%A`, bx + bw / 2, bTop + bH + 16);
+    };
+
+    const bw = Math.min(26, Math.max(18, Math.floor((rW - 28) / 2)));
+    const gap = Math.max(8, Math.floor((rW - bw * 2) / 3));
+    drawCompBar(rX + gap, 'Liq', xA, withAlpha(pal.ink, 0.8));
+    drawCompBar(rX + gap * 2 + bw, 'Vap', yA, pal.success);
+
+    // Header pills
+    drawPillTag(ctx, 12, 8, `— P_total · — P_A · -- P_B · ┄ Ideal`, pal, 'left');
+    const modeBadge = mode === 'ideal' ? 'IDEAL (ΔH=0)' : mode === 'pos' ? 'POSITIVE DEV (+ΔH)' : 'NEGATIVE DEV (−ΔH)';
+    drawPillTag(ctx, w - 12, 8, modeBadge, pal, 'right', mode === 'pos' ? pal.danger : mode === 'neg' ? pal.success : pal.ink);
+
+    // KPIs
+    const azText =
+      mode === 'ideal'
+        ? 'No Azeotrope'
+        : mode === 'pos'
+          ? 'Min-Boiling Azeotrope'
+          : 'Max-Boiling Azeotrope';
+    const mixText = mode === 'ideal' ? 'ΔH_mix = 0, ΔV_mix = 0' : mode === 'pos' ? 'ΔH > 0, ΔV > 0 (A-B weak)' : 'ΔH < 0, ΔV < 0 (A-B strong)';
+
+    kpis.set('ptot', `${cur.pT.toFixed(1)} mmHg`, `Ideal = ${cur.pT_id.toFixed(1)} mmHg`);
+    kpis.set('partial', `${cur.pA.toFixed(0)} / ${cur.pB.toFixed(0)}`, `mmHg (P_A / P_B)`);
+    kpis.set('vapor', `y_A = ${yA.toFixed(3)}`, `y_B = ${yB.toFixed(3)} · Liq x_A = ${xA.toFixed(2)}`, 'success');
+    kpis.set('azeo', azText, mixText, mode === 'pos' ? 'danger' : mode === 'neg' ? 'success' : undefined);
+  }
+
+  onRegister({
+    redraw: draw,
+    reset() {
+      Object.assign(state, defaults);
+      seg.setActive(state.mode);
+      sliders.pA0.setValue(state.pA0);
+      sliders.pB0.setValue(state.pB0);
+      sliders.xA.setValue(state.xA);
+      draw();
+    },
+  });
+  draw();
+}
+
+// ============================================================================
+// LAB 33: chem-bonding — Interactive VSEPR 3D Geometry & Lone-Pair Lab
+// ============================================================================
+function initVseprLab({ canvas, controlsEl, kpiEl, onRegister }) {
+  const VSEPR_TABLE = {
+    '2-0': { sn: 2, hyb: 'sp', eGeom: 'Linear', shape: 'Linear', angle: '180°', polar: false, ex: 'BeCl₂, CO₂' },
+    '3-0': { sn: 3, hyb: 'sp²', eGeom: 'Trigonal Planar', shape: 'Trigonal Planar', angle: '120°', polar: false, ex: 'BF₃, SO₃' },
+    '2-1': { sn: 3, hyb: 'sp²', eGeom: 'Trigonal Planar', shape: 'Bent / V-Shape', angle: '<120° (~119°)', polar: true, ex: 'SO₂, SnCl₂' },
+    '4-0': { sn: 4, hyb: 'sp³', eGeom: 'Tetrahedral', shape: 'Tetrahedral', angle: '109.5°', polar: false, ex: 'CH₄, CCl₄' },
+    '3-1': { sn: 4, hyb: 'sp³', eGeom: 'Tetrahedral', shape: 'Trigonal Pyramidal', angle: '107°', polar: true, ex: 'NH₃, PCl₃' },
+    '2-2': { sn: 4, hyb: 'sp³', eGeom: 'Tetrahedral', shape: 'Bent / V-Shape', angle: '104.5°', polar: true, ex: 'H₂O, OF₂' },
+    '5-0': { sn: 5, hyb: 'sp³d', eGeom: 'Trig. Bipyramidal', shape: 'Trig. Bipyramidal', angle: '90°, 120°', polar: false, ex: 'PCl₅' },
+    '4-1': { sn: 5, hyb: 'sp³d', eGeom: 'Trig. Bipyramidal', shape: 'Seesaw', angle: '<90°, <120°', polar: true, ex: 'SF₄' },
+    '3-2': { sn: 5, hyb: 'sp³d', eGeom: 'Trig. Bipyramidal', shape: 'T-Shaped', angle: '<90° (~87.5°)', polar: true, ex: 'ClF₃, BrF₃' },
+    '2-3': { sn: 5, hyb: 'sp³d', eGeom: 'Trig. Bipyramidal', shape: 'Linear', angle: '180°', polar: false, ex: 'XeF₂, I₃⁻' },
+    '6-0': { sn: 6, hyb: 'sp³d²', eGeom: 'Octahedral', shape: 'Octahedral', angle: '90°', polar: false, ex: 'SF₆' },
+    '5-1': { sn: 6, hyb: 'sp³d²', eGeom: 'Octahedral', shape: 'Square Pyramidal', angle: '<90° (~84.8°)', polar: true, ex: 'BrF₅, IF₅' },
+    '4-2': { sn: 6, hyb: 'sp³d²', eGeom: 'Octahedral', shape: 'Square Planar', angle: '90°', polar: false, ex: 'XeF₄, ICl₄⁻' },
+    '3-3': { sn: 6, hyb: 'sp³d²', eGeom: 'Octahedral', shape: 'T-Shaped (AB₃E₃)', angle: '<90°', polar: true, ex: 'Theoretical AB₃E₃' },
+  };
+
+  // Canonical 3D site directions (lone pairs assigned to minimal-repulsion sites first)
+  function getSites(bp, lp) {
+    const sn = bp + lp;
+    let dirs = [];
+    if (sn === 2) {
+      dirs = [
+        [-1, 0, 0],
+        [1, 0, 0],
+      ];
+    } else if (sn === 3) {
+      // Top site is first (so LP sits cleanly at top for Bent)
+      dirs = [
+        [0, 1, 0],
+        [-Math.sqrt(3) / 2, -0.5, 0],
+        [Math.sqrt(3) / 2, -0.5, 0],
+      ];
+    } else if (sn === 4) {
+      // Top axial + 3 basal tripod (front-left, front-right, back)
+      const s = 1 / Math.sqrt(3);
+      const r = Math.sqrt(8 / 9);
+      dirs = [
+        [0, 1, 0],
+        [r * Math.cos(Math.PI / 6), -1 / 3, r * Math.sin(Math.PI / 6)],
+        [-r * Math.cos(Math.PI / 6), -1 / 3, r * Math.sin(Math.PI / 6)],
+        [0, -1 / 3, -r],
+      ];
+      void s;
+    } else if (sn === 5) {
+      // Equatorial sites FIRST (per Bent's Rule / VSEPR: LPs always occupy equatorial!)
+      dirs = [
+        [1, 0, 0],
+        [-0.5, 0, Math.sqrt(3) / 2],
+        [-0.5, 0, -Math.sqrt(3) / 2],
+        [0, 1, 0],
+        [0, -1, 0],
+      ];
+    } else {
+      // SN = 6 Octahedral: Bottom & Top trans sites first for LPs (so LP=2 => Square Planar!)
+      dirs = [
+        [0, -1, 0],
+        [0, 1, 0],
+        [1, 0, 0],
+        [-1, 0, 0],
+        [0, 0, 1],
+        [0, 0, -1],
+      ];
+    }
+    return dirs.map((d, idx) => ({
+      v: d,
+      kind: idx < lp ? 'lp' : 'bp',
+    }));
+  }
+
+  const defaults = { bp: 4, lp: 1, yaw: 24 };
+  const state = { ...defaults };
+
+  const seg = buildSegmented(
+    controlsEl,
+    [
+      { label: 'CH₄ (4+0)', value: '4-0' },
+      { label: 'NH₃ (3+1)', value: '3-1' },
+      { label: 'H₂O (2+2)', value: '2-2' },
+      { label: 'SF₄ (4+1)', value: '4-1' },
+      { label: 'XeF₄ (4+2)', value: '4-2' },
+    ],
+    '4-1',
+    (key) => {
+      const [b, l] = key.split('-').map(Number);
+      state.bp = b;
+      state.lp = l;
+      sliders.bp.setValue(b);
+      sliders.lp.setValue(l);
+      draw();
+    }
+  );
+
+  const sliders = buildSliders(
+    controlsEl,
+    [
+      { key: 'bp', label: 'Bond Pairs (BP)', min: 2, max: 6, step: 1, value: state.bp, format: (v) => `${v}` },
+      { key: 'lp', label: 'Lone Pairs (LP)', min: 0, max: 3, step: 1, value: state.lp, format: (v) => `${v}` },
+      { key: 'yaw', label: '3D View Yaw', min: -180, max: 180, step: 5, value: state.yaw, format: (v) => `${v}°` },
+    ],
+    (key, val) => {
+      state[key] = val;
+      if (state.bp + state.lp > 6) {
+        if (key === 'bp') {
+          state.lp = Math.max(0, 6 - state.bp);
+          sliders.lp.setValue(state.lp);
+        } else if (key === 'lp') {
+          state.bp = Math.max(2, 6 - state.lp);
+          sliders.bp.setValue(state.bp);
+        }
+      }
+      seg.setActive(`${state.bp}-${state.lp}`);
+      draw();
+    }
+  );
+
+  const kpis = buildKpiStrip(kpiEl, [
+    { key: 'shape', label: 'Molecular Shape' },
+    { key: 'hyb', label: 'Hybridization' },
+    { key: 'angle', label: 'Bond Angle' },
+    { key: 'pol', label: 'Polarity & NCERT' },
+  ]);
+
+  function draw() {
+    const pal = getPalette();
+    const { ctx, w, h } = setupCanvas(canvas, 260);
+    clearCanvas(ctx, w, h, pal);
+
+    const { bp, lp, yaw } = state;
+    const key = `${bp}-${lp}`;
+    const info = VSEPR_TABLE[key] || VSEPR_TABLE['4-0'];
+
+    const panelW = Math.min(185, Math.max(136, Math.round(w * 0.34)));
+    const cx = Math.round((w - panelW) * 0.5);
+    const cy = Math.round(h * 0.54);
+    const bondLen = Math.min(74, Math.max(54, Math.min(w - panelW, h) * 0.28));
+
+    // 3D rotation matrix (yaw around Y, slight pitch around X for crisp depth perception)
+    const yawRad = (yaw * Math.PI) / 180;
+    const pitchRad = (16 * Math.PI) / 180;
+    const cyaw = Math.cos(yawRad);
+    const syaw = Math.sin(yawRad);
+    const cp = Math.cos(pitchRad);
+    const sp = Math.sin(pitchRad);
+
+    const project = ([x, y, z]) => {
+      const rx = x * cyaw + z * syaw;
+      const rz1 = -x * syaw + z * cyaw;
+      const ry = y * cp - rz1 * sp;
+      const rz = y * sp + rz1 * cp;
+      const persp = 1 / (1 - rz * 0.18);
+      return {
+        x: cx + rx * bondLen * persp,
+        y: cy - ry * bondLen * persp,
+        z: rz,
+        scale: persp,
+      };
+    };
+
+    const sites = getSites(bp, lp).map((s) => ({
+      ...s,
+      p: project(s.v),
+    }));
+
+    // Subtle reference sphere ring around molecule
+    ctx.save();
+    ctx.strokeStyle = withAlpha(pal.borderStrong, 0.55);
+    ctx.setLineDash([3, 4]);
+    ctx.lineWidth = 1;
+    ctx.beginPath();
+    ctx.arc(cx, cy, bondLen * 1.04, 0, Math.PI * 2);
+    ctx.stroke();
+    ctx.restore();
+
+    // Sort back-to-front by z (including central atom at z = 0)
+    const renderItems = [
+      ...sites.map((s) => ({ type: s.kind, p: s.p, z: s.p.z })),
+      { type: 'center', p: { x: cx, y: cy, z: 0, scale: 1 }, z: 0 },
+    ].sort((a, b) => a.z - b.z);
+
+    const drawBond = (p) => {
+      const dx = p.x - cx;
+      const dy = p.y - cy;
+      const dist = Math.hypot(dx, dy);
+      if (dist < 2) return;
+      const ux = dx / dist;
+      const uy = dy / dist;
+      const nx = -uy;
+      const ny = ux;
+
+      const xStart = cx + ux * 14;
+      const yStart = cy + uy * 14;
+      const xEnd = p.x - ux * 11;
+      const yEnd = p.y - uy * 11;
+
+      if (p.z > 0.2) {
+        // Front bond: Solid tapered wedge!
+        const halfW = 5.5;
+        ctx.fillStyle = pal.ink;
+        ctx.beginPath();
+        ctx.moveTo(xStart, yStart);
+        ctx.lineTo(xEnd + nx * halfW, yEnd + ny * halfW);
+        ctx.lineTo(xEnd - nx * halfW, yEnd - ny * halfW);
+        ctx.closePath();
+        ctx.fill();
+      } else if (p.z < -0.2) {
+        // Back bond: Dashed hashed wedge!
+        const steps = 6;
+        ctx.strokeStyle = pal.inkSecondary;
+        ctx.lineWidth = 1.6;
+        for (let i = 1; i <= steps; i++) {
+          const frac = i / steps;
+          const bx = xStart + (xEnd - xStart) * frac;
+          const by = yStart + (yEnd - yStart) * frac;
+          const hw = 1.4 + frac * 4.2;
+          ctx.beginPath();
+          ctx.moveTo(bx + nx * hw, by + ny * hw);
+          ctx.lineTo(bx - nx * hw, by - ny * hw);
+          ctx.stroke();
+        }
+      } else {
+        // In-plane crisp bond
+        ctx.strokeStyle = pal.ink;
+        ctx.lineWidth = 2.6;
+        ctx.beginPath();
+        ctx.moveTo(xStart, yStart);
+        ctx.lineTo(xEnd, yEnd);
+        ctx.stroke();
+      }
+    };
+
+    const drawLonePairLobe = (p) => {
+      const dx = p.x - cx;
+      const dy = p.y - cy;
+      const dist = Math.hypot(dx, dy);
+      const ang = Math.atan2(dy, dx);
+      const lobeLen = Math.max(42, dist * 0.88);
+      const lobeW = 19 * p.scale;
+
+      ctx.save();
+      ctx.translate(cx, cy);
+      ctx.rotate(ang);
+      ctx.fillStyle = withAlpha(pal.ink, pal.isDark ? 0.18 : 0.1);
+      ctx.strokeStyle = withAlpha(pal.inkSecondary, 0.72);
+      ctx.setLineDash([3, 2]);
+      ctx.lineWidth = 1.3;
+      ctx.beginPath();
+      ctx.moveTo(10, 0);
+      ctx.bezierCurveTo(lobeLen * 0.45, -lobeW, lobeLen, -lobeW * 0.85, lobeLen, 0);
+      ctx.bezierCurveTo(lobeLen, lobeW * 0.85, lobeLen * 0.45, lobeW, 10, 0);
+      ctx.closePath();
+      ctx.fill();
+      ctx.stroke();
+
+      // Pair of non-bonding electrons (••) inside lobe
+      ctx.setLineDash([]);
+      drawDot(ctx, lobeLen * 0.68, -4.2, 2.5, pal.ink, pal.surface, 0.9);
+      drawDot(ctx, lobeLen * 0.68, 4.2, 2.5, pal.ink, pal.surface, 0.9);
+      ctx.restore();
+    };
+
+    for (const item of renderItems) {
+      if (item.type === 'center') {
+        // Central Atom A
+        drawDot(ctx, cx, cy, 15, pal.ink, pal.surface, 2.2);
+        ctx.fillStyle = pal.surface;
+        ctx.font = `700 11px ${FONT_MONO}`;
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.fillText('A', cx, cy + 0.5);
+      } else if (item.type === 'bp') {
+        drawBond(item.p);
+        const rAtom = Math.max(8, 11.2 * item.p.scale);
+        drawDot(ctx, item.p.x, item.p.y, rAtom, pal.surface, pal.ink, 2.0);
+        ctx.fillStyle = pal.ink;
+        ctx.font = `700 9.5px ${FONT_MONO}`;
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.fillText('B', item.p.x, item.p.y + 0.5);
+      } else {
+        drawLonePairLobe(item.p);
+      }
+    }
+
+    // Legend under 3D molecule
+    ctx.fillStyle = pal.inkMuted;
+    ctx.font = `500 8.8px ${FONT_MONO}`;
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'bottom';
+    ctx.fillText('▲ Front wedge  ·  ≡ Back dash  ·  (••) Lone pair', cx, h - 8);
+
+    // ---------------- RIGHT SPEC CARD ----------------
+    const rX = w - panelW - 8;
+    const rY = 38;
+    const rW = panelW;
+    const rH = h - 50;
+
+    ctx.fillStyle = pal.surface;
+    ctx.strokeStyle = pal.border;
+    ctx.lineWidth = 1.2;
+    ctx.fillRect(rX, rY, rW, rH);
+    ctx.strokeRect(rX, rY, rW, rH);
+
+    const rows = [
+      ['FORMULA', `AB${bp}${lp > 0 ? `E${lp}` : ''}  (SN = ${info.sn})`],
+      ['HYBRID.', info.hyb],
+      ['e⁻ GEOM', info.eGeom],
+      ['SHAPE', info.shape],
+      ['ANGLE', info.angle],
+      ['DIPOLE', info.polar ? 'Polar (μ ≠ 0)' : 'Non-Polar (μ = 0)'],
+      ['NCERT', info.ex],
+    ];
+
+    let curY = rY + 12;
+    const rowStep = Math.floor((rH - 18) / rows.length);
+    for (const [lbl, val] of rows) {
+      ctx.fillStyle = pal.inkMuted;
+      ctx.font = `600 8.2px ${FONT_MONO}`;
+      ctx.textAlign = 'left';
+      ctx.textBaseline = 'top';
+      ctx.fillText(lbl, rX + 9, curY);
+
+      ctx.fillStyle = lbl === 'SHAPE' ? pal.ink : lbl === 'DIPOLE' ? (info.polar ? pal.danger : pal.success) : pal.inkSecondary;
+      ctx.font = `${lbl === 'SHAPE' || lbl === 'HYBRID.' ? '700' : '600'} 9.5px ${FONT_MONO}`;
+      ctx.fillText(val, rX + 9, curY + 10);
+      curY += rowStep;
+    }
+
+    // Header pills
+    drawPillTag(ctx, 12, 8, `VSEPR · SN = ${bp} BP + ${lp} LP = ${info.sn}`, pal, 'left');
+    drawPillTag(ctx, w - 12, 8, `${info.hyb} · ${info.shape}`, pal, 'right', pal.ink);
+
+    // KPIs
+    kpis.set('shape', info.shape, `e⁻ Geometry: ${info.eGeom}`);
+    kpis.set('hyb', info.hyb, `Steric Number SN = ${info.sn}`);
+    kpis.set('angle', info.angle, lp > 0 ? 'Compressed by LP repulsion' : 'Ideal symmetric angle');
+    kpis.set('pol', info.polar ? 'Polar (μ ≠ 0)' : 'Non-Polar (μ = 0)', `Ex: ${info.ex}`, info.polar ? 'danger' : 'success');
+  }
+
+  onRegister({
+    redraw: draw,
+    reset() {
+      Object.assign(state, defaults);
+      seg.setActive('4-1');
+      sliders.bp.setValue(state.bp);
+      sliders.lp.setValue(state.lp);
+      sliders.yaw.setValue(state.yaw);
+      draw();
+    },
+  });
+  draw();
+}
+
+// ============================================================================
+// LAB 34: math-matrices — 2x2 Matrix Transformation & Determinant Area Lab
+// ============================================================================
+function initMatricesLab({ canvas, controlsEl, kpiEl, onRegister }) {
+  const PRESETS = {
+    identity: { a: 1, b: 0, c: 0, d: 1 },
+    rot45: { a: 0.71, b: -0.71, c: 0.71, d: 0.71 },
+    shear: { a: 1, b: 1.2, c: 0, d: 1 },
+    singular: { a: 1.5, b: 1.0, c: 0.75, d: 0.5 },
+    reflect: { a: 1, b: 0, c: 0, d: -1 },
+  };
+
+  const defaults = { preset: 'custom', a: 1.4, b: 0.6, c: 0.3, d: 1.2 };
+  const state = { ...defaults };
+
+  const seg = buildSegmented(
+    controlsEl,
+    [
+      { label: 'Identity', value: 'identity' },
+      { label: 'Rotation 45°', value: 'rot45' },
+      { label: 'Shear', value: 'shear' },
+      { label: 'Singular det=0', value: 'singular' },
+      { label: 'Reflection det<0', value: 'reflect' },
+    ],
+    state.preset,
+    (key) => {
+      const p = PRESETS[key];
+      if (!p) return;
+      state.preset = key;
+      state.a = p.a;
+      state.b = p.b;
+      state.c = p.c;
+      state.d = p.d;
+      sliders.a.setValue(p.a);
+      sliders.b.setValue(p.b);
+      sliders.c.setValue(p.c);
+      sliders.d.setValue(p.d);
+      draw();
+    }
+  );
+
+  const sliders = buildSliders(
+    controlsEl,
+    [
+      { key: 'a', label: 'a (Aî · x)', min: -2.5, max: 2.5, step: 0.05, value: state.a, format: (v) => v.toFixed(2) },
+      { key: 'b', label: 'b (Aĵ · x)', min: -2.5, max: 2.5, step: 0.05, value: state.b, format: (v) => v.toFixed(2) },
+      { key: 'c', label: 'c (Aî · y)', min: -2.5, max: 2.5, step: 0.05, value: state.c, format: (v) => v.toFixed(2) },
+      { key: 'd', label: 'd (Aĵ · y)', min: -2.5, max: 2.5, step: 0.05, value: state.d, format: (v) => v.toFixed(2) },
+    ],
+    (key, val) => {
+      state[key] = val;
+      state.preset = 'custom';
+      seg.setActive('custom');
+      draw();
+    }
+  );
+
+  const kpis = buildKpiStrip(kpiEl, [
+    { key: 'det', label: 'Determinant det(A)' },
+    { key: 'tr', label: 'Trace tr(A)' },
+    { key: 'inv', label: 'Invertibility' },
+    { key: 'orient', label: 'Area & Orientation' },
+  ]);
+
+  function draw() {
+    const pal = getPalette();
+    const { ctx, w, h } = setupCanvas(canvas, 260);
+    clearCanvas(ctx, w, h, pal);
+
+    const { a, b, c, d } = state;
+    const det = a * d - b * c;
+    const tr = a + d;
+    const absDet = Math.abs(det);
+    const isSingular = absDet < 0.025;
+    const isFlipped = det < -0.025;
+
+    const padX = 16;
+    const padT = 34;
+    const padB = 14;
+    const plotW = w - padX * 2;
+    const plotH = h - padT - padB;
+    const cx = padX + plotW / 2;
+    const cy = padT + plotH / 2;
+    const scale = Math.min(plotW / 9.2, plotH / 5.4);
+
+    const toPx = (x, y) => [cx + x * scale, cy - y * scale];
+
+    ctx.fillStyle = pal.surface;
+    ctx.fillRect(padX, padT, plotW, plotH);
+
+    ctx.save();
+    ctx.beginPath();
+    ctx.rect(padX, padT, plotW, plotH);
+    ctx.clip();
+
+    // Static background reference grid
+    ctx.strokeStyle = pal.border;
+    ctx.lineWidth = 1;
+    for (let gx = -6; gx <= 6; gx++) {
+      const [px] = toPx(gx, 0);
+      ctx.beginPath();
+      ctx.moveTo(px, padT);
+      ctx.lineTo(px, padT + plotH);
+      ctx.stroke();
+    }
+    for (let gy = -4; gy <= 4; gy++) {
+      const [, py] = toPx(0, gy);
+      ctx.beginPath();
+      ctx.moveTo(padX, py);
+      ctx.lineTo(padX + plotW, py);
+      ctx.stroke();
+    }
+
+    // Transformed coordinate grid (u * Aî + v * Aĵ)
+    ctx.strokeStyle = isSingular ? withAlpha(pal.danger, 0.42) : withAlpha(pal.inkMuted, 0.34);
+    ctx.lineWidth = isSingular ? 1.5 : 1;
+    const span = 5;
+    for (let u = -span; u <= span; u++) {
+      const [x1, y1] = toPx(u * a - span * b, u * c - span * d);
+      const [x2, y2] = toPx(u * a + span * b, u * c + span * d);
+      ctx.beginPath();
+      ctx.moveTo(x1, y1);
+      ctx.lineTo(x2, y2);
+      ctx.stroke();
+    }
+    for (let v = -span; v <= span; v++) {
+      const [x1, y1] = toPx(-span * a + v * b, -span * c + v * d);
+      const [x2, y2] = toPx(span * a + v * b, span * c + v * d);
+      ctx.beginPath();
+      ctx.moveTo(x1, y1);
+      ctx.lineTo(x2, y2);
+      ctx.stroke();
+    }
+
+    // Principal axes
+    ctx.strokeStyle = pal.borderStrong;
+    ctx.lineWidth = 1.4;
+    ctx.beginPath();
+    ctx.moveTo(padX, cy);
+    ctx.lineTo(padX + plotW, cy);
+    ctx.moveTo(cx, padT);
+    ctx.lineTo(cx, padT + plotH);
+    ctx.stroke();
+
+    // Original unit square [0,1]x[0,1] dashed outline
+    const [u0x, u0y] = toPx(0, 0);
+    const [u1x, u1y] = toPx(1, 0);
+    const [u2x, u2y] = toPx(1, 1);
+    const [u3x, u3y] = toPx(0, 1);
+    ctx.save();
+    ctx.strokeStyle = withAlpha(pal.inkMuted, 0.8);
+    ctx.setLineDash([4, 3]);
+    ctx.lineWidth = 1.3;
+    ctx.beginPath();
+    ctx.moveTo(u0x, u0y);
+    ctx.lineTo(u1x, u1y);
+    ctx.lineTo(u2x, u2y);
+    ctx.lineTo(u3x, u3y);
+    ctx.closePath();
+    ctx.stroke();
+    ctx.restore();
+
+    // Transformed unit parallelogram
+    const [p0x, p0y] = toPx(0, 0);
+    const [p1x, p1y] = toPx(a, c);
+    const [p2x, p2y] = toPx(a + b, c + d);
+    const [p3x, p3y] = toPx(b, d);
+
+    const paraCol = isSingular ? pal.danger : isFlipped ? pal.danger : pal.success;
+    ctx.fillStyle = withAlpha(paraCol, 0.22);
+    ctx.strokeStyle = paraCol;
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.moveTo(p0x, p0y);
+    ctx.lineTo(p1x, p1y);
+    ctx.lineTo(p2x, p2y);
+    ctx.lineTo(p3x, p3y);
+    ctx.closePath();
+    ctx.fill();
+    ctx.stroke();
+
+    // Basis vectors Aî = (a, c) and Aĵ = (b, d)
+    const drawBasis = (tx, ty, color, label) => {
+      if (Math.hypot(tx - p0x, ty - p0y) > 4) {
+        ctx.strokeStyle = color;
+        ctx.lineWidth = 2.4;
+        ctx.beginPath();
+        ctx.moveTo(p0x, p0y);
+        ctx.lineTo(tx, ty);
+        ctx.stroke();
+        drawArrowHead(ctx, p0x, p0y, tx, ty, 7.5, color);
+      } else {
+        drawDot(ctx, tx, ty, 3.5, color, pal.surface, 1.2);
+      }
+      ctx.fillStyle = color;
+      ctx.font = `700 9.5px ${FONT_MONO}`;
+      ctx.textAlign = tx >= p0x ? 'left' : 'right';
+      ctx.textBaseline = ty <= p0y ? 'bottom' : 'top';
+      ctx.fillText(label, tx + (tx >= p0x ? 6 : -6), ty + (ty <= p0y ? -4 : 4));
+    };
+
+    drawBasis(p1x, p1y, pal.ink, `Aî(${a.toFixed(1)},${c.toFixed(1)})`);
+    drawBasis(p3x, p3y, pal.inkSecondary, `Aĵ(${b.toFixed(1)},${d.toFixed(1)})`);
+
+    // Area label inside parallelogram (or singular collapse banner)
+    if (!isSingular) {
+      const mx = (p0x + p2x) / 2;
+      const my = (p0y + p2y) / 2;
+      ctx.fillStyle = paraCol;
+      ctx.font = `700 9.5px ${FONT_MONO}`;
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillText(`|det|=${absDet.toFixed(2)}`, mx, my);
+    } else {
+      ctx.fillStyle = pal.danger;
+      ctx.font = `700 10px ${FONT_MONO}`;
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'bottom';
+      ctx.fillText('SINGULAR COLLAPSE (Area = 0 · Rank ≤ 1)', cx, padT + plotH - 8);
+    }
+
+    // Matrix bracket readout top-left inside plot
+    const mX = padX + 12;
+    const mY = padT + 10;
+    ctx.fillStyle = withAlpha(pal.surface, 0.88);
+    ctx.strokeStyle = pal.borderStrong;
+    ctx.lineWidth = 1;
+    ctx.fillRect(mX, mY, 108, 42);
+    ctx.strokeRect(mX, mY, 108, 42);
+
+    ctx.fillStyle = pal.ink;
+    ctx.font = `700 10px ${FONT_MONO}`;
+    ctx.textAlign = 'right';
+    ctx.textBaseline = 'middle';
+    ctx.fillText(a.toFixed(2), mX + 52, mY + 13);
+    ctx.fillText(b.toFixed(2), mX + 100, mY + 13);
+    ctx.fillText(c.toFixed(2), mX + 52, mY + 29);
+    ctx.fillText(d.toFixed(2), mX + 100, mY + 29);
+
+    ctx.restore();
+
+    ctx.strokeStyle = pal.borderStrong;
+    ctx.lineWidth = 1.3;
+    ctx.strokeRect(padX, padT, plotW, plotH);
+
+    // Header pills
+    drawPillTag(ctx, 12, 8, `Unit Square Area 1 → Parallelogram |det(A)| = ${absDet.toFixed(2)}`, pal, 'left');
+    drawPillTag(
+      ctx,
+      w - 12,
+      8,
+      isSingular ? 'SINGULAR (det = 0)' : isFlipped ? 'REFLECTED (det < 0)' : 'INVERTIBLE (det > 0)',
+      pal,
+      'right',
+      paraCol
+    );
+
+    // KPIs
+    const rank = !isSingular ? 2 : Math.hypot(a, b, c, d) < 1e-4 ? 0 : 1;
+    kpis.set('det', `${det >= 0 ? '+' : '−'}${absDet.toFixed(2)}`, `ad − bc · Area scale ${absDet.toFixed(2)}×`, isSingular || isFlipped ? 'danger' : 'success');
+    kpis.set('tr', `${tr >= 0 ? '+' : '−'}${Math.abs(tr).toFixed(2)}`, `a + d = λ₁ + λ₂`);
+    kpis.set('inv', isSingular ? 'Singular (No A⁻¹)' : 'Invertible (∃ A⁻¹)', `Rank(A) = ${rank}`, isSingular ? 'danger' : 'success');
+    kpis.set(
+      'orient',
+      isSingular ? 'Collapsed to Line/Pt' : isFlipped ? 'Orientation Reversed' : 'Orientation Preserved',
+      isSingular ? 'Columns linearly dependent' : isFlipped ? 'det(A) < 0 flips handedness' : 'det(A) > 0 keeps CCW'
+    );
+  }
+
+  onRegister({
+    redraw: draw,
+    reset() {
+      Object.assign(state, defaults);
+      seg.setActive(state.preset);
+      sliders.a.setValue(state.a);
+      sliders.b.setValue(state.b);
+      sliders.c.setValue(state.c);
+      sliders.d.setValue(state.d);
+      draw();
+    },
+  });
+  draw();
+}
+
+// ============================================================================
+// LAB 35: math-circles — Two Circles Common Tangents & Radical Axis Lab
+// ============================================================================
+function initCirclesLab({ canvas, controlsEl, kpiEl, onRegister }) {
+  const defaults = { r1: 3.0, r2: 2.0, d: 6.5 };
+  const state = { ...defaults };
+
+  const seg = buildSegmented(
+    controlsEl,
+    [
+      { label: 'Disjoint (4)', value: 'disjoint' },
+      { label: 'Ext. Touch (3)', value: 'ext' },
+      { label: 'Orthogonal (2)', value: 'ortho' },
+      { label: 'Int. Touch (1)', value: 'int' },
+      { label: 'Nested (0)', value: 'nested' },
+    ],
+    'disjoint',
+    (mode) => {
+      const { r1, r2 } = state;
+      if (mode === 'disjoint') state.d = Math.min(12, Math.round((r1 + r2 + 1.5) * 10) / 10);
+      else if (mode === 'ext') state.d = Math.min(12, Math.round((r1 + r2) * 10) / 10);
+      else if (mode === 'ortho') state.d = Math.min(12, Math.round(Math.hypot(r1, r2) * 10) / 10);
+      else if (mode === 'int') state.d = Math.max(0.2, Math.round(Math.abs(r1 - r2) * 10) / 10);
+      else state.d = Math.max(0, Math.round(Math.abs(r1 - r2) * 0.45 * 10) / 10);
+      sliders.d.setValue(state.d);
+      draw();
+    }
+  );
+
+  const sliders = buildSliders(
+    controlsEl,
+    [
+      { key: 'r1', label: 'Radius r₁', min: 1.0, max: 5.0, step: 0.2, value: state.r1, format: (v) => v.toFixed(1) },
+      { key: 'r2', label: 'Radius r₂', min: 1.0, max: 5.0, step: 0.2, value: state.r2, format: (v) => v.toFixed(1) },
+      { key: 'd', label: 'Center Distance d', min: 0.0, max: 12.0, step: 0.1, value: state.d, format: (v) => v.toFixed(1) },
+    ],
+    (key, val) => {
+      state[key] = val;
+      seg.setActive('');
+      draw();
+    }
+  );
+
+  const kpis = buildKpiStrip(kpiEl, [
+    { key: 'tangents', label: 'Common Tangents' },
+    { key: 'pos', label: 'Relative Position' },
+    { key: 'rad', label: 'Radical Axis (S₁−S₂=0)' },
+    { key: 'ortho', label: 'Orthogonality Check' },
+  ]);
+
+  function draw() {
+    const pal = getPalette();
+    const { ctx, w, h } = setupCanvas(canvas, 260);
+    clearCanvas(ctx, w, h, pal);
+
+    const { r1, r2, d } = state;
+    const sumR = r1 + r2;
+    const diffR = Math.abs(r1 - r2);
+    const eps = 0.07;
+
+    // Classify configuration
+    let nDirect = 0;
+    let nTrans = 0;
+    let posLabel = 'Disjoint Exterior';
+    if (d <= eps && diffR <= eps) {
+      nDirect = Infinity;
+      nTrans = 0;
+      posLabel = 'Coincident Circles';
+    } else if (d > sumR + eps) {
+      nDirect = 2;
+      nTrans = 2;
+      posLabel = 'Disjoint Exterior';
+    } else if (Math.abs(d - sumR) <= eps) {
+      nDirect = 2;
+      nTrans = 1;
+      posLabel = 'Externally Touching';
+    } else if (d > diffR + eps) {
+      nDirect = 2;
+      nTrans = 0;
+      posLabel = 'Intersecting (2 pts)';
+    } else if (Math.abs(d - diffR) <= eps && d > eps) {
+      nDirect = 1;
+      nTrans = 0;
+      posLabel = 'Internally Touching';
+    } else {
+      nDirect = 0;
+      nTrans = 0;
+      posLabel = 'One Inside Other';
+    }
+
+    const totalT = Number.isFinite(nDirect) ? nDirect + nTrans : Infinity;
+    const orthoTarget = Math.hypot(r1, r2);
+    const isOrtho = Math.abs(d - orthoTarget) < 0.14;
+
+    // World coords: C1 = (-d/2, 0), C2 = (+d/2, 0)
+    const padX = 18;
+    const padT = 36;
+    const padB = 18;
+    const plotW = w - padX * 2;
+    const plotH = h - padT - padB;
+    const spanX = Math.max(12, d + r1 + r2 + 3.2);
+    const spanY = Math.max(8, Math.max(r1, r2) * 2.5 + 1.6);
+    const scale = Math.min(plotW / spanX, plotH / spanY);
+    const cx = padX + plotW / 2;
+    const cy = padT + plotH / 2 + 4;
+
+    const toPx = (wx, wy) => [cx + wx * scale, cy - wy * scale];
+
+    ctx.fillStyle = pal.surface;
+    ctx.fillRect(padX, padT, plotW, plotH);
+
+    ctx.save();
+    ctx.beginPath();
+    ctx.rect(padX, padT, plotW, plotH);
+    ctx.clip();
+
+    const c1x = -d / 2;
+    const c2x = d / 2;
+    const [p1x, p1y] = toPx(c1x, 0);
+    const [p2x, p2y] = toPx(c2x, 0);
+
+    // Line of centers
+    ctx.save();
+    ctx.strokeStyle = pal.borderStrong;
+    ctx.setLineDash([4, 4]);
+    ctx.lineWidth = 1.1;
+    ctx.beginPath();
+    ctx.moveTo(padX, cy);
+    ctx.lineTo(padX + plotW, cy);
+    ctx.stroke();
+    ctx.restore();
+
+    // Radical Axis: x_R = (r1² - r2²) / (2d)
+    const hasRadical = d > 0.08;
+    const xRad = hasRadical ? (r1 * r1 - r2 * r2) / (2 * d) : null;
+    if (hasRadical) {
+      const [rx] = toPx(xRad, 0);
+      ctx.save();
+      ctx.strokeStyle = pal.danger;
+      ctx.setLineDash([6, 4]);
+      ctx.lineWidth = 1.7;
+      ctx.beginPath();
+      ctx.moveTo(rx, padT + 4);
+      ctx.lineTo(rx, padT + plotH - 4);
+      ctx.stroke();
+      ctx.restore();
+
+      ctx.fillStyle = pal.danger;
+      ctx.font = `700 8.8px ${FONT_MONO}`;
+      ctx.textAlign = rx > cx ? 'right' : 'left';
+      ctx.textBaseline = 'top';
+      ctx.fillText('Radical Axis', rx + (rx > cx ? -5 : 5), padT + 6);
+    }
+
+    // Helper to draw an extended tangent line through two world points
+    const drawTangentLine = (ax, ay, bx, by, color, dashed = false) => {
+      const [x1, y1] = toPx(ax, ay);
+      const [x2, y2] = toPx(bx, by);
+      const dx = x2 - x1;
+      const dy = y2 - y1;
+      const len = Math.hypot(dx, dy);
+      if (len < 1e-3) return;
+      const ux = dx / len;
+      const uy = dy / len;
+      const ext = 36;
+      ctx.save();
+      ctx.strokeStyle = color;
+      ctx.lineWidth = 1.5;
+      if (dashed) ctx.setLineDash([5, 3]);
+      ctx.beginPath();
+      ctx.moveTo(x1 - ux * ext, y1 - uy * ext);
+      ctx.lineTo(x2 + ux * ext, y2 + uy * ext);
+      ctx.stroke();
+      ctx.restore();
+      drawDot(ctx, x1, y1, 2.8, color, pal.surface, 1);
+      drawDot(ctx, x2, y2, 2.8, color, pal.surface, 1);
+    };
+
+    // Direct Common Tangents
+    if (nDirect === 2 && d > diffR + 1e-4) {
+      const cosA = Math.max(-1, Math.min(1, (r1 - r2) / d));
+      const sinA = Math.sqrt(Math.max(0, 1 - cosA * cosA));
+      for (const sgn of [1, -1]) {
+        const nx = cosA;
+        const ny = sgn * sinA;
+        drawTangentLine(c1x + r1 * nx, r1 * ny, c2x + r2 * nx, r2 * ny, pal.ink, false);
+      }
+    } else if (nDirect === 1) {
+      // Internally touching single vertical direct tangent
+      const tx = r1 >= r2 ? c1x + r1 : c1x - r1;
+      const [tpx] = toPx(tx, 0);
+      ctx.strokeStyle = pal.ink;
+      ctx.lineWidth = 1.7;
+      ctx.beginPath();
+      ctx.moveTo(tpx, padT + 6);
+      ctx.lineTo(tpx, padT + plotH - 6);
+      ctx.stroke();
+      drawDot(ctx, tpx, cy, 3.6, pal.ink, pal.surface, 1.2);
+    }
+
+    // Transverse Common Tangents
+    if (nTrans === 2 && d > sumR + 1e-4) {
+      const cosB = Math.max(-1, Math.min(1, (r1 + r2) / d));
+      const sinB = Math.sqrt(Math.max(0, 1 - cosB * cosB));
+      for (const sgn of [1, -1]) {
+        const nx = cosB;
+        const ny = sgn * sinB;
+        drawTangentLine(c1x + r1 * nx, r1 * ny, c2x - r2 * nx, -r2 * ny, pal.success, true);
+      }
+    } else if (nTrans === 1) {
+      // Externally touching single vertical transverse tangent (coincides with radical axis!)
+      const tx = c1x + r1;
+      const [tpx] = toPx(tx, 0);
+      ctx.strokeStyle = pal.success;
+      ctx.lineWidth = 1.9;
+      ctx.beginPath();
+      ctx.moveTo(tpx, padT + 6);
+      ctx.lineTo(tpx, padT + plotH - 6);
+      ctx.stroke();
+      drawDot(ctx, tpx, cy, 4, pal.success, pal.surface, 1.3);
+    }
+
+    // Circles S1 and S2
+    ctx.fillStyle = withAlpha(pal.ink, 0.05);
+    ctx.strokeStyle = pal.ink;
+    ctx.lineWidth = 2.1;
+    ctx.beginPath();
+    ctx.arc(p1x, p1y, r1 * scale, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.stroke();
+
+    ctx.fillStyle = withAlpha(pal.inkSecondary, 0.06);
+    ctx.strokeStyle = pal.inkSecondary;
+    ctx.lineWidth = 2.1;
+    ctx.beginPath();
+    ctx.arc(p2x, p2y, r2 * scale, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.stroke();
+
+    // If orthogonal, draw right-angle radii to upper intersection point
+    let interDeg = null;
+    if (d > diffR + 0.01 && d < sumR - 0.01) {
+      const cosTheta = Math.max(-1, Math.min(1, (r1 * r1 + r2 * r2 - d * d) / (2 * r1 * r2)));
+      interDeg = (Math.acos(cosTheta) * 180) / Math.PI;
+      if (isOrtho && xRad != null) {
+        const yInt = Math.sqrt(Math.max(0, r1 * r1 - (xRad - c1x) * (xRad - c1x)));
+        const [ix, iy] = toPx(xRad, yInt);
+        ctx.strokeStyle = pal.success;
+        ctx.lineWidth = 1.6;
+        ctx.beginPath();
+        ctx.moveTo(p1x, p1y);
+        ctx.lineTo(ix, iy);
+        ctx.lineTo(p2x, p2y);
+        ctx.stroke();
+        drawDot(ctx, ix, iy, 4.2, pal.success, pal.surface, 1.4);
+        ctx.fillStyle = pal.success;
+        ctx.font = `700 9px ${FONT_MONO}`;
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'bottom';
+        ctx.fillText('90°', ix, iy - 6);
+      }
+    }
+
+    // Centers C1, C2
+    drawDot(ctx, p1x, p1y, 3.6, pal.ink, pal.surface, 1.3);
+    drawDot(ctx, p2x, p2y, 3.6, pal.inkSecondary, pal.surface, 1.3);
+    ctx.fillStyle = pal.ink;
+    ctx.font = `700 9.5px ${FONT_MONO}`;
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'top';
+    ctx.fillText('C₁', p1x, p1y + 6);
+    ctx.fillStyle = pal.inkSecondary;
+    ctx.fillText('C₂', p2x, p2y + 6);
+
+    ctx.restore();
+
+    ctx.strokeStyle = pal.borderStrong;
+    ctx.lineWidth = 1.3;
+    ctx.strokeRect(padX, padT, plotW, plotH);
+
+    // Header pills
+    drawPillTag(ctx, 12, 8, `— Direct (${Number.isFinite(nDirect) ? nDirect : '∞'}) · -- Transv (${nTrans}) · -- Radical Axis`, pal, 'left');
+    drawPillTag(
+      ctx,
+      w - 12,
+      8,
+      isOrtho ? 'ORTHOGONAL (90°)' : `${Number.isFinite(totalT) ? totalT : '∞'} COMMON TANGENTS`,
+      pal,
+      'right',
+      isOrtho ? pal.success : pal.ink
+    );
+
+    // KPIs
+    const d2 = d * d;
+    const sumSq = r1 * r1 + r2 * r2;
+    kpis.set(
+      'tangents',
+      Number.isFinite(totalT) ? `${totalT}` : '∞',
+      Number.isFinite(nDirect) ? `${nDirect} Direct + ${nTrans} Transverse` : 'Identical circles'
+    );
+    kpis.set('pos', posLabel, `|r₁−r₂|=${diffR.toFixed(1)}, r₁+r₂=${sumR.toFixed(1)}`);
+    kpis.set(
+      'rad',
+      hasRadical ? `x = ${xRad >= 0 ? '+' : '−'}${Math.abs(xRad).toFixed(2)}` : 'Undefined (d = 0)',
+      hasRadical ? '⊥ to C₁C₂ (from midpoint)' : 'Concentric circles'
+    );
+    kpis.set(
+      'ortho',
+      isOrtho ? 'ORTHOGONAL (90°)' : interDeg != null ? `θ = ${interDeg.toFixed(1)}°` : 'Non-Intersecting',
+      `d²=${d2.toFixed(1)} vs r₁²+r₂²=${sumSq.toFixed(1)}`,
+      isOrtho ? 'success' : undefined
+    );
+  }
+
+  onRegister({
+    redraw: draw,
+    reset() {
+      Object.assign(state, defaults);
+      seg.setActive('disjoint');
+      sliders.r1.setValue(state.r1);
+      sliders.r2.setValue(state.r2);
+      sliders.d.setValue(state.d);
+      draw();
+    },
+  });
+  draw();
+}
+
+// ============================================================================
+// LAB 36: math-area — Area Between Two Curves Explorer
+// ============================================================================
+function initAreaCurvesLab({ canvas, controlsEl, kpiEl, onRegister }) {
+  const defaults = { preset: 'parabolas', a: 1.5, m: 1.0 };
+  const state = { ...defaults };
+
+  const seg = buildSegmented(
+    controlsEl,
+    [
+      { label: 'Two Parabolas', value: 'parabolas' },
+      { label: 'Parabola & Line', value: 'paraline' },
+      { label: 'Sin vs Cos [0,π]', value: 'sincos' },
+      { label: 'Circle & Chord', value: 'circlechord' },
+    ],
+    state.preset,
+    (v) => {
+      state.preset = v;
+      draw();
+    }
+  );
+
+  const sliders = buildSliders(
+    controlsEl,
+    [
+      { key: 'a', label: 'Parameter a / R', min: 0.5, max: 2.5, step: 0.1, value: state.a, format: (v) => v.toFixed(1) },
+      { key: 'm', label: 'Slope m / Chord c', min: -2.0, max: 2.0, step: 0.1, value: state.m, format: (v) => v.toFixed(1) },
+    ],
+    (key, val) => {
+      state[key] = val;
+      draw();
+    }
+  );
+
+  const kpis = buildKpiStrip(kpiEl, [
+    { key: 'area', label: 'Exact JEE Area' },
+    { key: 'formula', label: 'Analytical Formula' },
+    { key: 'inter', label: 'Intersection Points' },
+    { key: 'check', label: 'Simpson Verify' },
+  ]);
+
+  function draw() {
+    const pal = getPalette();
+    const { ctx, w, h } = setupCanvas(canvas, 260);
+    clearCanvas(ctx, w, h, pal);
+
+    const { preset, a, m } = state;
+
+    // Define curves f1(x), f2(x), exact area, domain, viewport, and intersections
+    let xMin = -1;
+    let xMax = 6;
+    let yMin = -1;
+    let yMax = 6;
+    let lo = 0;
+    let hi = 1;
+    let f1 = (x) => x;
+    let f2 = (x) => x;
+    let exactArea = 0;
+    let formulaStr = '';
+    let eqLabel = '';
+    let interPts = [];
+    let isCircleMode = false;
+    let chordY = 0;
+
+    if (preset === 'parabolas') {
+      // y² = 4ax (upper branch y = 2√(ax)) and x² = 4ay (y = x²/(4a))
+      lo = 0;
+      hi = 4 * a;
+      f1 = (x) => (x >= 0 ? 2 * Math.sqrt(a * x) : NaN);
+      f2 = (x) => (x * x) / (4 * a);
+      exactArea = (16 * a * a) / 3;
+      formulaStr = '16a² / 3';
+      eqLabel = `y²=${(4 * a).toFixed(1)}x & x²=${(4 * a).toFixed(1)}y`;
+      interPts = [
+        [0, 0],
+        [4 * a, 4 * a],
+      ];
+      xMin = -0.6 * a;
+      xMax = 4.9 * a;
+      yMin = -0.6 * a;
+      yMax = 4.9 * a;
+    } else if (preset === 'paraline') {
+      // y = x² and y = m x + a (c = a > 0 ensures 2 real roots always)
+      const D = m * m + 4 * a;
+      const sqD = Math.sqrt(D);
+      lo = (m - sqD) / 2;
+      hi = (m + sqD) / 2;
+      f1 = (x) => m * x + a;
+      f2 = (x) => x * x;
+      exactArea = (D * sqD) / 6;
+      formulaStr = '(m² + 4c)^(3/2) / 6';
+      eqLabel = `y=x² & y=${m.toFixed(1)}x+${a.toFixed(1)}`;
+      interPts = [
+        [lo, lo * lo],
+        [hi, hi * hi],
+      ];
+      const padSpan = Math.max(1.2, (hi - lo) * 0.25);
+      xMin = lo - padSpan;
+      xMax = hi + padSpan;
+      const maxYVal = Math.max(lo * lo, hi * hi, a) * 1.18 + 0.6;
+      yMin = -Math.max(0.8, maxYVal * 0.14);
+      yMax = maxYVal;
+    } else if (preset === 'sincos') {
+      // y = a sin(x) and y = a cos(x) on [0, π]
+      lo = 0;
+      hi = Math.PI;
+      f1 = (x) => a * Math.sin(x);
+      f2 = (x) => a * Math.cos(x);
+      exactArea = 2 * Math.SQRT2 * a;
+      formulaStr = '2√2 · a';
+      eqLabel = `y=${a.toFixed(1)}sin(x) & y=${a.toFixed(1)}cos(x)`;
+      const xi = Math.PI / 4;
+      interPts = [[xi, a * Math.SQRT1_2]];
+      xMin = -0.35;
+      xMax = Math.PI + 0.35;
+      yMin = -a * 1.35;
+      yMax = a * 1.35;
+    } else {
+      // Circle x² + y² = R² (R = a) and horizontal chord y = chordY
+      isCircleMode = true;
+      const R = a;
+      chordY = R * Math.max(-0.78, Math.min(0.78, m / 2.5));
+      const xHalf = Math.sqrt(Math.max(0, R * R - chordY * chordY));
+      lo = -xHalf;
+      hi = xHalf;
+      f1 = (x) => (Math.abs(x) <= R ? Math.sqrt(Math.max(0, R * R - x * x)) : NaN);
+      f2 = () => chordY;
+      const phi = Math.acos(Math.max(-1, Math.min(1, chordY / R)));
+      const theta = 2 * phi;
+      exactArea = 0.5 * R * R * (theta - Math.sin(theta));
+      formulaStr = '½R²(θ − sin θ)';
+      eqLabel = `x²+y²=${(R * R).toFixed(2)} & y=${chordY.toFixed(2)}`;
+      interPts = [
+        [-xHalf, chordY],
+        [xHalf, chordY],
+      ];
+      xMin = -R * 1.45;
+      xMax = R * 1.45;
+      yMin = -R * 1.35;
+      yMax = R * 1.35;
+    }
+
+    // Numerical Simpson's Rule verification over [lo, hi]
+    const nSimp = 100;
+    const hSimp = (hi - lo) / nSimp;
+    let simpSum = 0;
+    for (let i = 0; i <= nSimp; i++) {
+      const x = lo + i * hSimp;
+      const diff = Math.abs(f1(x) - f2(x));
+      if (!Number.isFinite(diff)) continue;
+      const wt = i === 0 || i === nSimp ? 1 : i % 2 === 1 ? 4 : 2;
+      simpSum += wt * diff;
+    }
+    const numArea = (hSimp / 3) * simpSum;
+
+    const padL = 44;
+    const padR = 18;
+    const padT = 36;
+    const padB = 28;
+    const plotW = Math.max(140, w - padL - padR);
+    const plotH = Math.max(100, h - padT - padB);
+
+    // Keep isotropic aspect for circle so circle looks perfectly round!
+    let toX;
+    let toY;
+    if (isCircleMode) {
+      const isoScale = Math.min(plotW / (xMax - xMin), plotH / (yMax - yMin));
+      const midX = padL + plotW / 2;
+      const midY = padT + plotH / 2;
+      toX = (x) => midX + x * isoScale;
+      toY = (y) => midY - y * isoScale;
+    } else {
+      toX = (x) => padL + ((x - xMin) / (xMax - xMin)) * plotW;
+      toY = (y) => h - padB - ((y - yMin) / (yMax - yMin)) * plotH;
+    }
+
+    ctx.fillStyle = pal.surface;
+    ctx.fillRect(padL, padT, plotW, plotH);
+
+    ctx.save();
+    ctx.beginPath();
+    ctx.rect(padL, padT, plotW, plotH);
+    ctx.clip();
+
+    // Subtle grid & axes
+    const ox = toX(0);
+    const oy = toY(0);
+    ctx.strokeStyle = pal.border;
+    ctx.lineWidth = 1;
+    for (let i = 1; i <= 5; i++) {
+      const gx = padL + (i / 6) * plotW;
+      const gy = padT + (i / 6) * plotH;
+      ctx.beginPath();
+      ctx.moveTo(gx, padT);
+      ctx.lineTo(gx, h - padB);
+      ctx.moveTo(padL, gy);
+      ctx.lineTo(w - padR, gy);
+      ctx.stroke();
+    }
+
+    ctx.strokeStyle = pal.borderStrong;
+    ctx.lineWidth = 1.3;
+    ctx.beginPath();
+    ctx.moveTo(padL, oy);
+    ctx.lineTo(w - padR, oy);
+    ctx.moveTo(ox, padT);
+    ctx.lineTo(ox, h - padB);
+    ctx.stroke();
+
+    // Build exact enclosed polygon path for fill + 45° monochrome hatching!
+    const shadeSteps = 120;
+    const buildEnclosedPath = () => {
+      ctx.beginPath();
+      for (let i = 0; i <= shadeSteps; i++) {
+        const x = lo + (i / shadeSteps) * (hi - lo);
+        const y = f1(x);
+        const px = toX(x);
+        const py = toY(y);
+        if (i === 0) ctx.moveTo(px, py);
+        else ctx.lineTo(px, py);
+      }
+      for (let i = shadeSteps; i >= 0; i--) {
+        const x = lo + (i / shadeSteps) * (hi - lo);
+        const y = f2(x);
+        ctx.lineTo(toX(x), toY(y));
+      }
+      ctx.closePath();
+    };
+
+    ctx.save();
+    buildEnclosedPath();
+    ctx.fillStyle = withAlpha(pal.ink, pal.isDark ? 0.14 : 0.08);
+    ctx.fill();
+    ctx.clip();
+
+    // 45° crisp monochrome hatching inside enclosed region
+    ctx.strokeStyle = withAlpha(pal.ink, pal.isDark ? 0.28 : 0.22);
+    ctx.lineWidth = 1;
+    const stepH = 8;
+    for (let d = -plotH; d < plotW + plotH; d += stepH) {
+      ctx.beginPath();
+      ctx.moveTo(padL + d, padT);
+      ctx.lineTo(padL + d - plotH, padT + plotH);
+      ctx.stroke();
+    }
+    ctx.restore();
+
+    // Draw full Curve 1 and Curve 2
+    if (isCircleMode) {
+      const rPx = Math.abs(toX(a) - toX(0));
+      ctx.strokeStyle = pal.ink;
+      ctx.lineWidth = 2.2;
+      ctx.beginPath();
+      ctx.arc(ox, oy, rPx, 0, Math.PI * 2);
+      ctx.stroke();
+
+      ctx.strokeStyle = pal.inkSecondary;
+      ctx.lineWidth = 2.0;
+      ctx.beginPath();
+      ctx.moveTo(padL, toY(chordY));
+      ctx.lineTo(w - padR, toY(chordY));
+      ctx.stroke();
+    } else {
+      const plotCurve = (fn, color, width, dash = null) => {
+        ctx.save();
+        ctx.strokeStyle = color;
+        ctx.lineWidth = width;
+        if (dash) ctx.setLineDash(dash);
+        ctx.beginPath();
+        let started = false;
+        const n = 220;
+        for (let i = 0; i <= n; i++) {
+          const x = xMin + (i / n) * (xMax - xMin);
+          const y = fn(x);
+          if (!Number.isFinite(y) || y < yMin * 2.5 || y > yMax * 2.5) {
+            started = false;
+            continue;
+          }
+          const px = toX(x);
+          const py = toY(y);
+          if (!started) {
+            ctx.moveTo(px, py);
+            started = true;
+          } else {
+            ctx.lineTo(px, py);
+          }
+        }
+        ctx.stroke();
+        ctx.restore();
+      };
+
+      plotCurve(f1, pal.ink, 2.2);
+      plotCurve(f2, pal.inkSecondary, 2.0, [6, 3]);
+
+      // Vertical boundary guides for [0, π] in sin/cos preset
+      if (preset === 'sincos') {
+        ctx.save();
+        ctx.strokeStyle = withAlpha(pal.inkMuted, 0.7);
+        ctx.setLineDash([3, 3]);
+        ctx.lineWidth = 1.1;
+        ctx.beginPath();
+        ctx.moveTo(toX(0), padT);
+        ctx.lineTo(toX(0), h - padB);
+        ctx.moveTo(toX(Math.PI), padT);
+        ctx.lineTo(toX(Math.PI), h - padB);
+        ctx.stroke();
+        ctx.restore();
+      }
+    }
+
+    // Intersection markers & coordinate labels
+    for (const [ix, iy] of interPts) {
+      const px = toX(ix);
+      const py = toY(iy);
+      drawDot(ctx, px, py, 4.8, pal.success, pal.surface, 1.6);
+      ctx.fillStyle = pal.success;
+      ctx.font = `700 8.8px ${FONT_MONO}`;
+      ctx.textAlign = px > padL + plotW * 0.72 ? 'right' : 'left';
+      ctx.textBaseline = py < padT + 26 ? 'top' : 'bottom';
+      const lbl = `(${ix.toFixed(2)}, ${iy.toFixed(2)})`;
+      ctx.fillText(lbl, px + (px > padL + plotW * 0.72 ? -6 : 6), py + (py < padT + 26 ? 6 : -5));
+    }
+
+    ctx.restore();
+
+    // Plot border & ticks
+    ctx.strokeStyle = pal.borderStrong;
+    ctx.lineWidth = 1.3;
+    ctx.strokeRect(padL, padT, plotW, plotH);
+
+    ctx.fillStyle = pal.inkMuted;
+    ctx.font = `500 9px ${FONT_MONO}`;
+    ctx.textAlign = 'right';
+    ctx.textBaseline = 'middle';
+    ctx.fillText(yMax.toFixed(1), padL - 5, padT + 4);
+    ctx.fillText(yMin.toFixed(1), padL - 5, h - padB - 2);
+
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'top';
+    ctx.fillText(xMin.toFixed(1), padL + 6, h - padB + 5);
+    ctx.fillText(preset === 'sincos' ? 'π/2' : 'x', padL + plotW / 2, h - padB + 5);
+    ctx.fillText(preset === 'sincos' ? 'π' : xMax.toFixed(1), w - padR - 6, h - padB + 5);
+
+    // Header pills
+    drawPillTag(ctx, 12, 8, eqLabel, pal, 'left');
+    drawPillTag(ctx, w - 12, 8, `Area = ${formulaStr} = ${exactArea.toFixed(3)}`, pal, 'right', pal.success);
+
+    // KPIs
+    const interSummary =
+      interPts.length >= 2
+        ? `(${interPts[0][0].toFixed(1)}, ${interPts[0][1].toFixed(1)}) & (${interPts[1][0].toFixed(1)}, ${interPts[1][1].toFixed(1)})`
+        : `(π/4, ${interPts[0][1].toFixed(2)})`;
+
+    kpis.set('area', `${exactArea.toFixed(3)} sq.u`, `Limits x ∈ [${lo.toFixed(2)}, ${hi.toFixed(2)}]`, 'success');
+    kpis.set('formula', formulaStr, 'Standard JEE shortcut');
+    kpis.set('inter', interSummary, `${interPts.length} crossing${interPts.length > 1 ? 's' : ''} marked`);
+    kpis.set('check', `${numArea.toFixed(3)} sq.u`, `|Δ| = ${Math.abs(exactArea - numArea).toFixed(4)} (Simpson)`);
+  }
+
+  onRegister({
+    redraw: draw,
+    reset() {
+      Object.assign(state, defaults);
+      seg.setActive(state.preset);
+      sliders.a.setValue(state.a);
+      sliders.m.setValue(state.m);
+      draw();
+    },
+  });
+  draw();
+}
+
 // ----------------------------------------------------------------------------
 // Lab Registry & Public Mount API
 // ----------------------------------------------------------------------------
@@ -8426,6 +11923,16 @@ const LAB_INITIALIZERS = {
   'chem-electro': initElectroLab,
   'math-quadratic': initQuadraticLab,
   'math-aod': initAodLab,
+  'phy-experimental': initExperimentalLab,
+  'phy-nlm': initNlmFrictionLab,
+  'phy-com': initComCollisionLab,
+  'phy-solids-fluids': initTorricelliLab,
+  'phy-emi': initEmiRodLab,
+  'chem-solutions': initRaoultLab,
+  'chem-bonding': initVseprLab,
+  'math-matrices': initMatricesLab,
+  'math-circles': initCirclesLab,
+  'math-area': initAreaCurvesLab,
 };
 
 export function mountConceptLab(chapterId, containerEl) {
