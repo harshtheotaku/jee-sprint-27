@@ -6861,3 +6861,52 @@ html {
   .strat-sliders { grid-template-columns: 1fr; }
   .cbt-pacing-pill { margin-left: 0; }
 }
+
+/* ==================== UX WAVE S: SMART 15-MIN DAILY REVISION DIGEST ==================== */
+.daily-digest-strip {
+  margin-bottom: 16px;
+  padding: 16px 20px;
+  border-radius: var(--radius-lg);
+  background: var(--surface);
+  border: 1px solid var(--border-strong);
+  box-shadow: var(--shadow-xs), inset 0 1px 0 rgba(255, 255, 255, 0.5);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  flex-wrap: wrap;
+}
+[data-theme="dark"] .daily-digest-strip {
+  box-shadow: var(--shadow-sm), inset 0 1px 0 rgba(255, 255, 255, 0.065);
+}
+.dd-copy h3 {
+  font-size: 16px;
+  font-weight: 700;
+  margin: 6px 0 3px;
+  color: var(--ink);
+}
+.dd-copy p {
+  font-size: 13px;
+  color: var(--ink-secondary);
+  margin: 0;
+}
+.dd-prompt-box {
+  padding: 16px 18px;
+  border-radius: 14px;
+  background: var(--surface-subtle);
+  border: 1px solid var(--border);
+  font-size: 15.5px;
+  font-weight: 600;
+  line-height: 1.55;
+  color: var(--ink);
+}
+.dd-answer-box {
+  margin-top: 12px;
+  padding: 16px 18px;
+  border-radius: 14px;
+  background: var(--surface);
+  border: 1px solid var(--primary);
+  font-size: 14.5px;
+  line-height: 1.58;
+  color: var(--ink);
+}

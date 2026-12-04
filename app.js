@@ -1684,6 +1684,12 @@ function renderDashboard() {
   }
 
   // Practice Studio status pills
+  const digestPill = document.getElementById('dailyDigestStatusPill');
+  if (digestPill) {
+    digestPill.textContent = state.dailyDigestDoneDate === todayISO()
+      ? (isHi() ? '✓ आज पूर्ण' : '✓ Done Today')
+      : (isHi() ? '10 चरण तैयार' : '10 steps ready');
+  }
   const sprintPill = document.getElementById('dailySprintStatusPill');
   if (sprintPill) {
     sprintPill.textContent = state.dailySprintDoneDate === todayISO()
@@ -7627,6 +7633,7 @@ function showQuickJumpModal() {
 
   const quickTools = [
     { id: 'eve', title: '⚡ Exam-Eve "Last 30 Minutes" Hyper-Cram (100 Facts)', meta: '30-min countdown · Top 100 must-not-forget formulas & traps', keys: 'exam eve cram last 30 min hyper' },
+    { id: 'digest', title: '☀ Smart 15-Min Daily Revision Digest (10 Steps)', meta: '4 due flashcards + 3 mistakes/traps + 3 weak-chapter formulas', keys: 'daily digest morning warmup 15 min revision' },
     { id: 'sprint', title: 'Daily 10-Q Adaptive NTA PYQ Sprint', meta: '20-min timed · 3 Phy + 4 Chem + 3 Math from weakest chapters', keys: 'daily sprint adaptive pyq 10' },
     { id: 'matrix', title: '28-Shift Real Weightage & Blind-Spot Matrix', meta: 'Real frequency from 2,134 NTA shift Qs vs your confidence', keys: 'weightage roi blind spot matrix shifts' },
     { id: 'statements', title: 'NTA Statement I/II & Assertion-Reason Sniper (150 Qs)', meta: 'Physics (60) · Chemistry (65) · Maths (25) NCERT traps', keys: 'statement assertion reason sniper trap' },
@@ -7768,6 +7775,7 @@ function showQuickJumpModal() {
       closeModal(true);
       const id = tl.dataset.qjTool;
       if (id === 'eve') openExamEveMode();
+      else if (id === 'digest') launchDailyRevisionDigest();
       else if (id === 'sprint') launchDailyAdaptiveSprint();
       else if (id === 'matrix') showWeightageMatrixModal();
       else if (id === 'statements') openStatementDrills('all');
@@ -8382,6 +8390,7 @@ function bindEvents() {
   document.getElementById('cbtSubmitBtn').addEventListener('click', () => submitCbtMock(false));
 
   // Dashboard High-Speed Practice Studio
+  document.getElementById('launchDailyDigestBtn')?.addEventListener('click', () => launchDailyRevisionDigest());
   document.getElementById('launchDailySprintBtn')?.addEventListener('click', () => launchDailyAdaptiveSprint());
   document.getElementById('launchOrgDrillBtn')?.addEventListener('click', () => openNcertDrills('organic'));
   document.getElementById('launchInorgDrillBtn')?.addEventListener('click', () => openNcertDrills('inorganic'));
@@ -8629,6 +8638,156 @@ function showConstantsModal() {
     </div>
   `);
   renderMath(document.getElementById('modalContent'));
+}
+
+async function launchDailyRevisionDigest() {
+  openModal(`<div class="empty-state" style="padding:28px;">Assembling your personalized 15-Min Daily Revision Digest…</div>`, { noAutoFocus: true });
+  await Promise.all([ensureFlashcards(isHi()), ensureShortNotes()]);
+
+  const items = [];
+  // 1. 4 Due / Weak Flashcards
+  const allCards = getAllCards();
+  const weakCards = [...allCards]
+    .sort((a, b) => {
+      const pa = state.cardProgress?.[a.id]?.intervalDays || 0;
+      const pb = state.cardProgress?.[b.id]?.intervalDays || 0;
+      const ca = getChapterState(a.chapterId)?.confidence || 3;
+      const cb = getChapterState(b.chapterId)?.confidence || 3;
+      return (pa - pb) || (ca - cb) || (Math.random() - 0.5);
+    })
+    .slice(0, 4);
+  weakCards.forEach(c => items.push({
+    kind: 'FLASHCARD',
+    subject: c.subject || 'physics',
+    subtitle: chName(c.chapterId, c.chapter || ''),
+    prompt: c.front,
+    answer: c.back,
+    cardId: c.id
+  }));
+
+  // 2. 3 Open Mistakes (or high-ROI JEE Traps if < 3 logged)
+  const openMistakes = (state.mistakes || []).filter(m => !m.resolved).slice(0, 3);
+  openMistakes.forEach(m => items.push({
+    kind: 'MISTAKE FIX',
+    subject: m.subject || 'chemistry',
+    subtitle: `${m.chapter || ''} · ${m.type || 'Error'}`,
+    prompt: m.question,
+    answer: m.fix,
+    mistakeId: m.id
+  }));
+  if (openMistakes.length < 3) {
+    const traps = allCards.filter(c => /trap|exception|ncert/i.test(c.tag || '') && !weakCards.includes(c))
+      .sort(() => Math.random() - 0.5)
+      .slice(0, 3 - openMistakes.length);
+    traps.forEach(c => items.push({
+      kind: 'JEE TRAP',
+      subject: c.subject || 'chemistry',
+      subtitle: chName(c.chapterId, c.chapter || ''),
+      prompt: c.front,
+      answer: c.back,
+      cardId: c.id
+    }));
+  }
+
+  // 3. 3 Weak-Chapter High-ROI Formulas
+  const weakNotes = [...ALL_SHORT_NOTES]
+    .sort((a, b) => (getChapterState(a.chapterId)?.confidence || 3) - (getChapterState(b.chapterId)?.confidence || 3) || (a.weight - b.weight))
+    .slice(0, 8)
+    .sort(() => Math.random() - 0.5);
+  let formAdded = 0;
+  for (const n of weakNotes) {
+    if (formAdded >= 3) break;
+    const loc = n[state.lang] || n.en;
+    const fList = loc?.formulas || [];
+    if (!fList.length) continue;
+    const f = fList[Math.floor(Math.random() * Math.min(5, fList.length))];
+    items.push({
+      kind: 'FORMULA RECALL',
+      subject: n.subject,
+      subtitle: loc.title,
+      prompt: `Recall formula: ${f.name}`,
+      answer: f.expr
+    });
+    formAdded++;
+  }
+
+  if (!items.length) {
+    closeModal();
+    showToast('Could not assemble digest right now.');
+    return;
+  }
+
+  let idx = 0, revealed = false, lockedCount = 0;
+  const renderStep = () => {
+    const total = items.length;
+    if (idx >= total) {
+      state.dailyDigestDoneDate = todayISO();
+      logStudyActivity({ mins: 15, cards: weakCards.length });
+      saveState();
+      beepDone();
+      if (ui.view === 'dashboard') renderDashboard();
+      openModal(`
+        <div style="text-align:center;padding:12px 4px;">
+          <span class="tag tier1" style="margin-bottom:10px;display:inline-flex;">DAILY DIGEST COMPLETE</span>
+          <h2 style="font-size:24px;margin:4px 0 6px;">${lockedCount} / ${total} Locked In!</h2>
+          <p class="subtitle" style="margin-bottom:18px;">+15m warmup logged to your 90-day consistency heatmap. Your brain is primed for deep PYQs.</p>
+          <div style="display:flex;gap:8px;justify-content:center;flex-wrap:wrap;">
+            <button type="button" class="btn btn-primary btn-sm" id="ddGoSprintBtn">Launch Daily 10-Q Sprint →</button>
+            <button type="button" class="btn btn-secondary btn-sm" id="ddCloseDoneBtn">Back to Dashboard</button>
+          </div>
+        </div>
+      `, { noAutoFocus: true });
+      document.getElementById('ddCloseDoneBtn')?.addEventListener('click', () => closeModal());
+      document.getElementById('ddGoSprintBtn')?.addEventListener('click', () => { closeModal(true); launchDailyAdaptiveSprint(); });
+      return;
+    }
+
+    const cur = items[idx];
+    const pct = Math.round(((idx + (revealed ? 0.5 : 0)) / total) * 100);
+    openModal(`
+      <div class="dd-modal">
+        <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:10px;">
+          <div style="display:flex;gap:6px;align-items:center;flex-wrap:wrap;">
+            <span class="tag ${cur.subject}">${escapeHTML(cur.kind)}</span>
+            <span class="pill-muted">${escapeHTML(cur.subtitle)}</span>
+          </div>
+          <div style="display:flex;gap:8px;align-items:center;">
+            <span class="fc-stats">${idx + 1} / ${total}</span>
+            <button type="button" class="btn btn-ghost btn-sm" id="ddQuitBtn">✕</button>
+          </div>
+        </div>
+        <div class="deck-mini-bar" style="margin-bottom:16px;"><div class="deck-mini-fill" style="width:${pct}%"></div></div>
+        <div class="dd-prompt-box">${renderRichText(cur.prompt)}</div>
+        ${revealed ? `
+          <div class="dd-answer-box">${renderRichText(cur.answer)}</div>
+          <div class="modal-actions" style="justify-content:space-between;margin-top:16px;">
+            <button type="button" class="btn btn-secondary" id="ddAgainBtn">Review Again</button>
+            <button type="button" class="btn btn-primary" id="ddGotItBtn">Locked In ✓ →</button>
+          </div>
+        ` : `
+          <div class="modal-actions" style="margin-top:16px;">
+            <button type="button" class="btn btn-primary" id="ddRevealBtn" style="width:100%;">Reveal Answer</button>
+          </div>
+        `}
+      </div>
+    `, { noAutoFocus: true });
+    renderMath(document.getElementById('modalContent'));
+    document.getElementById('ddQuitBtn')?.addEventListener('click', () => closeModal());
+    document.getElementById('ddRevealBtn')?.addEventListener('click', () => { revealed = true; renderStep(); });
+    document.getElementById('ddAgainBtn')?.addEventListener('click', () => {
+      items.push(cur);
+      idx++; revealed = false; renderStep();
+    });
+    document.getElementById('ddGotItBtn')?.addEventListener('click', () => {
+      lockedCount++;
+      if (cur.mistakeId) {
+        const m = state.mistakes.find(x => x.id === cur.mistakeId);
+        if (m) m.resolved = true;
+      }
+      idx++; revealed = false; renderStep();
+    });
+  };
+  renderStep();
 }
 
 let _periodicMod = null;
