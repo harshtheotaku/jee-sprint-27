@@ -1179,13 +1179,54 @@ function updateTimerUI() {
 
 function beepDone() {
   try {
-    const ctx = new (window.AudioContext || window.webkitAudioContext)();
-    const osc = ctx.createOscillator();
-    const gain = ctx.createGain();
-    osc.type = 'sine'; osc.frequency.value = 660; gain.gain.value = 0.12;
-    osc.connect(gain); gain.connect(ctx.destination);
-    osc.start(); osc.stop(ctx.currentTime + 0.35);
+    const AudioCtx = window.AudioContext || window.webkitAudioContext;
+    if (!AudioCtx) return;
+    const ctx = new AudioCtx();
+    const notes = [523.25, 659.25, 783.99];
+    notes.forEach((freq, i) => {
+      const osc = ctx.createOscillator();
+      const gain = ctx.createGain();
+      const t0 = ctx.currentTime + i * 0.14;
+      osc.type = 'sine';
+      osc.frequency.setValueAtTime(freq, t0);
+      gain.gain.setValueAtTime(0.0001, t0);
+      gain.gain.exponentialRampToValueAtTime(0.09, t0 + 0.03);
+      gain.gain.exponentialRampToValueAtTime(0.0001, t0 + 0.55);
+      osc.connect(gain);
+      gain.connect(ctx.destination);
+      osc.start(t0);
+      osc.stop(t0 + 0.6);
+    });
   } catch { /* ignore */ }
+}
+
+function showFocusCompleteModal(doneMins) {
+  if (cbt || !document.getElementById('modalBackdrop')?.hidden) return;
+  const todayMins = (state.studyLog && state.studyLog[todayISO()]?.mins) || doneMins;
+  const targetHrs = Number(state.planner?.dailyHours || 7);
+  openModal(`
+    <div style="text-align:center;padding:8px 4px;">
+      <span class="tag tier1" style="margin-bottom:10px;display:inline-flex;">FOCUS SPRINT COMPLETE</span>
+      <h2 style="font-size:24px;margin:4px 0 6px;">+${doneMins}m Deep Focus Logged</h2>
+      <p class="subtitle" style="margin-bottom:18px;">Today's study total: <strong>${todayMins}m</strong> / ${targetHrs}h goal · Added to your 90-day consistency heatmap.</p>
+      <div style="display:flex;gap:8px;justify-content:center;flex-wrap:wrap;">
+        <button type="button" class="btn btn-secondary btn-sm" id="fcBreak5Btn">Start 5m Break</button>
+        <button type="button" class="btn btn-primary btn-sm" id="fcNext25Btn">Start Next 25m Sprint →</button>
+        <button type="button" class="btn btn-ghost btn-sm" id="fcDoneModalBtn">Done</button>
+      </div>
+    </div>
+  `);
+  document.getElementById('fcDoneModalBtn')?.addEventListener('click', () => closeModal());
+  document.getElementById('fcBreak5Btn')?.addEventListener('click', () => {
+    closeModal();
+    setTimerPreset(5, 'Short Break');
+    toggleTimer();
+  });
+  document.getElementById('fcNext25Btn')?.addEventListener('click', () => {
+    closeModal();
+    setTimerPreset(25, 'focusSprint');
+    toggleTimer();
+  });
 }
 
 function toggleTimer() {
@@ -1208,6 +1249,7 @@ function toggleTimer() {
         beepDone();
         if (ui.view === 'dashboard') renderStudyHeatmap();
         showToast(isHi() ? `सत्र पूरा! +${doneMins}m स्टडी लॉग हुई।` : `Session complete! +${doneMins}m logged to your study heatmap.`);
+        showFocusCompleteModal(doneMins);
       }
     }, 1000);
   }
@@ -6316,6 +6358,7 @@ function renderPyqRunner() {
         <button class="seg-btn ${ui.pyqYearFilter === 'bookmarked' ? 'active' : ''}" data-yf="bookmarked">★ Saved (${countBm})</button>
       </div>
       <div class="toolbar-right">
+        ${filtered.some(x => !prog[x.id]) ? `<button class="btn btn-secondary btn-sm" id="pyqNextUnsolvedBtn" type="button" title="Jump to next unsolved question">Next Unsolved →</button>` : ''}
         <select id="pyqDiffSelect" class="select-input">
           <option value="all" ${ui.pyqDiffFilter === 'all' ? 'selected' : ''}>All Difficulty</option>
           <option value="Easy" ${ui.pyqDiffFilter === 'Easy' ? 'selected' : ''}>Easy</option>
@@ -6350,8 +6393,12 @@ function renderPyqRunner() {
   `;
 
   if (!q) {
-    el.innerHTML = headerHtml + filterBar + `<div class="card empty-state">${isHi() ? 'इस फ़िल्टर में कोई प्रश्न नहीं बचा!' : 'No questions in this filter! Try switching to All.'}</div>`;
+    el.innerHTML = headerHtml + filterBar + `<div class="card empty-state"><div>${isHi() ? 'इस फ़िल्टर में कोई प्रश्न नहीं बचा!' : 'No questions in this filter! Try switching to All.'}</div><button type="button" class="btn btn-secondary btn-sm empty-reset-btn" id="pyqResetFilterInlineBtn">${isHi() ? 'सभी प्रश्न दिखाएँ' : 'Show All Questions'}</button></div>`;
     wirePyqRunnerCommon();
+    document.getElementById('pyqResetFilterInlineBtn')?.addEventListener('click', () => {
+      ui.pyqYearFilter = 'all'; ui.pyqDiffFilter = 'all'; ui.pyqIndex = 0; ui.pyqSelectedOpt = null; ui.pyqChecked = false;
+      renderPyqRunner();
+    });
     return;
   }
 
@@ -6434,7 +6481,7 @@ function renderPyqRunner() {
           <span class="pill-muted">${escapeHTML(q.diff || 'Moderate')}</span>
         </div>
         <div style="display:flex;gap:6px;align-items:center;">
-          <button type="button" class="btn btn-ghost btn-sm" id="pyqRoughSheetBtn" title="Open Rough Sheet (R)">Rough (R)</button>
+          <button type="button" class="btn btn-ghost btn-sm" data-open-rough="1" title="Open Rough Sheet (R)">Rough (R)</button>
           <button type="button" class="btn btn-ghost btn-sm" id="pyqBookmarkBtn" title="Bookmark question (B)">
             ${isBookmarkedQ ? '★ Saved' : '☆ Save'}
           </button>
@@ -6471,7 +6518,20 @@ function renderPyqRunner() {
     ui.pyqBank = ui.pyqBank === 'verified' ? 'drills' : 'verified';
     openChapterPyq(ui.pyqActiveChapterId, 'all');
   });
-  document.getElementById('pyqRoughSheetBtn')?.addEventListener('click', toggleRoughSheet);
+  document.getElementById('pyqNextUnsolvedBtn')?.addEventListener('click', () => {
+    const start = ui.pyqIndex + 1;
+    let nextIdx = filtered.findIndex((x, i) => i >= start && !prog[x.id]);
+    if (nextIdx === -1) nextIdx = filtered.findIndex(x => !prog[x.id]);
+    if (nextIdx >= 0) {
+      ui.pyqIndex = nextIdx;
+      ui.pyqSelectedOpt = null;
+      ui.pyqChecked = false;
+      renderPyqRunner();
+    } else {
+      showToast(isHi() ? 'इस फ़िल्टर के सभी प्रश्न हल हो चुके हैं!' : 'All questions in this filter are solved!');
+    }
+  });
+  el.querySelectorAll('[data-open-rough]').forEach(b => b.addEventListener('click', toggleRoughSheet));
   document.getElementById('pyqBookmarkBtn')?.addEventListener('click', () => {
     if (!state.pyqBookmarks) state.pyqBookmarks = {};
     if (state.pyqBookmarks[q.id]) delete state.pyqBookmarks[q.id];
