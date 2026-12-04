@@ -293,6 +293,17 @@
         </div>
 
         <div class="dash-grid">
+          <div class="card span-2" id="dashboardTodayQueueCard">
+            <div class="card-head" style="flex-wrap:wrap;gap:8px;">
+              <div>
+                <h2 id="dashTodayTitle">Today's Study Queue</h2>
+                <p class="subtitle" id="dashTodaySub">Check off tasks or jump straight into chapter revision.</p>
+              </div>
+              <button class="link-btn" data-jump="planner">Open Study Planner →</button>
+            </div>
+            <div id="dashTodayQueueBody"></div>
+          </div>
+
           <div class="card">
             <div class="card-head">
               <h2 data-i18n="subjectReadiness">Subject Readiness</h2>
@@ -864,6 +875,8 @@
         <strong id="cbtTestTitle">Mock Test</strong>
       </div>
       <div class="cbt-topbar-right">
+        <button class="btn btn-ghost btn-sm" id="cbtFontBtn" type="button" title="Adjust CBT Question Font Size">A</button>
+        <button class="btn btn-secondary btn-sm cbt-mobile-pal-btn" id="cbtMobilePalBtn" type="button">Palette</button>
         <button class="btn btn-secondary btn-sm" id="cbtRoughSheetBtn" type="button" title="Toggle Rough Sheet Scratchpad (Shortcut: R)">Rough Sheet (R)</button>
         <div class="cbt-timer" id="cbtTimerDisplay">01:00:00</div>
         <button class="btn btn-danger btn-sm" id="cbtExitBtn" data-i18n="cbtExit">Exit</button>
@@ -896,8 +909,12 @@
         </div>
       </div>
 
-      <aside class="cbt-palette-pane">
-        <h3 data-i18n="cbtPalette">Question Palette</h3>
+      <aside class="cbt-palette-pane" id="cbtPalettePane">
+        <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:8px;">
+          <h3 data-i18n="cbtPalette" style="margin:0;">Question Palette</h3>
+          <button type="button" class="btn btn-ghost btn-sm cbt-mobile-pal-btn" id="cbtPaletteCloseBtn">✕</button>
+        </div>
+        <div class="cbt-pal-summary" id="cbtPaletteSummary"></div>
         <div class="palette-legend">
           <span><i class="pal-dot answered"></i> <span data-i18n="cbtAnswered">Answered</span></span>
           <span><i class="pal-dot not-answered"></i> <span data-i18n="cbtNotAnswered">Not Answered</span></span>

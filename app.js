@@ -463,6 +463,7 @@ let ui = {
   snActiveChapterId: null,
   snFontSize: 'md',        // 'sm' | 'md' | 'lg'
   snBlur: false,
+  cbtFont: 'md',           // 'sm' | 'md' | 'lg'
 
   // Formula Sheets (Clean NCERT Focus View)
   fsMode: 'browser',       // 'browser' | 'reader'
@@ -1258,8 +1259,93 @@ function renderContinueStrip() {
   });
 }
 
+function renderDashboardTodayQueue() {
+  const host = document.getElementById('dashTodayQueueBody');
+  const titleEl = document.getElementById('dashTodayTitle');
+  const subEl = document.getElementById('dashTodaySub');
+  if (!host) return;
+
+  const today = todayISO();
+  const tasks = (state.planner?.tasks || []).filter(tk => tk.date === today);
+  const doneCount = tasks.filter(tk => tk.done).length;
+  const remainMins = tasks.filter(tk => !tk.done).reduce((s, tk) => s + (tk.mins || 45), 0);
+
+  if (titleEl) {
+    titleEl.textContent = tasks.length
+      ? (isHi() ? `आज की अध्ययन सूची (${doneCount}/${tasks.length} पूर्ण)` : `Today's Study Queue (${doneCount}/${tasks.length} done)`)
+      : (isHi() ? 'आज की अध्ययन सूची' : "Today's Study Queue");
+  }
+  if (subEl) {
+    if (!tasks.length) {
+      subEl.textContent = isHi()
+        ? 'आज के लिए कोई लक्ष्य तय नहीं — 1 क्लिक में 14-दिन की योजना बनाएँ।'
+        : 'No tasks scheduled for today yet — generate a personalized 14-day study plan in 1 click.';
+    } else if (doneCount === tasks.length) {
+      subEl.textContent = isHi()
+        ? 'शानदार! आज के सभी लक्ष्य पूरे हो गए।'
+        : 'All scheduled tasks for today are complete — great consistency.';
+    } else {
+      const hrs = Math.floor(remainMins / 60);
+      const mins = remainMins % 60;
+      const remLabel = hrs ? `${hrs}h ${mins}m` : `${mins}m`;
+      subEl.textContent = isHi()
+        ? `लगभग ${remLabel} शेष · पूरा होने पर चेक करें या सीधे अध्याय खोलें।`
+        : `${remLabel} remaining today · Check off completed blocks or jump straight into revision.`;
+    }
+  }
+
+  if (!tasks.length) {
+    host.innerHTML = `
+      <div style="display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;padding:6px 2px 2px;">
+        <span style="font-size:13px;color:var(--ink-secondary);">${isHi() ? 'अपने कमजोर विषय और दैनिक घंटों के अनुसार स्वचालित टाइमटेबल बनाएँ।' : 'Auto-schedule high-ROI chapters based on your daily study hours & weakest subject.'}</span>
+        <button type="button" class="btn btn-primary btn-sm" id="dashBuildPlanBtn">${isHi() ? '14-दिन का प्लान बनाएँ →' : "Build Today's 14-Day Plan →"}</button>
+      </div>
+    `;
+    document.getElementById('dashBuildPlanBtn')?.addEventListener('click', () => switchView('planner'));
+    return;
+  }
+
+  host.innerHTML = `
+    <div class="dash-today-list">
+      ${tasks.map(tk => {
+        const isRev = /revise|revision/i.test(tk.action || tk.title || '');
+        const actionLabel = isRev ? (isHi() ? 'दोहराएँ' : 'Revise') : (isHi() ? 'पढ़ें' : 'Study');
+        const labelText = tk.chapterId ? chName(tk.chapterId) : (tk.title || 'Study Task');
+        const detailMeta = [tk.action || tk.subtitle || '', tk.mins ? `${tk.mins}m` : ''].filter(Boolean).join(' · ');
+        return `
+          <div class="dash-today-item ${tk.done ? 'done' : ''}">
+            <input type="checkbox" class="dash-today-chk" data-dtq-toggle="${escapeHTML(tk.id)}" ${tk.done ? 'checked' : ''} aria-label="Mark task done" />
+            <div class="dash-today-body">
+              <div class="dash-today-title">
+                ${tk.subject ? `<span class="tag ${tk.subject}" style="margin-right:6px;">${subjLabel(tk.subject)}</span>` : ''}${escapeHTML(labelText)}
+              </div>
+              ${detailMeta ? `<div class="dash-today-meta">${escapeHTML(detailMeta)}</div>` : ''}
+            </div>
+            <div class="dash-today-actions">
+              ${tk.chapterId ? `<button type="button" class="btn btn-secondary btn-sm" onclick="window.__openShortNote('${tk.chapterId}')">${actionLabel}</button>` : ''}
+            </div>
+          </div>
+        `;
+      }).join('')}
+    </div>
+  `;
+
+  host.querySelectorAll('[data-dtq-toggle]').forEach(cb => {
+    cb.addEventListener('change', () => {
+      const task = (state.planner?.tasks || []).find(x => x.id === cb.dataset.dtqToggle);
+      if (!task) return;
+      task.done = cb.checked;
+      if (task.done) logStudyActivity({ mins: Math.min(180, task.mins || 45), subject: task.subject });
+      saveState();
+      updatePlannerBadge();
+      renderDashboard();
+    });
+  });
+}
+
 function renderDashboard() {
   renderContinueStrip();
+  renderDashboardTodayQueue();
   const overall = computeSubjectStats();
   document.getElementById('kpiReadiness').textContent = `${overall.pct}%`;
   document.getElementById('kpiChaptersDone').textContent = isHi()
@@ -1936,6 +2022,7 @@ function renderShortNoteReader() {
         <a class="btn btn-primary btn-sm" href="${ytUrl}" target="_blank" rel="noopener noreferrer" title="${escapeHTML(vid.title)}">${t('snWatchPw', 'Watch Chapter Lecture ↗')}${vid.year ? " ('" + escapeHTML(vid.year.slice(-2)) + (vid.duration ? ' · ' + escapeHTML(vid.duration) : '') + ')' : ''}</a>
         <button class="btn btn-secondary btn-sm" onclick="window.__openChapterPyq('${note.chapterId}', 'latest')">${isHi() ? '100+ PYQ हल करें' : 'Solve 100+ PYQs'}</button>
         <button class="btn btn-secondary btn-sm" onclick="window.__openChapterDeck('${note.chapterId}', false)">${t('snPracticeCards', 'Practice Flashcards')}</button>
+        ${(loc.formulas || []).length >= 4 ? `<button class="btn btn-secondary btn-sm" id="snQuizFormulasBtn" type="button">⚡ ${isHi() ? 'सूत्र क्विज़' : 'Quiz Formulas'}</button>` : ''}
         <button class="btn btn-secondary btn-sm" id="snMarkRevBtn">${t('markRevised', '✓ Mark Revised')}</button>
         <button class="btn btn-ghost btn-sm" onclick="window.print()">${t('printView', 'Print / PDF')}</button>
       </div>
@@ -1970,10 +2057,15 @@ function renderShortNoteReader() {
       <div class="sn-roadmap-card" id="snSecRoadmap">
         <div class="card-head" style="margin-bottom:4px;">
           <h2>${escapeHTML(roadmap.title)}</h2>
-          <span class="pill-muted">Visual Concept Map</span>
+          <div style="display:flex;gap:6px;align-items:center;">
+            <span class="pill-muted">Visual Concept Map</span>
+            <button type="button" class="sn-fold-btn" data-sn-fold="snSecRoadmap">Collapse</button>
+          </div>
         </div>
-        <p style="font-size:12.5px;color:var(--ink-secondary);">${escapeHTML(roadmap.caption || '')}</p>
-        <div class="sn-roadmap-svg">${roadmap.svg}</div>
+        <div class="sn-fold-body">
+          <p style="font-size:12.5px;color:var(--ink-secondary);">${escapeHTML(roadmap.caption || '')}</p>
+          <div class="sn-roadmap-svg">${roadmap.svg}</div>
+        </div>
       </div>
     ` : ''}
 
@@ -2000,7 +2092,10 @@ function renderShortNoteReader() {
       <div id="snSecCompare" class="sn-compare-card">
         <div class="sn-compare-head">
           <h3>${escapeHTML(compare.title)}</h3>
-          <span class="pill-muted">${isHi() ? 'त्वरित तुलना' : 'At-a-Glance Comparison'}</span>
+          <div style="display:flex;gap:6px;align-items:center;">
+            <span class="pill-muted">${isHi() ? 'त्वरित तुलना' : 'At-a-Glance Comparison'}</span>
+            <button type="button" class="sn-fold-btn" data-sn-fold="snSecCompare">${isHi() ? 'छिपाएँ' : 'Collapse'}</button>
+          </div>
         </div>
         <div class="sn-compare-table-wrap">
           <table class="sn-compare-table">
@@ -2018,7 +2113,10 @@ function renderShortNoteReader() {
     <div id="snSecFormulas" class="card">
       <div class="card-head">
         <h2>${t('snFormulas', 'Complete Formula Sheet')}</h2>
-        <span class="pill-muted">${(loc.formulas || []).length} ${isHi() ? 'महत्वपूर्ण सूत्र' : 'key equations'}${ui.snBlur ? ' · Tap blurred formula to test recall' : ''}</span>
+        <div style="display:flex;gap:6px;align-items:center;flex-wrap:wrap;">
+          <span class="pill-muted">${(loc.formulas || []).length} ${isHi() ? 'महत्वपूर्ण सूत्र' : 'key equations'}${ui.snBlur ? ' · Tap blurred formula to test recall' : ''}</span>
+          <button type="button" class="sn-fold-btn" data-sn-fold="snSecFormulas">${isHi() ? 'छिपाएँ' : 'Collapse'}</button>
+        </div>
       </div>
       <div class="sn-formula-grid">
         ${(loc.formulas || []).map((f, fi) => `
@@ -2048,7 +2146,10 @@ function renderShortNoteReader() {
       <div class="card" id="snSecPatterns" style="margin-top:18px;">
         <div class="card-head" style="margin-bottom:4px;">
           <h2>${isHi() ? 'NTA सबसे अधिक पूछे जाने वाले प्रश्न पैटर्न' : 'NTA Most-Repeated Question Blueprints'} (${pyqPatterns.length})</h2>
-          <span class="pill-muted">Spot the Trigger → Apply 5-Sec Shortcut</span>
+          <div style="display:flex;gap:6px;align-items:center;flex-wrap:wrap;">
+            <span class="pill-muted">Spot the Trigger → Apply 5-Sec Shortcut</span>
+            <button type="button" class="sn-fold-btn" data-sn-fold="snSecPatterns">${isHi() ? 'छिपाएँ' : 'Collapse'}</button>
+          </div>
         </div>
         <div class="sn-patterns-grid">
           ${pyqPatterns.map(bp => `
@@ -2069,7 +2170,10 @@ function renderShortNoteReader() {
       <div class="card" id="snSecWorked" style="margin-top:18px;">
         <div class="card-head" style="margin-bottom:4px;">
           <h2>Solved JEE Main Examples (${workedExamples.length})</h2>
-          <span class="pill-muted">Exam-Day Method + Traps Avoided</span>
+          <div style="display:flex;gap:6px;align-items:center;flex-wrap:wrap;">
+            <span class="pill-muted">Exam-Day Method + Traps Avoided</span>
+            <button type="button" class="sn-fold-btn" data-sn-fold="snSecWorked">${isHi() ? 'छिपाएँ' : 'Collapse'}</button>
+          </div>
         </div>
         <div class="sn-worked-grid">
           ${workedExamples.map((ex, ei) => `
@@ -2167,9 +2271,27 @@ function renderShortNoteReader() {
   el.querySelectorAll('[data-sn-copy]').forEach(btn => {
     btn.addEventListener('click', () => {
       const f = (loc.formulas || [])[Number(btn.dataset.snCopy)];
-      if (f && navigator.clipboard) {
-        navigator.clipboard.writeText(`${f.name}: ${f.expr}`).then(() => showToast(isHi() ? 'सूत्र कॉपी हो गया!' : 'Formula copied!'));
+      if (f) {
+        navigator.clipboard?.writeText(`${f.name}: ${f.expr}`).catch(() => {});
+        const orig = btn.textContent;
+        btn.textContent = isHi() ? 'कॉपी ✓' : 'Copied ✓';
+        btn.disabled = true;
+        setTimeout(() => { btn.textContent = orig; btn.disabled = false; }, 1200);
       }
+    });
+  });
+  document.getElementById('snQuizFormulasBtn')?.addEventListener('click', () => {
+    const items = (loc.formulas || []).map(f => ({ label: f.name, formula: f.expr, note: '' }));
+    launchFormulaSheetQuiz({ title: loc.title, subject: note.subject }, items);
+  });
+  el.querySelectorAll('[data-sn-fold]').forEach(btn => {
+    btn.addEventListener('click', () => {
+      const sec = document.getElementById(btn.dataset.snFold);
+      if (!sec) return;
+      const folded = sec.classList.toggle('sn-section-folded');
+      btn.textContent = folded
+        ? (isHi() ? 'दिखाएँ' : 'Expand')
+        : (isHi() ? 'छिपाएँ' : 'Collapse');
     });
   });
   el.querySelectorAll('[data-sn-minifc]').forEach(card => {
@@ -3728,12 +3850,27 @@ function renderCbtQuestion() {
 
 function renderCbtPalette() {
   if (!cbt) return;
-  document.getElementById('cbtPaletteGrid').innerHTML = cbt.test.questions.map((q, i) => {
+  let answered = 0, markedCount = 0;
+  const qs = cbt.test.questions;
+  document.getElementById('cbtPaletteGrid').innerHTML = qs.map((q, i) => {
     const hasAns = cbt.responses[q.id] !== undefined && cbt.responses[q.id] !== '';
+    if (hasAns) answered++;
+    if (cbt.marked[q.id]) markedCount++;
     let cls = cbt.marked[q.id] ? 'marked' : hasAns ? 'answered' : cbt.visited[q.id] ? 'not-answered' : '';
     if (i === cbt.index) cls += ' current';
     return `<button class="pal-btn ${cls}" data-cbt-goto="${i}">${i + 1}</button>`;
   }).join('');
+  const leftCount = Math.max(0, qs.length - answered);
+  const sumEl = document.getElementById('cbtPaletteSummary');
+  if (sumEl) {
+    sumEl.innerHTML = `
+      <div class="cbt-pal-stat"><strong>${answered}</strong><span>${isHi() ? 'उत्तर दिए' : 'Answered'}</span></div>
+      <div class="cbt-pal-stat"><strong>${markedCount}</strong><span>${isHi() ? 'समीक्षा' : 'Review'}</span></div>
+      <div class="cbt-pal-stat"><strong>${leftCount}</strong><span>${isHi() ? 'शेष' : 'Left'}</span></div>
+    `;
+  }
+  const mobBtn = document.getElementById('cbtMobilePalBtn');
+  if (mobBtn) mobBtn.textContent = `${isHi() ? 'सूची' : 'Palette'} (${answered}/${qs.length})`;
 }
 
 function exitCbtMock() {
@@ -6849,7 +6986,10 @@ function bindEvents() {
     if (copyBtn) {
       const txt = `${copyBtn.dataset.copyLabel}: ${copyBtn.dataset.copyFormula}`;
       navigator.clipboard?.writeText(txt).catch(() => {});
-      showToast(isHi() ? 'सूत्र कॉपी हो गया!' : 'Formula copied!');
+      const orig = copyBtn.textContent;
+      copyBtn.textContent = isHi() ? 'कॉपी ✓' : 'Copied ✓';
+      copyBtn.disabled = true;
+      setTimeout(() => { copyBtn.textContent = orig; copyBtn.disabled = false; }, 1200);
       return;
     }
     const toCard = e.target.closest('[data-formula-to-card]');
@@ -6924,8 +7064,29 @@ function bindEvents() {
   // CBT Overlay
   document.getElementById('cbtOverlay').addEventListener('click', (e) => {
     if (!cbt) return;
-    const g = e.target.closest('[data-cbt-goto]'); if (g) { gotoCbtIndex(Number(g.dataset.cbtGoto)); return; }
+    const g = e.target.closest('[data-cbt-goto]');
+    if (g) {
+      gotoCbtIndex(Number(g.dataset.cbtGoto));
+      document.getElementById('cbtPalettePane')?.classList.remove('mobile-open');
+      return;
+    }
     const o = e.target.closest('[data-cbt-opt]'); if (o) { cbt.responses[cbt.test.questions[cbt.index].id] = Number(o.dataset.cbtOpt); renderCbtQuestion(); }
+  });
+  document.getElementById('cbtMobilePalBtn')?.addEventListener('click', () => {
+    document.getElementById('cbtPalettePane')?.classList.toggle('mobile-open');
+  });
+  document.getElementById('cbtPaletteCloseBtn')?.addEventListener('click', () => {
+    document.getElementById('cbtPalettePane')?.classList.remove('mobile-open');
+  });
+  document.getElementById('cbtFontBtn')?.addEventListener('click', () => {
+    ui.cbtFont = ui.cbtFont === 'md' ? 'lg' : ui.cbtFont === 'lg' ? 'sm' : 'md';
+    const ov = document.getElementById('cbtOverlay');
+    if (ov) {
+      ov.classList.toggle('cbt-font-lg', ui.cbtFont === 'lg');
+      ov.classList.toggle('cbt-font-sm', ui.cbtFont === 'sm');
+    }
+    const fb = document.getElementById('cbtFontBtn');
+    if (fb) fb.textContent = ui.cbtFont === 'lg' ? 'A+' : ui.cbtFont === 'sm' ? 'A−' : 'A';
   });
   document.getElementById('cbtExitBtn').addEventListener('click', exitCbtMock);
   document.getElementById('cbtRoughSheetBtn')?.addEventListener('click', toggleRoughSheet);
