@@ -1442,6 +1442,16 @@ function renderDashboard() {
   renderContinueStrip();
   renderDashboardTodayQueue();
   updateSidebarDailyGoal();
+  const greetEl = document.getElementById('heroGreetingEyebrow');
+  if (greetEl) {
+    const hr = new Date().getHours();
+    const sal = hr < 5 ? (isHi() ? 'लेट नाइट स्प्रिंट' : 'LATE NIGHT SPRINT')
+      : hr < 12 ? (isHi() ? 'सुप्रभात' : 'GOOD MORNING')
+      : hr < 17 ? (isHi() ? 'शुभ दोपहर' : 'GOOD AFTERNOON')
+      : (isHi() ? 'शुभ संध्या' : 'GOOD EVENING');
+    const daysLeft = Math.max(0, daysBetween(todayISO(), state.targetDate));
+    greetEl.textContent = `${sal} · JEE MAIN 2027 · ${daysLeft} ${isHi() ? 'दिन शेष' : 'DAYS LEFT'}`;
+  }
   const overall = computeSubjectStats();
   document.getElementById('kpiReadiness').textContent = `${overall.pct}%`;
   document.getElementById('kpiChaptersDone').textContent = isHi()
@@ -7492,6 +7502,11 @@ function bindEvents() {
     }
     if (!isTyping && !e.metaKey && !e.ctrlKey && !e.altKey) {
       if (e.key === '[') { e.preventDefault(); toggleZenSidebar(); return; }
+      if ((e.key === 'd' || e.key === 'D') && !cbt && !(ui.view === 'pyq' && ui.pyqMode === 'runner') && document.getElementById('modalBackdrop')?.hidden) {
+        e.preventDefault();
+        quickFlipLightDark();
+        return;
+      }
       if ((e.key === 'k' || e.key === 'K') && !cbt) { e.preventDefault(); showConstantsModal(); return; }
       if (e.key === '?' && !cbt) { e.preventDefault(); showShortcutsModal(); return; }
       if (e.key === 'r' || e.key === 'R') {
@@ -7542,6 +7557,15 @@ function bindEvents() {
   document.querySelectorAll('#mobileBottomNav .mb-tab').forEach(btn => {
     btn.addEventListener('click', () => switchView(btn.dataset.view));
   });
+  document.querySelectorAll('[data-kpi-jump]').forEach(card => {
+    const go = () => {
+      const target = card.dataset.kpiJump;
+      if (target === 'mistakes') { ui.mocksSubtab = 'mistake-log'; switchView('mocks'); }
+      else switchView(target);
+    };
+    card.addEventListener('click', go);
+    card.addEventListener('keydown', (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); go(); } });
+  });
   document.getElementById('desktopSidebarToggleBtn')?.addEventListener('click', toggleZenSidebar);
   document.getElementById('zenSidebarReopenBtn')?.addEventListener('click', toggleZenSidebar);
   document.getElementById('floatingTimerPill')?.addEventListener('click', toggleTimer);
@@ -7567,6 +7591,19 @@ function bindEvents() {
       if (topBtn) topBtn.hidden = top < 420;
     });
   }, { passive: true });
+}
+
+function quickFlipLightDark() {
+  const cur = state.themeConfig || { ...DEFAULT_THEME_CONFIG, mode: state.theme === 'dark' ? 'dark' : 'light' };
+  const nextMode = cur.mode === 'dark' ? 'light' : 'dark';
+  const nextPreset = cur.presetId === 'custom'
+    ? 'custom'
+    : (nextMode === 'dark' ? 'dark-titanium' : 'light-paper');
+  state.theme = nextMode;
+  state.themeConfig = { ...cur, mode: nextMode, presetId: nextPreset };
+  applyTheme();
+  saveState();
+  showToast(nextMode === 'dark' ? (isHi() ? 'डार्क मोड चालू' : 'Switched to Dark mode') : (isHi() ? 'लाइट मोड चालू' : 'Switched to Light mode'));
 }
 
 function toggleZenSidebar() {
@@ -7613,6 +7650,7 @@ function showConstantsModal() {
 function showShortcutsModal() {
   const rows = [
     ['Quick Jump (Chapters, Labs, Tools)', '⌘K / Ctrl+K'],
+    ['Quick Flip Dark / Light Mode', 'D'],
     ['Zen Focus Mode (Collapse Sidebar)', '['],
     ['Physical Constants Reference', 'K'],
     ['Exam-Hall Rough Sheet (CBT / PYQ / NVT)', 'R'],

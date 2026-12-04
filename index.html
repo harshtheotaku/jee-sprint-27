@@ -182,7 +182,7 @@
         <div class="hero-banner">
           <div class="hero-copy">
             <div class="hero-eyebrow-row">
-              <span class="hero-eyebrow" data-i18n="heroEyebrow">JEE MAIN 2027 · JANUARY</span>
+              <span class="hero-eyebrow" id="heroGreetingEyebrow" data-i18n="heroEyebrow">JEE MAIN 2027 · JANUARY</span>
               <button class="hero-sync-pill" id="heroSyncBtn" type="button" title="Automatic Sync Status">
                 <i class="sync-dot local" id="heroSyncDot"></i>
                 <span id="heroSyncLabel">Auto-Saved</span>
@@ -217,7 +217,7 @@
         <div class="continue-strip" id="continueStudyStrip" hidden></div>
 
         <div class="kpi-grid">
-          <div class="kpi-card">
+          <div class="kpi-card kpi-clickable" data-kpi-jump="syllabus" role="button" tabindex="0" title="Open Syllabus Tracker">
             <div class="kpi-top">
               <span class="kpi-label" data-i18n="kpiReadiness">Weighted Readiness</span>
               <span class="kpi-icon-well">
@@ -228,7 +228,7 @@
             <span class="kpi-foot" id="kpiChaptersDone">0 / 63 chapters done</span>
           </div>
 
-          <div class="kpi-card">
+          <div class="kpi-card kpi-clickable" data-kpi-jump="flashcards" role="button" tabindex="0" title="Open Flashcards Bank">
             <div class="kpi-top">
               <span class="kpi-label" data-i18n="kpiCards">Flashcards Bank</span>
               <span class="kpi-icon-well">
@@ -239,7 +239,7 @@
             <span class="kpi-foot" id="kpiReviewedToday">0 reviewed today</span>
           </div>
 
-          <div class="kpi-card">
+          <div class="kpi-card kpi-clickable" data-kpi-jump="mocks" role="button" tabindex="0" title="Open NTA Mocks & Score History">
             <div class="kpi-top">
               <span class="kpi-label" data-i18n="kpiLatestMock">Latest Mock Score</span>
               <span class="kpi-icon-well">
@@ -250,7 +250,7 @@
             <span class="kpi-foot" id="kpiEstPercentile">Take or log a mock</span>
           </div>
 
-          <div class="kpi-card">
+          <div class="kpi-card kpi-clickable" data-kpi-jump="mistakes" role="button" tabindex="0" title="Open Mistake Notebook">
             <div class="kpi-top">
               <span class="kpi-label" data-i18n="kpiOpenMistakes">Open Mistakes</span>
               <span class="kpi-icon-well rose">

@@ -263,6 +263,17 @@ export function openThemeStudioModal({ getConfig, onUpdate, openModal, closeModa
           <button type="button" class="ts-mode-btn ${mode === 'light' ? 'active' : ''}" data-ts-mode="light">☀ ${isHi ? 'लाइट' : 'Light'}</button>
         </div>
 
+        <div class="ts-live-sample" id="tsLiveSample" style="background:${activePal.bg};border-color:${rgbaHex(activePal.text, 0.16)};">
+          <div class="ts-live-sample-card" style="background:${activePal.surface};border-color:${rgbaHex(activePal.text, 0.14)};color:${activePal.text};">
+            <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;">
+              <span class="ts-sample-badge" style="background:${rgbaHex(activePal.accent, mode === 'dark' ? 0.18 : 0.12)};color:${activePal.accent};">PHYSICS · TIER 1</span>
+              <span class="ts-sample-btn" style="background:${activePal.accent};color:${contrastInk(activePal.accent)};">Start Sprint →</span>
+            </div>
+            <div class="ts-sample-title">Electrostatics &amp; Gauss's Law</div>
+            <div class="ts-sample-sub" style="color:${mixHex(activePal.text, activePal.surface, mode === 'dark' ? 0.38 : 0.44)};">Φ = q_in / ε₀ · Live preview of your active surface, ink &amp; accent</div>
+          </div>
+        </div>
+
         <div class="ts-grid">
           ${presets.map(p => cardMarkup(p, !isCustom && (cfg.presetId === p.id || (!presets.some(x => x.id === cfg.presetId) && p.id === presets[0].id)))).join('')}
           ${customPreview}
@@ -387,6 +398,29 @@ export function openThemeStudioModal({ getConfig, onUpdate, openModal, closeModa
         const ok = cr >= 4.5;
         crEl.className = `ts-contrast-pill ${ok ? 'ok' : 'warn'}`;
         crEl.textContent = `${ok ? 'AA ✓' : 'Low contrast'} · ${cr.toFixed(1)}:1`;
+      }
+      const smp = root.querySelector('#tsLiveSample');
+      if (smp) {
+        smp.style.background = nextCustom.bg;
+        smp.style.borderColor = rgbaHex(nextCustom.text, 0.16);
+        const sc = smp.querySelector('.ts-live-sample-card');
+        if (sc) {
+          sc.style.background = nextCustom.surface;
+          sc.style.borderColor = rgbaHex(nextCustom.text, 0.14);
+          sc.style.color = nextCustom.text;
+        }
+        const sb = smp.querySelector('.ts-sample-badge');
+        if (sb) {
+          sb.style.background = rgbaHex(nextCustom.accent, m === 'dark' ? 0.18 : 0.12);
+          sb.style.color = nextCustom.accent;
+        }
+        const sbtn = smp.querySelector('.ts-sample-btn');
+        if (sbtn) {
+          sbtn.style.background = nextCustom.accent;
+          sbtn.style.color = contrastInk(nextCustom.accent);
+        }
+        const ssub = smp.querySelector('.ts-sample-sub');
+        if (ssub) ssub.style.color = mixHex(nextCustom.text, nextCustom.surface, m === 'dark' ? 0.38 : 0.44);
       }
       if (reRenderFull) renderStudio();
     };

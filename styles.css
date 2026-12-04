@@ -5984,3 +5984,152 @@ textarea:focus-visible,
 @media print {
   .mobile-bottom-bar { display: none !important; }
 }
+
+/* ==================== UX WAVE G: APPLE / LINEAR-GRADE PREMIUM VISUAL CRAFT ==================== */
+/* Tabular numerals across all live counters, scores & timers */
+.kpi-value,
+.countdown-num,
+.hero-ring-pct,
+.timer-display,
+.cbt-timer,
+.nav-badge,
+.fc-stats,
+.mode-cnt {
+  font-variant-numeric: tabular-nums;
+}
+
+/* Crisp 1px top-edge specular polish & refined card elevation */
+.card,
+.kpi-card,
+.practice-studio-card,
+.deck-card,
+.sn-topic-card,
+.fs-ncert-card,
+.pyq-question-card,
+.welcome-setup-card,
+.modal {
+  box-shadow: var(--shadow-xs), inset 0 1px 0 rgba(255, 255, 255, 0.55);
+}
+[data-theme="dark"] .card,
+[data-theme="dark"] .kpi-card,
+[data-theme="dark"] .practice-studio-card,
+[data-theme="dark"] .deck-card,
+[data-theme="dark"] .sn-topic-card,
+[data-theme="dark"] .fs-ncert-card,
+[data-theme="dark"] .pyq-question-card,
+[data-theme="dark"] .welcome-setup-card,
+[data-theme="dark"] .modal {
+  box-shadow: var(--shadow-sm), inset 0 1px 0 rgba(255, 255, 255, 0.065);
+}
+
+/* Interactive Clickable KPI Cards */
+.kpi-clickable {
+  cursor: pointer;
+  position: relative;
+  transition: transform 0.16s cubic-bezier(0.22, 1, 0.36, 1), border-color 0.16s ease, box-shadow 0.16s ease;
+}
+.kpi-clickable::after {
+  content: '↗';
+  position: absolute;
+  right: 16px;
+  bottom: 14px;
+  font-size: 12px;
+  color: var(--ink-muted);
+  opacity: 0;
+  transform: translate(-3px, 3px);
+  transition: opacity 0.16s ease, transform 0.16s ease;
+}
+.kpi-clickable:hover {
+  transform: translateY(-2px);
+  border-color: var(--border-strong);
+  box-shadow: var(--shadow-md);
+}
+.kpi-clickable:hover::after {
+  opacity: 0.9;
+  transform: translate(0, 0);
+}
+
+/* Smooth View Entrance Transition */
+@keyframes viewEnter {
+  from { opacity: 0; transform: translateY(6px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+.view.active {
+  animation: viewEnter 0.18s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+/* Tactile Micro-Press on Controls */
+.btn:active:not(:disabled),
+.seg-btn:active,
+.nav-item:active,
+.mb-tab:active,
+.ts-card:active,
+.pyq-opt:active:not(:disabled),
+.cbt-opt-btn:active,
+.kpi-clickable:active {
+  transform: scale(0.985);
+}
+.reduce-motion .view.active {
+  animation: none !important;
+}
+.reduce-motion .btn:active,
+.reduce-motion .kpi-clickable:hover,
+.reduce-motion .kpi-clickable:active {
+  transform: none !important;
+}
+
+/* Minimal Refined Scrollbars */
+::-webkit-scrollbar {
+  width: 7px;
+  height: 7px;
+}
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+::-webkit-scrollbar-thumb {
+  background: var(--border-strong);
+  border-radius: 999px;
+}
+::-webkit-scrollbar-thumb:hover {
+  background: var(--ink-muted);
+}
+
+/* Theme Studio Live Mini App Preview Strip */
+.ts-live-sample {
+  padding: 10px;
+  border-radius: 14px;
+  border: 1px solid var(--border);
+  margin-bottom: 14px;
+  transition: background 0.14s ease, border-color 0.14s ease;
+}
+.ts-live-sample-card {
+  padding: 12px 14px;
+  border-radius: 10px;
+  border: 1px solid var(--border);
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  transition: background 0.14s ease, color 0.14s ease;
+}
+.ts-sample-badge {
+  font-size: 9.5px;
+  font-weight: 700;
+  letter-spacing: 0.05em;
+  padding: 2px 7px;
+  border-radius: 999px;
+}
+.ts-sample-btn {
+  font-size: 10.5px;
+  font-weight: 700;
+  padding: 3px 9px;
+  border-radius: 999px;
+}
+.ts-sample-title {
+  font-size: 13.5px;
+  font-weight: 700;
+  letter-spacing: -0.01em;
+}
+.ts-sample-sub {
+  font-size: 11px;
+  line-height: 1.4;
+}
