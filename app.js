@@ -43,6 +43,7 @@ let PYQ_PATTERNS = {};
 let NCERT_ORGANIC_DRILLS = [];
 let NCERT_INORGANIC_DRILLS = [];
 let STATEMENT_DRILLS = [];
+let MATCH_DRILLS = [];
 let ORGANIC_CHAINS = [];
 let EXAM_EVE_100 = [];
 let EXAM_EVE_CATEGORIES = [];
@@ -54,7 +55,9 @@ const CONCEPT_LAB_CHAPTERS = new Set([
   'phy-gravitation', 'chem-kinetics', 'chem-equilibrium',
   'math-complex', 'math-vectors', 'math-prob',
   'phy-rotation', 'phy-current', 'phy-magnetism', 'phy-semiconductors',
-  'chem-atomic', 'chem-electro', 'math-quadratic', 'math-aod'
+  'chem-atomic', 'chem-electro', 'math-quadratic', 'math-aod',
+  'phy-experimental', 'phy-nlm', 'phy-com', 'phy-solids-fluids', 'phy-emi',
+  'chem-solutions', 'chem-bonding', 'math-matrices', 'math-circles', 'math-area'
 ]);
 
 const _loaded = {
@@ -70,6 +73,7 @@ const _loaded = {
   vaultPro: false,
   ncertDrills: false,
   statementDrills: false,
+  matchDrills: false,
   organicChains: false,
   examEve: false,
   conceptLabs: false,
@@ -234,11 +238,12 @@ async function ensureVaultPro() {
   if (!_inflight.vaultPro) {
     _inflight.vaultPro = Promise.all([
       import('./data/chapter_vault_pro.js').catch(() => ({})),
+      import('./data/roadmaps_part2.js').catch(() => ({})),
       import('./data/pyq_patterns.js').catch(() => ({}))
-    ]).then(([m, pm]) => {
+    ]).then(([m, r2, pm]) => {
       WORKED_EXAMPLES = m.WORKED_EXAMPLES || {};
       EXTRA_COMPARE_TABLES = m.EXTRA_COMPARE_TABLES || {};
-      CONCEPT_ROADMAPS = m.CONCEPT_ROADMAPS || {};
+      CONCEPT_ROADMAPS = { ...(m.CONCEPT_ROADMAPS || {}), ...(r2.CONCEPT_ROADMAPS_PART2 || {}) };
       PYQ_PATTERNS = pm.PYQ_PATTERNS || {};
       _loaded.vaultPro = true;
     }).catch(() => { _loaded.vaultPro = true; }).finally(() => { delete _inflight.vaultPro; });
@@ -267,6 +272,17 @@ async function ensureStatementDrills() {
     }).catch(() => { _loaded.statementDrills = true; }).finally(() => { delete _inflight.statementDrills; });
   }
   return _inflight.statementDrills;
+}
+
+async function ensureMatchDrills() {
+  if (_loaded.matchDrills) return;
+  if (!_inflight.matchDrills) {
+    _inflight.matchDrills = import('./data/match_drills.js').then(m => {
+      MATCH_DRILLS = m.MATCH_DRILLS || [];
+      _loaded.matchDrills = true;
+    }).catch(() => { _loaded.matchDrills = true; }).finally(() => { delete _inflight.matchDrills; });
+  }
+  return _inflight.matchDrills;
 }
 
 async function ensureOrganicChains() {
@@ -355,6 +371,7 @@ function defaultState() {
     dailySprintDoneDate: null,
     ncertDrillProgress: {}, // { [drillId]: 'correct' | 'wrong' }
     statementProgress: {},  // { [stmtId]: 'correct' | 'wrong' }
+    matchProgress: {},      // { [matchId]: 'correct' | 'wrong' }
     chainProgress: {},      // { [chainId]: true }
     examEveLocked: {}       // { [eveId]: true }
   };
@@ -433,6 +450,13 @@ let ui = {
   stmtIndex: 0,
   stmtSelected: null,
   stmtStreak: 0,
+
+  // 60 NTA Match-the-List (List I <-> List II)
+  matchSubject: 'all',
+  matchOnlyUnmastered: false,
+  matchIndex: 0,
+  matchSelected: null,
+  matchStreak: 0,
 
   // 40 Multi-Step Organic Synthesis Chains
   chainCategory: 'all',
@@ -783,7 +807,7 @@ function applyInitialHashRoute() {
     ui.fcMode = 'player'; ui.fcActiveChapterId = parts[1];
   } else if (parts[0] === 'pyq' && parts[1]) {
     if (parts[1] === 'runner' && parts[2]) { ui.pyqMode = 'runner'; ui.pyqActiveChapterId = parts[2]; }
-    else if (['verified', 'statements', 'chains', 'ncert', 'drills'].includes(parts[1])) { ui.pyqBank = parts[1]; }
+    else if (['verified', 'statements', 'match', 'chains', 'ncert', 'drills'].includes(parts[1])) { ui.pyqBank = parts[1]; }
   } else if (parts[0] === 'notes' && parts[1]) {
     ui.fsMode = 'reader'; ui.fsActiveSheetId = parts[1];
   } else if (parts[0] === 'mocks' && parts[1]) {
@@ -2850,11 +2874,12 @@ function renderFormulaFocusReader() {
         <h1 class="fs-focus-title">${escapeHTML(sheet.title)}</h1>
         <p class="fs-focus-sub">${escapeHTML(sheet.summary || '')}</p>
         <div class="fs-focus-actions">
+          ${items.length >= 4 ? `<button class="btn btn-primary btn-sm" id="fsQuizSheetBtn" type="button">⚡ Quiz This Sheet (${Math.min(10, items.length)} Qs)</button>` : ''}
           <button class="btn btn-secondary btn-sm" id="fsReaderBlurBtn">${ui.blurMode ? 'Recall Blur: ON' : 'Recall Blur: OFF'}</button>
           ${sheet.syllabusId ? `<button class="btn btn-secondary btn-sm" onclick="window.__openShortNote('${sheet.syllabusId}')">Short Notes</button>` : ''}
           ${sheet.syllabusId ? `<button class="btn btn-secondary btn-sm" onclick="window.__openChapterDeck('${sheet.syllabusId}', false)">Flashcards</button>` : ''}
           ${sheet.syllabusId ? `<button class="btn btn-secondary btn-sm" id="fsReaderRevBtn">✓ Mark Revised</button>` : ''}
-          <button class="btn btn-ghost btn-sm" onclick="window.print()">Print</button>
+          <button class="btn btn-ghost btn-sm" onclick="window.print()">A4 PDF</button>
         </div>
       </div>
 
@@ -2906,6 +2931,9 @@ function renderFormulaFocusReader() {
     document.body.classList.toggle('blur-mode', ui.blurMode);
     renderFormulaFocusReader();
   });
+  document.getElementById('fsQuizSheetBtn')?.addEventListener('click', () => {
+    launchFormulaSheetQuiz(sheet, items);
+  });
   document.getElementById('fsReaderRevBtn')?.addEventListener('click', () => {
     if (!sheet.syllabusId) return;
     const cur = getChapterState(sheet.syllabusId);
@@ -2914,6 +2942,102 @@ function renderFormulaFocusReader() {
     showToast('Marked revised!');
     renderFormulaFocusReader();
   });
+}
+
+function launchFormulaSheetQuiz(sheet, items) {
+  const pool = items
+    .map(it => ({
+      label: it.label,
+      eq: (Array.isArray(it.lines) && it.lines.length) ? it.lines[0].eq : String(it.formula || '').split('\n')[0],
+      note: it.note || ''
+    }))
+    .filter(x => x.label && x.eq);
+  if (pool.length < 4) { showToast('Need at least 4 formulas on this sheet to quiz.'); return; }
+
+  const shuffled = [...pool].sort(() => Math.random() - 0.5).slice(0, Math.min(10, pool.length));
+  let idx = 0, score = 0, picked = null;
+
+  const buildOpts = (target) => {
+    const distractors = pool.filter(x => x.label !== target.label && x.eq !== target.eq)
+      .sort(() => Math.random() - 0.5)
+      .slice(0, 3);
+    const all = [target, ...distractors].sort(() => Math.random() - 0.5);
+    return { all, correctIdx: all.indexOf(target) };
+  };
+  let curOpts = buildOpts(shuffled[0]);
+
+  const renderModalQ = () => {
+    const host = document.getElementById('fquizModalBody');
+    if (!host) return;
+    if (idx >= shuffled.length) {
+      const pct = Math.round((score / shuffled.length) * 100);
+      host.innerHTML = `
+        <div class="empty-state" style="padding:24px 12px;">
+          <h3 style="font-size:22px;margin-bottom:6px;">${score} / ${shuffled.length} (${pct}%)</h3>
+          <p style="margin-bottom:16px;">${pct >= 80 ? 'Sharp formula recall!' : 'Review the blurred sheet once more to lock these in.'}</p>
+          <div style="display:flex;gap:8px;justify-content:center;">
+            <button type="button" class="btn btn-primary btn-sm" id="fqRestartBtn">Quiz Again</button>
+            <button type="button" class="btn btn-secondary btn-sm" id="fqCloseBtn">Done</button>
+          </div>
+        </div>
+      `;
+      document.getElementById('fqRestartBtn')?.addEventListener('click', () => { idx = 0; score = 0; picked = null; curOpts = buildOpts(shuffled[0]); renderModalQ(); });
+      document.getElementById('fqCloseBtn')?.addEventListener('click', () => closeModal());
+      return;
+    }
+    const target = shuffled[idx];
+    const letters = ['A', 'B', 'C', 'D'];
+    host.innerHTML = `
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;">
+        <span class="pill-muted">Formula ${idx + 1} / ${shuffled.length}</span>
+        <span class="fc-stats">Score: ${score}/${idx + (picked !== null ? 1 : 0)}</span>
+      </div>
+      <div style="font-size:15.5px;font-weight:700;margin-bottom:12px;color:var(--ink);">Pick the exact equation for: <span style="text-decoration:underline;">${escapeHTML(target.label)}</span></div>
+      <div style="display:flex;flex-direction:column;gap:8px;">
+        ${curOpts.all.map((o, oi) => {
+          let cls = '';
+          if (picked !== null) {
+            if (oi === curOpts.correctIdx) cls = 'correct';
+            else if (oi === picked) cls = 'wrong';
+          }
+          return `<button type="button" class="fquiz-opt ${cls}" data-fq-opt="${oi}" ${picked !== null ? 'disabled' : ''}>
+            <strong>(${letters[oi]})</strong> ${escapeHTML(o.eq)}
+          </button>`;
+        }).join('')}
+      </div>
+      ${picked !== null ? `
+        <div class="ncert-note-box" style="margin-top:12px;">
+          <strong>${picked === curOpts.correctIdx ? '✓ Correct!' : `✕ Correct: (${letters[curOpts.correctIdx]})`}</strong>
+          ${target.note ? `<br/>${escapeHTML(target.note)}` : ''}
+        </div>
+        <div style="display:flex;justify-content:flex-end;margin-top:12px;">
+          <button type="button" class="btn btn-primary btn-sm" id="fqNextBtn">${idx === shuffled.length - 1 ? 'See Score →' : 'Next Formula →'}</button>
+        </div>
+      ` : ''}
+    `;
+    renderMath(host);
+    host.querySelectorAll('[data-fq-opt]').forEach(btn => {
+      btn.addEventListener('click', () => {
+        if (picked !== null) return;
+        picked = Number(btn.dataset.fqOpt);
+        if (picked === curOpts.correctIdx) score++;
+        logStudyActivity({ mins: 1, cards: 1, subject: sheet.subject });
+        renderModalQ();
+      });
+    });
+    document.getElementById('fqNextBtn')?.addEventListener('click', () => {
+      idx++; picked = null;
+      if (idx < shuffled.length) curOpts = buildOpts(shuffled[idx]);
+      renderModalQ();
+    });
+  };
+
+  openModal(`
+    <h2 style="margin-bottom:4px;">⚡ Formula Active-Recall Quiz</h2>
+    <p class="subtitle" style="margin-bottom:14px;">${escapeHTML(sheet.title)}</p>
+    <div id="fquizModalBody"></div>
+  `);
+  renderModalQ();
 }
 
 // ==================== NTA MOCKS, CBT ENGINE & AUTO-ANALYZER (BILINGUAL) ====================
@@ -4067,6 +4191,7 @@ function renderPyqBrowser() {
   const grid = document.getElementById('pyqChapterGrid');
   const ncertStage = document.getElementById('ncertDrillStage');
   const stmtStage = document.getElementById('statementDrillStage');
+  const matchStage = document.getElementById('matchDrillStage');
   const chainStage = document.getElementById('organicChainStage');
   const pyqToolbar = document.querySelector('#pyqBrowserView .toolbar');
   const bankSub = document.getElementById('pyqBankSubtitle');
@@ -4075,6 +4200,7 @@ function renderPyqBrowser() {
     if (grid) grid.hidden = true;
     if (pyqToolbar) pyqToolbar.hidden = true;
     if (stmtStage) stmtStage.hidden = true;
+    if (matchStage) matchStage.hidden = true;
     if (chainStage) chainStage.hidden = true;
     if (ncertStage) ncertStage.hidden = false;
     if (bankSub) {
@@ -4090,6 +4216,7 @@ function renderPyqBrowser() {
     if (grid) grid.hidden = true;
     if (pyqToolbar) pyqToolbar.hidden = true;
     if (ncertStage) ncertStage.hidden = true;
+    if (matchStage) matchStage.hidden = true;
     if (chainStage) chainStage.hidden = true;
     if (stmtStage) stmtStage.hidden = false;
     if (bankSub) {
@@ -4101,11 +4228,28 @@ function renderPyqBrowser() {
     return;
   }
 
+  if (ui.pyqBank === 'match') {
+    if (grid) grid.hidden = true;
+    if (pyqToolbar) pyqToolbar.hidden = true;
+    if (ncertStage) ncertStage.hidden = true;
+    if (stmtStage) stmtStage.hidden = true;
+    if (chainStage) chainStage.hidden = true;
+    if (matchStage) matchStage.hidden = false;
+    if (bankSub) {
+      bankSub.textContent = isHi()
+        ? '60 NTA सूची-मिलान (List-I ↔ List-II) प्रश्न — भौतिकी (20), रसायन (20), गणित (20)।'
+        : '60 NTA JEE Main 2024–2026 pattern Match-the-List (List-I ↔ List-II) matrix drills across Physics, Chemistry & Maths.';
+    }
+    renderMatchDrillTrainer();
+    return;
+  }
+
   if (ui.pyqBank === 'chains') {
     if (grid) grid.hidden = true;
     if (pyqToolbar) pyqToolbar.hidden = true;
     if (ncertStage) ncertStage.hidden = true;
     if (stmtStage) stmtStage.hidden = true;
+    if (matchStage) matchStage.hidden = true;
     if (chainStage) chainStage.hidden = false;
     if (bankSub) {
       bankSub.textContent = isHi()
@@ -4120,6 +4264,7 @@ function renderPyqBrowser() {
   if (pyqToolbar) pyqToolbar.hidden = false;
   if (ncertStage) ncertStage.hidden = true;
   if (stmtStage) stmtStage.hidden = true;
+  if (matchStage) matchStage.hidden = true;
   if (chainStage) chainStage.hidden = true;
 
   const byChapter = {};
@@ -4560,6 +4705,175 @@ function wireStmtControls(filtered, currentItem = null) {
     ui.stmtIndex = (ui.stmtIndex + 1) % filtered.length;
     ui.stmtSelected = null;
     renderStatementDrillTrainer();
+  });
+}
+
+async function renderMatchDrillTrainer() {
+  const stage = document.getElementById('matchDrillStage');
+  if (!stage) return;
+  if (!_loaded.matchDrills) {
+    renderLoadingBox(stage, 'Loading 60 NTA Match-the-List Drills…');
+    await ensureMatchDrills();
+  }
+  if (!MATCH_DRILLS.length) {
+    stage.innerHTML = `<div class="card empty-state">Match-the-List drill bank is still loading — please try again shortly.</div>`;
+    return;
+  }
+
+  const prog = state.matchProgress || {};
+  const filtered = MATCH_DRILLS.filter(d => {
+    if (ui.matchSubject !== 'all' && d.subject !== ui.matchSubject) return false;
+    if (ui.matchOnlyUnmastered && prog[d.id] === 'correct') return false;
+    return true;
+  });
+  if (ui.matchIndex >= filtered.length) ui.matchIndex = Math.max(0, filtered.length - 1);
+  const item = filtered[ui.matchIndex];
+  const mastered = MATCH_DRILLS.filter(d => prog[d.id] === 'correct').length;
+  const letters = ['A', 'B', 'C', 'D'];
+
+  const topBar = `
+    <div class="ncert-drill-bar">
+      <div class="segmented" id="matchSubjTabs">
+        <button class="seg-btn ${ui.matchSubject === 'all' ? 'active' : ''}" data-msubj="all">${t('all', 'All')} (${MATCH_DRILLS.length})</button>
+        <button class="seg-btn ${ui.matchSubject === 'physics' ? 'active' : ''}" data-msubj="physics">${subjLabel('physics')}</button>
+        <button class="seg-btn ${ui.matchSubject === 'chemistry' ? 'active' : ''}" data-msubj="chemistry">${subjLabel('chemistry')}</button>
+        <button class="seg-btn ${ui.matchSubject === 'maths' ? 'active' : ''}" data-msubj="maths">${subjLabel('maths')}</button>
+      </div>
+      <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;">
+        <button class="btn btn-secondary btn-sm ${ui.matchOnlyUnmastered ? 'active' : ''}" id="matchUnmasteredBtn" type="button">
+          ${ui.matchOnlyUnmastered ? 'Showing: Unmastered' : 'Filter: Unmastered'}
+        </button>
+        <button class="btn btn-ghost btn-sm" id="matchShuffleBtn" type="button">⇄ Shuffle</button>
+        <span class="fc-stats">${mastered}/${MATCH_DRILLS.length} mastered · Streak ${ui.matchStreak}</span>
+      </div>
+    </div>
+  `;
+
+  if (!item) {
+    stage.innerHTML = `<div class="ncert-drill-shell">${topBar}<div class="card empty-state" style="padding:36px 20px;">All Match-the-List questions in this filter are mastered!</div></div>`;
+    wireMatchControls(filtered);
+    return;
+  }
+
+  const picked = ui.matchSelected;
+  const revealed = picked !== null;
+  const isRight = revealed && picked === item.answer;
+
+  stage.innerHTML = `
+    <div class="ncert-drill-shell">
+      ${topBar}
+      <div class="ncert-drill-card">
+        <div class="ncert-drill-meta">
+          <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;">
+            <span class="tag ${item.subject}">${subjLabel(item.subject)}</span>
+            <span class="tag tier1">Match List-I ↔ List-II</span>
+            <span class="pill-muted">${escapeHTML(chName(item.chapterId))}</span>
+            ${prog[item.id] === 'correct' ? `<span class="tag tier1">✓ Mastered</span>` : ''}
+          </div>
+          <span class="pill-muted" style="font-family:'JetBrains Mono',monospace;">Q ${ui.matchIndex + 1} / ${filtered.length}</span>
+        </div>
+
+        <div class="ncert-drill-prompt">${escapeHTML(item.title)}</div>
+
+        <div class="match-table-wrap">
+          <table class="match-table">
+            <thead>
+              <tr>
+                <th>${escapeHTML(item.list1Header || 'List-I')}</th>
+                <th>${escapeHTML(item.list2Header || 'List-II')}</th>
+              </tr>
+            </thead>
+            <tbody>
+              ${[0, 1, 2, 3].map(r => `
+                <tr>
+                  <td><span class="match-key-badge">${escapeHTML(item.list1[r]?.key || '')}</span>${escapeHTML(item.list1[r]?.text || '')}</td>
+                  <td><span class="match-key-badge">${escapeHTML(item.list2[r]?.key || '')}</span>${escapeHTML(item.list2[r]?.text || '')}</td>
+                </tr>
+              `).join('')}
+            </tbody>
+          </table>
+        </div>
+
+        <div class="ncert-opt-grid">
+          ${item.options.map((opt, idx) => {
+            let cls = '';
+            if (revealed) {
+              if (idx === item.answer) cls = 'correct';
+              else if (idx === picked) cls = 'wrong';
+            }
+            return `
+              <button type="button" class="ncert-opt-btn ${cls}" data-match-opt="${idx}" ${revealed ? 'disabled' : ''}>
+                <span class="ncert-opt-badge">${letters[idx]}</span>
+                <span style="font-family:'JetBrains Mono',monospace;font-size:13px;">${escapeHTML(opt)}</span>
+              </button>
+            `;
+          }).join('')}
+        </div>
+
+        ${revealed ? `
+          <div class="ncert-note-box">
+            <strong>${isRight ? '✓ Correct (+4)' : `✕ Correct code: (${letters[item.answer]}) ${escapeHTML(item.options[item.answer])}`}</strong><br/>
+            ${escapeHTML(item.explanation)}
+          </div>
+        ` : ''}
+
+        <div class="ncert-drill-foot">
+          <div style="display:flex;gap:8px;flex-wrap:wrap;">
+            <button class="btn btn-secondary btn-sm" id="matchPrevBtn" type="button" ${ui.matchIndex <= 0 ? 'disabled' : ''}>← Prev</button>
+            <button class="btn btn-primary btn-sm" id="matchNextBtn" type="button">Next Match →</button>
+          </div>
+          <button class="btn btn-ghost btn-sm" onclick="window.__openShortNote('${item.chapterId}')">Open Chapter Notes →</button>
+        </div>
+      </div>
+    </div>
+  `;
+
+  renderMath(stage);
+  wireMatchControls(filtered, item);
+}
+
+function wireMatchControls(filtered, currentItem = null) {
+  const stage = document.getElementById('matchDrillStage');
+  if (!stage) return;
+  stage.querySelectorAll('#matchSubjTabs .seg-btn').forEach(b => {
+    b.addEventListener('click', () => {
+      ui.matchSubject = b.dataset.msubj;
+      ui.matchIndex = 0; ui.matchSelected = null;
+      renderMatchDrillTrainer();
+    });
+  });
+  document.getElementById('matchUnmasteredBtn')?.addEventListener('click', () => {
+    ui.matchOnlyUnmastered = !ui.matchOnlyUnmastered;
+    ui.matchIndex = 0; ui.matchSelected = null;
+    renderMatchDrillTrainer();
+  });
+  document.getElementById('matchShuffleBtn')?.addEventListener('click', () => {
+    ui.matchIndex = filtered.length ? Math.floor(Math.random() * filtered.length) : 0;
+    ui.matchSelected = null;
+    renderMatchDrillTrainer();
+  });
+  stage.querySelectorAll('[data-match-opt]').forEach(btn => {
+    btn.addEventListener('click', () => {
+      if (!currentItem || ui.matchSelected !== null) return;
+      const choice = Number(btn.dataset.matchOpt);
+      ui.matchSelected = choice;
+      const ok = choice === currentItem.answer;
+      if (!state.matchProgress || typeof state.matchProgress !== 'object') state.matchProgress = {};
+      state.matchProgress[currentItem.id] = ok ? 'correct' : 'wrong';
+      ui.matchStreak = ok ? ui.matchStreak + 1 : 0;
+      logStudyActivity({ mins: 1, pyqs: 1, subject: currentItem.subject });
+      saveState();
+      renderMatchDrillTrainer();
+    });
+  });
+  document.getElementById('matchPrevBtn')?.addEventListener('click', () => {
+    if (ui.matchIndex > 0) { ui.matchIndex--; ui.matchSelected = null; renderMatchDrillTrainer(); }
+  });
+  document.getElementById('matchNextBtn')?.addEventListener('click', () => {
+    if (!filtered.length) return;
+    ui.matchIndex = (ui.matchIndex + 1) % filtered.length;
+    ui.matchSelected = null;
+    renderMatchDrillTrainer();
   });
 }
 
@@ -5673,6 +5987,7 @@ function showQuickJumpModal() {
     { id: 'sprint', title: 'Daily 10-Q Adaptive NTA PYQ Sprint', meta: '20-min timed · 3 Phy + 4 Chem + 3 Math from weakest chapters', keys: 'daily sprint adaptive pyq 10' },
     { id: 'matrix', title: '28-Shift Real Weightage & Blind-Spot Matrix', meta: 'Real frequency from 2,134 NTA shift Qs vs your confidence', keys: 'weightage roi blind spot matrix shifts' },
     { id: 'statements', title: 'NTA Statement I/II & Assertion-Reason Sniper (150 Qs)', meta: 'Physics (60) · Chemistry (65) · Maths (25) NCERT traps', keys: 'statement assertion reason sniper trap' },
+    { id: 'match', title: 'NTA Match-the-List Matrix Trainer (60 Qs)', meta: 'List-I ↔ List-II across Physics (20), Chemistry (20), Maths (20)', keys: 'match list column matrix pair' },
     { id: 'chains', title: '40 Multi-Step Organic Synthesis Chains (A → B → C → D)', meta: '136 interactive NCERT conversion steps', keys: 'organic synthesis chains conversion' },
     { id: 'ncert', title: '110 NCERT Organic Reagent & Inorganic Colour Drills', meta: '60 Organic + 50 Inorganic rapid-fire traps', keys: 'ncert reagent inorganic colour test' },
     { id: 'fix', title: '↺ Launch "Fix My Mistakes" Auto-CBT', meta: 'Targeted timed test from your wrong Qs & weak chapters', keys: 'fix mistakes error cbt wrong' }
@@ -5759,6 +6074,7 @@ function showQuickJumpModal() {
       else if (id === 'sprint') launchDailyAdaptiveSprint();
       else if (id === 'matrix') showWeightageMatrixModal();
       else if (id === 'statements') openStatementDrills('all');
+      else if (id === 'match') { ui.pyqMode = 'browser'; ui.pyqBank = 'match'; switchView('pyq'); }
       else if (id === 'chains') { ui.pyqMode = 'browser'; ui.pyqBank = 'chains'; switchView('pyq'); }
       else if (id === 'ncert') openNcertDrills('organic');
       else if (id === 'fix') launchFixMyMistakesCbt();

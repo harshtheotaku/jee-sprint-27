@@ -4707,3 +4707,78 @@ body.blur-mode .fs-ncert-eq:not(.revealed) {
 @media (max-width: 680px) {
   .roi-quad-strip { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
+
+
+/* ============================================================================
+   ROUND 5: NTA MATCH-THE-LIST TABLE & FORMULA SHEET ACTIVE-RECALL QUIZ
+   ============================================================================ */
+.match-table-wrap {
+  overflow-x: auto;
+  border: 1px solid var(--border-strong);
+  border-radius: 14px;
+  background: var(--surface-subtle);
+}
+.match-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 13.8px;
+}
+.match-table th {
+  text-align: left;
+  padding: 10px 14px;
+  font-size: 11.5px;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: var(--ink-secondary);
+  background: var(--surface);
+  border-bottom: 1px solid var(--border-strong);
+}
+.match-table td {
+  padding: 10px 14px;
+  border-bottom: 1px solid var(--border);
+  vertical-align: middle;
+  line-height: 1.5;
+  color: var(--ink);
+}
+.match-table tr:last-child td { border-bottom: none; }
+.match-key-badge {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 24px;
+  height: 24px;
+  padding: 0 6px;
+  border-radius: 7px;
+  background: var(--surface);
+  border: 1px solid var(--border-strong);
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 11.5px;
+  font-weight: 700;
+  margin-right: 8px;
+}
+
+.fquiz-opt {
+  width: 100%;
+  text-align: left;
+  padding: 12px 14px;
+  border-radius: 12px;
+  background: var(--surface-subtle);
+  border: 1px solid var(--border);
+  color: var(--ink);
+  cursor: pointer;
+  font-size: 14px;
+  line-height: 1.5;
+  transition: border-color 0.14s ease, background 0.14s ease;
+}
+.fquiz-opt:hover:not(:disabled) {
+  border-color: var(--ink);
+  background: var(--surface);
+}
+.fquiz-opt.correct {
+  border-color: var(--success);
+  background: var(--success-soft, rgba(36, 138, 61, 0.1));
+}
+.fquiz-opt.wrong {
+  border-color: var(--danger);
+  background: var(--danger-soft, rgba(215, 0, 21, 0.08));
+}
