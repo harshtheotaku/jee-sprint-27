@@ -8,6 +8,7 @@ export const DEFAULT_THEME_CONFIG = {
   customDark:  { bg: '#000000', surface: '#141416', text: '#F4F4F6', accent: '#F4F4F6' },
   customLight: { bg: '#F4F4F6', surface: '#FFFFFF', text: '#000000', accent: '#000000' },
   fontScale: 'default',   // 'compact' | 'default' | 'large'
+  fontFamily: 'sans',     // 'sans' | 'serif' | 'mono'
   radius: 'apple',        // 'sharp' | 'apple' | 'round'
   reduceMotion: false
 };
@@ -86,6 +87,13 @@ function contrastInk(bgHex) {
   return relativeLuminance(bgHex) > 0.42 ? '#000000' : '#FFFFFF';
 }
 
+function contrastRatio(hexA, hexB) {
+  const l1 = relativeLuminance(hexA);
+  const l2 = relativeLuminance(hexB);
+  const hi = Math.max(l1, l2), lo = Math.min(l1, l2);
+  return (hi + 0.05) / (lo + 0.05);
+}
+
 export function resolvePalette(cfg) {
   const mode = cfg?.mode === 'dark' ? 'dark' : 'light';
   const list = THEME_PRESETS[mode];
@@ -161,8 +169,9 @@ export function applyThemeConfig(rawConfig, fallbackTheme = 'light') {
     root.style.setProperty('--glass-card', rgbaHex(pal.surface, 0.88));
   }
 
-  // Typography Scale
+  // Typography Scale & Reading Font Family
   root.setAttribute('data-font-scale', cfg.fontScale || 'default');
+  root.setAttribute('data-font-family', cfg.fontFamily || 'sans');
   // Card Roundness
   root.setAttribute('data-radius', cfg.radius || 'apple');
   // Reduce Motion
@@ -260,7 +269,16 @@ export function openThemeStudioModal({ getConfig, onUpdate, openModal, closeModa
         </div>
 
         <div class="ts-custom-section">
-          <div class="ts-sec-label">${isHi ? 'कस्टम रंग (लाइव प्रीव्यू)' : 'Custom Colours (Live Preview)'}</div>
+          <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:2px;">
+            <div class="ts-sec-label" style="margin:0;">${isHi ? 'कस्टम रंग (लाइव प्रीव्यू)' : 'Custom Colours (Live Preview)'}</div>
+            ${(() => {
+              const sCol = isCustom ? customObj.surface : activePal.surface;
+              const tCol = isCustom ? customObj.text : activePal.text;
+              const cr = contrastRatio(sCol, tCol);
+              const ok = cr >= 4.5;
+              return `<span class="ts-contrast-pill ${ok ? 'ok' : 'warn'}" id="tsContrastPill">${ok ? 'AA ✓' : 'Low contrast'} · ${cr.toFixed(1)}:1</span>`;
+            })()}
+          </div>
           ${pickerRow('bg', isHi ? 'बैकग्राउंड' : 'Background', isCustom ? customObj.bg : activePal.bg)}
           ${pickerRow('surface', isHi ? 'कार्ड / सरफ़ेस' : 'Surface / Cards', isCustom ? customObj.surface : activePal.surface)}
           ${pickerRow('text', isHi ? 'टेक्स्ट' : 'Text', isCustom ? customObj.text : activePal.text)}
@@ -268,6 +286,14 @@ export function openThemeStudioModal({ getConfig, onUpdate, openModal, closeModa
         </div>
 
         <div class="ts-ux-section">
+          <div class="ts-ux-row">
+            <span>${isHi ? 'रीडिंग फ़ॉन्ट' : 'Reading Font'}</span>
+            <div class="segmented">
+              <button type="button" class="seg-btn ${(cfg.fontFamily || 'sans') === 'sans' ? 'active' : ''}" data-ts-font="sans">Sans</button>
+              <button type="button" class="seg-btn ${cfg.fontFamily === 'serif' ? 'active' : ''}" data-ts-font="serif">Serif</button>
+              <button type="button" class="seg-btn ${cfg.fontFamily === 'mono' ? 'active' : ''}" data-ts-font="mono">Mono</button>
+            </div>
+          </div>
           <div class="ts-ux-row">
             <span>${isHi ? 'फ़ॉन्ट आकार' : 'Text Size'}</span>
             <div class="segmented">
@@ -355,6 +381,13 @@ export function openThemeStudioModal({ getConfig, onUpdate, openModal, closeModa
         [key]: normalizeHex(hexVal, base[key])
       };
       onUpdate({ ...cur, presetId: 'custom', [ck]: nextCustom });
+      const crEl = root.querySelector('#tsContrastPill');
+      if (crEl) {
+        const cr = contrastRatio(nextCustom.surface, nextCustom.text);
+        const ok = cr >= 4.5;
+        crEl.className = `ts-contrast-pill ${ok ? 'ok' : 'warn'}`;
+        crEl.textContent = `${ok ? 'AA ✓' : 'Low contrast'} · ${cr.toFixed(1)}:1`;
+      }
       if (reRenderFull) renderStudio();
     };
 
@@ -380,6 +413,13 @@ export function openThemeStudioModal({ getConfig, onUpdate, openModal, closeModa
         }
       });
       inp.addEventListener('blur', () => renderStudio());
+    });
+
+    root.querySelectorAll('[data-ts-font]').forEach(btn => {
+      btn.addEventListener('click', () => {
+        onUpdate({ ...getConfig(), fontFamily: btn.dataset.tsFont });
+        renderStudio();
+      });
     });
 
     root.querySelectorAll('[data-ts-scale]').forEach(btn => {

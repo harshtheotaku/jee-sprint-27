@@ -1038,6 +1038,9 @@ function switchView(viewName) {
   document.querySelectorAll('.nav-item').forEach(btn => {
     btn.classList.toggle('active', btn.dataset.view === viewName);
   });
+  document.querySelectorAll('#mobileBottomNav .mb-tab').forEach(btn => {
+    btn.classList.toggle('active', btn.dataset.view === viewName);
+  });
   document.querySelectorAll('.view').forEach(sec => {
     sec.classList.toggle('active', sec.id === `view-${viewName}`);
   });
@@ -6882,7 +6885,59 @@ function updateSyncIndicators(info = getSyncInfo()) {
   if (mDot) mDot.className = `sync-dot ${status}`;
 }
 
+function exportLocalBackup() {
+  try {
+    const payload = JSON.stringify({ version: 1, exportedAt: new Date().toISOString(), state }, null, 2);
+    const blob = new Blob([payload], { type: 'application/json' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = `jee-sprint-27-backup-${todayISO()}.json`;
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
+    showToast(isHi() ? 'बैकअप फ़ाइल डाउनलोड हो गई!' : 'Backup JSON downloaded!');
+  } catch (err) {
+    showToast('Backup export failed.');
+  }
+}
+
+function wireBackupButtons(hostEl) {
+  hostEl?.querySelector('#backupExportBtn')?.addEventListener('click', exportLocalBackup);
+  const inp = hostEl?.querySelector('#backupImportInput');
+  hostEl?.querySelector('#backupImportBtn')?.addEventListener('click', () => inp?.click());
+  inp?.addEventListener('change', async () => {
+    const file = inp.files?.[0];
+    if (!file) return;
+    try {
+      const parsed = JSON.parse(await file.text());
+      const incoming = parsed?.state || parsed;
+      if (!incoming || typeof incoming !== 'object') throw new Error('Invalid backup');
+      state = { ...defaultState(), ...incoming };
+      saveState();
+      applyTheme();
+      applyLanguage();
+      renderCurrentView();
+      closeModal();
+      showToast(isHi() ? 'बैकअप सफलतापूर्वक रिस्टोर हुआ!' : 'Backup restored successfully!');
+    } catch {
+      showToast(isHi() ? 'अमान्य बैकअप फ़ाइल।' : 'Invalid backup JSON file.');
+    }
+  });
+}
+
 function showCloudSyncModal(initialMode = 'signin') {
+  const backupStrip = `
+    <div class="backup-strip">
+      <div style="font-size:12px;color:var(--ink-secondary);font-weight:600;">${isHi() ? 'लोकल JSON बैकअप' : 'Offline Backup & Restore'}</div>
+      <div style="display:flex;gap:6px;align-items:center;">
+        <button type="button" class="btn btn-secondary btn-sm" id="backupExportBtn">${isHi() ? 'एक्सपोर्ट (.json)' : 'Export JSON'}</button>
+        <button type="button" class="btn btn-ghost btn-sm" id="backupImportBtn">${isHi() ? 'इम्पोर्ट' : 'Import'}</button>
+        <input type="file" id="backupImportInput" accept="application/json,.json" hidden />
+      </div>
+    </div>
+  `;
   const info = getSyncInfo();
   if (info.user) {
     const timeStr = info.lastSyncedAt
@@ -6901,6 +6956,7 @@ function showCloudSyncModal(initialMode = 'signin') {
         </div>
         <span class="pill-muted">${isHi() ? 'सक्रिय' : 'LIVE'}</span>
       </div>
+      ${backupStrip}
       <div class="modal-actions" style="justify-content:space-between;">
         <button type="button" class="btn btn-ghost" id="syncSignOutBtn">${isHi() ? 'साइन आउट' : 'Sign Out'}</button>
         <div style="display:flex;gap:8px;">
@@ -6909,6 +6965,7 @@ function showCloudSyncModal(initialMode = 'signin') {
         </div>
       </div>
     `);
+    wireBackupButtons(document.getElementById('modalContent'));
     document.getElementById('closeSyncModalBtn').onclick = closeModal;
     document.getElementById('syncNowBtn').onclick = async (e) => {
       const btn = e.currentTarget;
@@ -6962,7 +7019,9 @@ function showCloudSyncModal(initialMode = 'signin') {
           <button type="submit" class="btn btn-primary" id="cloudAuthSubmitBtn">${mode === 'signin' ? (isHi() ? 'साइन इन व सिंक करें' : 'Sign In & Auto-Sync') : (isHi() ? 'अकाउंट बनाएँ' : 'Create Account')}</button>
         </div>
       </form>
+      ${backupStrip}
     `);
+    wireBackupButtons(document.getElementById('modalContent'));
 
     document.getElementById('cancelModalBtn').onclick = closeModal;
     document.getElementById('googleSignInBtn').onclick = async (e) => {
@@ -7480,6 +7539,9 @@ function bindEvents() {
   });
 
   // UX Wave A: Zen Sidebar Collapse, Utility Dock, Reading Progress & Back-to-Top
+  document.querySelectorAll('#mobileBottomNav .mb-tab').forEach(btn => {
+    btn.addEventListener('click', () => switchView(btn.dataset.view));
+  });
   document.getElementById('desktopSidebarToggleBtn')?.addEventListener('click', toggleZenSidebar);
   document.getElementById('zenSidebarReopenBtn')?.addEventListener('click', toggleZenSidebar);
   document.getElementById('floatingTimerPill')?.addEventListener('click', toggleTimer);
