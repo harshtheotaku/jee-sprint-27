@@ -3298,9 +3298,15 @@ function renderFormulaFocusReader() {
           <button class="btn btn-secondary btn-sm" id="fsReaderBlurBtn">${ui.blurMode ? 'Recall Blur: ON' : 'Recall Blur: OFF'}</button>
           ${sheet.syllabusId ? `<button class="btn btn-secondary btn-sm" onclick="window.__openShortNote('${sheet.syllabusId}')">Short Notes</button>` : ''}
           ${sheet.syllabusId ? `<button class="btn btn-secondary btn-sm" onclick="window.__openChapterDeck('${sheet.syllabusId}', false)">Flashcards</button>` : ''}
-          ${sheet.syllabusId ? `<button class="btn btn-secondary btn-sm" id="fsReaderRevBtn">✓ Mark Revised</button>` : ''}
+          ${sheet.syllabusId ? `<button class="btn btn-secondary btn-sm" id="fsReaderRevBtn">${cs?.lastRevised === todayISO() ? '✓ Revised Today' : '✓ Mark Revised'}</button>` : ''}
           <button class="btn btn-ghost btn-sm" onclick="window.print()">A4 PDF</button>
         </div>
+        ${items.length >= 6 ? `
+          <div class="fs-in-sheet-filter">
+            <input type="search" id="fsInSheetSearch" class="field-input" placeholder="${isHi() ? 'इस शीट में सूत्र या अभिक्रिया खोजें...' : 'Filter formulas or reactions inside this sheet...'}" autocomplete="off" />
+            <span class="pill-muted" id="fsInSheetCount">${items.length} / ${items.length}</span>
+          </div>
+        ` : ''}
       </div>
 
       <div class="fs-ncert-list">
@@ -3361,6 +3367,18 @@ function renderFormulaFocusReader() {
     saveState();
     showToast('Marked revised!');
     renderFormulaFocusReader();
+  });
+  document.getElementById('fsInSheetSearch')?.addEventListener('input', (e) => {
+    const q = e.target.value.trim().toLowerCase();
+    const cards = [...el.querySelectorAll('.fs-ncert-card')];
+    let shown = 0;
+    cards.forEach(c => {
+      const ok = !q || c.textContent.toLowerCase().includes(q);
+      c.hidden = !ok;
+      if (ok) shown++;
+    });
+    const cnt = document.getElementById('fsInSheetCount');
+    if (cnt) cnt.textContent = `${shown} / ${cards.length}`;
   });
 }
 
@@ -4524,7 +4542,14 @@ function renderMistakeNotebook() {
 
   const listEl = document.getElementById('mistakesList');
   if (!filtered.length) {
-    listEl.innerHTML = `<div class="card empty-state span-2">${isHi() ? 'इस फ़िल्टर में कोई गलती दर्ज नहीं है।' : 'No mistakes in this view.'}</div>`;
+    const hasFilter = state.mistakes.length > 0 && (ui.mistakeSubject !== 'all' || ui.mistakeStatus !== 'all');
+    listEl.innerHTML = `<div class="card empty-state span-2"><div>${isHi() ? 'इस फ़िल्टर में कोई गलती दर्ज नहीं है।' : 'No mistakes in this view.'}</div>${hasFilter ? `<button type="button" class="btn btn-secondary btn-sm empty-reset-btn" id="mistakeResetFiltersBtn">${isHi() ? 'फ़िल्टर रीसेट करें' : 'Reset Filters'}</button>` : ''}</div>`;
+    document.getElementById('mistakeResetFiltersBtn')?.addEventListener('click', () => {
+      ui.mistakeSubject = 'all'; ui.mistakeStatus = 'all';
+      const s1 = document.getElementById('mistakeSubjectFilter'); if (s1) s1.value = 'all';
+      const s2 = document.getElementById('mistakeStatusFilter'); if (s2) s2.value = 'all';
+      renderMistakeNotebook();
+    });
     return;
   }
 
@@ -6195,9 +6220,12 @@ function renderPyqRunner() {
           <span class="tag tier2">${q.type !== 'mcq' ? (isHi() ? 'संख्यात्मक' : 'Numerical') : 'MCQ'} · +4/−1</span>
           <span class="pill-muted">${escapeHTML(q.diff || 'Moderate')}</span>
         </div>
-        <button type="button" class="btn btn-ghost btn-sm" id="pyqBookmarkBtn" title="Bookmark question">
-          ${isBookmarkedQ ? '★ Saved' : '☆ Save'}
-        </button>
+        <div style="display:flex;gap:6px;align-items:center;">
+          <button type="button" class="btn btn-ghost btn-sm" id="pyqRoughSheetBtn" title="Open Rough Sheet (R)">Rough (R)</button>
+          <button type="button" class="btn btn-ghost btn-sm" id="pyqBookmarkBtn" title="Bookmark question (B)">
+            ${isBookmarkedQ ? '★ Saved' : '☆ Save'}
+          </button>
+        </div>
       </div>
       <div class="pyq-stem">${renderRichText(q.question)}${pyqImgHtml}</div>
       ${inputHtml}
@@ -6208,6 +6236,12 @@ function renderPyqRunner() {
           ${!isRevealed && q.type === 'mcq' ? `<button class="btn btn-primary" id="pyqCheckMcqBtn" ${userAns === null ? 'disabled' : ''}>${t('pyqCheckBtn', 'Check Answer')}</button>` : ''}
           <button class="btn btn-primary" id="pyqNextBtn" ${ui.pyqIndex >= filtered.length - 1 ? 'disabled' : ''}>${isHi() ? 'अगला प्रश्न →' : 'Next Question →'}</button>
         </div>
+      </div>
+      <div class="fc-kbd-bar" style="margin-top:12px;">
+        <span><kbd>A</kbd>–<kbd>D</kbd> Answer</span>
+        <span><kbd>←</kbd> <kbd>→</kbd> Prev / Next</span>
+        <span><kbd>B</kbd> Save</span>
+        <span><kbd>R</kbd> Rough Sheet</span>
       </div>
     </div>
   `;
@@ -6224,6 +6258,7 @@ function renderPyqRunner() {
     ui.pyqBank = ui.pyqBank === 'verified' ? 'drills' : 'verified';
     openChapterPyq(ui.pyqActiveChapterId, 'all');
   });
+  document.getElementById('pyqRoughSheetBtn')?.addEventListener('click', toggleRoughSheet);
   document.getElementById('pyqBookmarkBtn')?.addEventListener('click', () => {
     if (!state.pyqBookmarks) state.pyqBookmarks = {};
     if (state.pyqBookmarks[q.id]) delete state.pyqBookmarks[q.id];
@@ -7420,6 +7455,27 @@ function bindEvents() {
         if (lk === 'm') { e.preventDefault(); document.getElementById('cbtMarkReviewBtn')?.click(); return; }
         if (e.key === 'Enter') { e.preventDefault(); document.getElementById('cbtSaveNextBtn')?.click(); return; }
       }
+      // Keyboard shortcuts inside Chapterwise PYQ Runner!
+      if (!cbt && ui.view === 'pyq' && ui.pyqMode === 'runner' && document.getElementById('modalBackdrop')?.hidden && document.getElementById('roughSheetOverlay')?.hidden) {
+        const lk = e.key.toLowerCase();
+        const optMap = { a: 0, b: 1, c: 2, d: 3, '1': 0, '2': 1, '3': 2, '4': 3 };
+        if (optMap[lk] !== undefined) {
+          const optBtn = document.querySelector(`#pyqRunnerView [data-pyq-opt="${optMap[lk]}"]:not(:disabled)`);
+          if (optBtn) { e.preventDefault(); optBtn.click(); return; }
+        }
+        if (e.key === 'ArrowRight') {
+          const nb = document.getElementById('pyqNextBtn');
+          if (nb && !nb.disabled) { e.preventDefault(); nb.click(); return; }
+        }
+        if (e.key === 'ArrowLeft') {
+          const pb = document.getElementById('pyqPrevBtn');
+          if (pb && !pb.disabled) { e.preventDefault(); pb.click(); return; }
+        }
+        if (lk === 'b') {
+          const bm = document.getElementById('pyqBookmarkBtn');
+          if (bm) { e.preventDefault(); bm.click(); return; }
+        }
+      }
     }
   });
 
@@ -7500,6 +7556,7 @@ function showShortcutsModal() {
     ['Exam-Hall Rough Sheet (CBT / PYQ / NVT)', 'R'],
     ['CBT: Pick Option A–D', 'A–D / 1–4'],
     ['CBT: Save & Next / Mark Review', 'Enter / M'],
+    ['PYQ Runner: Answer / Prev & Next / Save', 'A–D / ← → / B'],
     ['Flashcards: Flip / Rate 1–4', 'Space / 1–4'],
     ['Flashcards: Star / Undo', 'S / Z'],
     ['Exam-Eve Cram: Reveal / Lock / Again', 'Space / G / A'],

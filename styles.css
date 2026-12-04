@@ -5861,3 +5861,31 @@ body.blur-mode .fs-ncert-eq:not(.revealed) {
     justify-content: center;
   }
 }
+
+/* ==================== UX WAVE E: IN-SHEET FILTER & ACCESSIBLE FOCUS RINGS ==================== */
+.fs-in-sheet-filter {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-top: 10px;
+}
+.fs-in-sheet-filter .field-input {
+  flex: 1;
+  min-width: 0;
+  height: 36px;
+  font-size: 13px;
+}
+button:focus-visible,
+a:focus-visible,
+input:focus-visible,
+select:focus-visible,
+textarea:focus-visible,
+[tabindex]:focus-visible {
+  outline: 2px solid var(--primary);
+  outline-offset: 2px;
+}
+.search-input:focus-visible,
+.field-input:focus-visible,
+.select-input:focus-visible {
+  outline-offset: 0;
+}
