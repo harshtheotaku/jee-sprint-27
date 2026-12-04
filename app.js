@@ -39,6 +39,7 @@ let ESSENTIAL_FLASHCARDS = [];
 let WORKED_EXAMPLES = {};
 let EXTRA_COMPARE_TABLES = {};
 let CONCEPT_ROADMAPS = {};
+let PYQ_PATTERNS = {};
 let NCERT_ORGANIC_DRILLS = [];
 let NCERT_INORGANIC_DRILLS = [];
 let STATEMENT_DRILLS = [];
@@ -51,7 +52,9 @@ const CONCEPT_LAB_CHAPTERS = new Set([
   'phy-wave-optics', 'phy-modern', 'math-conics', 'math-def',
   'phy-thermo', 'phy-capacitors', 'phy-waves', 'phy-electrostatics',
   'phy-gravitation', 'chem-kinetics', 'chem-equilibrium',
-  'math-complex', 'math-vectors', 'math-prob'
+  'math-complex', 'math-vectors', 'math-prob',
+  'phy-rotation', 'phy-current', 'phy-magnetism', 'phy-semiconductors',
+  'chem-atomic', 'chem-electro', 'math-quadratic', 'math-aod'
 ]);
 
 const _loaded = {
@@ -229,10 +232,14 @@ async function ensureEssentialCards() {
 async function ensureVaultPro() {
   if (_loaded.vaultPro) return;
   if (!_inflight.vaultPro) {
-    _inflight.vaultPro = import('./data/chapter_vault_pro.js').then(m => {
+    _inflight.vaultPro = Promise.all([
+      import('./data/chapter_vault_pro.js').catch(() => ({})),
+      import('./data/pyq_patterns.js').catch(() => ({}))
+    ]).then(([m, pm]) => {
       WORKED_EXAMPLES = m.WORKED_EXAMPLES || {};
       EXTRA_COMPARE_TABLES = m.EXTRA_COMPARE_TABLES || {};
       CONCEPT_ROADMAPS = m.CONCEPT_ROADMAPS || {};
+      PYQ_PATTERNS = pm.PYQ_PATTERNS || {};
       _loaded.vaultPro = true;
     }).catch(() => { _loaded.vaultPro = true; }).finally(() => { delete _inflight.vaultPro; });
   }
@@ -1670,6 +1677,7 @@ function renderShortNoteReader() {
   const compare = SHORT_NOTES_COMPARE[note.chapterId] || EXTRA_COMPARE_TABLES[note.chapterId] || null;
   const roadmap = CONCEPT_ROADMAPS[note.chapterId] || null;
   const workedExamples = WORKED_EXAMPLES[note.chapterId] || [];
+  const pyqPatterns = PYQ_PATTERNS[note.chapterId] || [];
   const vchk = (state.vaultChecks && state.vaultChecks[note.chapterId]) || { lecture: false, notes: false, pyq: !!cs.pyqDone, dpp: false };
   const personalNote = (state.chapterNotes && state.chapterNotes[note.chapterId]) || '';
   const intervals = [1, 3, 7, 15, 30];
@@ -1733,6 +1741,7 @@ function renderShortNoteReader() {
         ${compare ? `<a class="sn-toc-pill" href="#snSecCompare">${isHi() ? 'तुलना टेबल' : 'Compare Table'}</a>` : ''}
         <a class="sn-toc-pill" href="#snSecFormulas">${isHi() ? 'सूत्र' : 'Formulas'} (${(loc.formulas || []).length})</a>
         <a class="sn-toc-pill" href="#snSecTricks">${isHi() ? 'ट्रिक्स & PYQ' : 'Tricks & Traps'}</a>
+        ${pyqPatterns.length ? `<a class="sn-toc-pill" href="#snSecPatterns">${isHi() ? 'PYQ पैटर्न' : 'Blueprints'} (${pyqPatterns.length})</a>` : ''}
         ${workedExamples.length ? `<a class="sn-toc-pill" href="#snSecWorked">${isHi() ? 'हल उदाहरण' : 'Examples'} (${workedExamples.length})</a>` : ''}
         ${checkCards.length ? `<a class="sn-toc-pill" href="#snSecCheck">${isHi() ? 'स्व-परीक्षण' : '3-Card Check'}</a>` : ''}
       </div>
@@ -1827,6 +1836,27 @@ function renderShortNoteReader() {
         <ul>${(loc.pyqFocus || []).map(pf => `<li>${escapeHTML(pf)}</li>`).join('')}</ul>
       </div>
     </div>
+
+    ${pyqPatterns.length ? `
+      <div class="card" id="snSecPatterns" style="margin-top:18px;">
+        <div class="card-head" style="margin-bottom:4px;">
+          <h2>${isHi() ? 'NTA सबसे अधिक पूछे जाने वाले प्रश्न पैटर्न' : 'NTA Most-Repeated Question Blueprints'} (${pyqPatterns.length})</h2>
+          <span class="pill-muted">Spot the Trigger → Apply 5-Sec Shortcut</span>
+        </div>
+        <div class="sn-patterns-grid">
+          ${pyqPatterns.map(bp => `
+            <article class="sn-pattern-card">
+              <div style="display:flex;justify-content:space-between;align-items:center;gap:6px;flex-wrap:wrap;">
+                <span class="tag tier1">${escapeHTML(bp.freqTag || 'High Frequency')}</span>
+              </div>
+              <div class="sn-pattern-title">${escapeHTML(bp.pattern)}</div>
+              <div class="sn-pattern-trigger"><strong>Trigger:</strong> ${escapeHTML(bp.trigger)}</div>
+              <div class="sn-pattern-shortcut"><strong>Shortcut:</strong> ${escapeHTML(bp.shortcut)}</div>
+            </article>
+          `).join('')}
+        </div>
+      </div>
+    ` : ''}
 
     ${workedExamples.length ? `
       <div class="card" id="snSecWorked" style="margin-top:18px;">
@@ -5537,11 +5567,96 @@ function showTargetDateModal() {
   };
 }
 
+async function showWeightageMatrixModal() {
+  openModal(`
+    <h2 style="margin-bottom:4px;">28-Shift Real Weightage &amp; Blind-Spot Matrix</h2>
+    <p class="subtitle" style="margin-bottom:12px;">Live frequency computed from our 2,134 actual 2025–2026 NTA shift questions vs. your current mastery.</p>
+    <div id="roiMatrixBody"><div class="empty-state" style="padding:28px;">Analyzing 28 real NTA shifts…</div></div>
+  `);
+  await ensureRealPyqs();
+
+  const counts = {};
+  for (const q of REAL_VERIFIED_PYQS) {
+    counts[q.chapterId] = (counts[q.chapterId] || 0) + 1;
+  }
+  const maxFreq = Math.max(1, ...Object.values(counts));
+  const rowsAll = SYLLABUS_DATA.map(ch => {
+    const cs = getChapterState(ch.id);
+    const freq = counts[ch.id] || 0;
+    const perShift = (freq / 28).toFixed(2);
+    const conf = cs.confidence || 3;
+    const isHighFreq = freq >= 34;
+    const isStrong = cs.status === 'mastered' || (cs.status === 'done' && conf >= 4);
+    const quad = isHighFreq && !isStrong ? 'blindspot' : isHighFreq && isStrong ? 'fortress' : !isHighFreq && !isStrong ? 'medium' : 'bonus';
+    return { ...ch, cs, freq, perShift, conf, quad };
+  }).sort((a, b) => b.freq - a.freq);
+
+  let subjFilter = 'all';
+  let quadFilter = 'all';
+  const body = document.getElementById('roiMatrixBody');
+  const renderMatrix = () => {
+    if (!body) return;
+    const blind = rowsAll.filter(r => r.quad === 'blindspot').length;
+    const fort = rowsAll.filter(r => r.quad === 'fortress').length;
+    const med = rowsAll.filter(r => r.quad === 'medium').length;
+    const bon = rowsAll.filter(r => r.quad === 'bonus').length;
+    const filtered = rowsAll.filter(r => {
+      if (subjFilter !== 'all' && r.subject !== subjFilter) return false;
+      if (quadFilter !== 'all' && r.quad !== quadFilter) return false;
+      return true;
+    });
+    body.innerHTML = `
+      <div class="roi-quad-strip">
+        <div class="roi-quad-box"><span>Blind Spots</span><strong style="color:var(--danger);">${blind}</strong></div>
+        <div class="roi-quad-box"><span>Fortress</span><strong style="color:var(--success);">${fort}</strong></div>
+        <div class="roi-quad-box"><span>Targets</span><strong>${med}</strong></div>
+        <div class="roi-quad-box"><span>Bonus Done</span><strong>${bon}</strong></div>
+      </div>
+      <div style="display:flex;gap:8px;flex-wrap:wrap;justify-content:space-between;align-items:center;">
+        <div class="segmented" id="roiSubjSeg">
+          <button type="button" class="seg-btn ${subjFilter === 'all' ? 'active' : ''}" data-rsub="all">All</button>
+          <button type="button" class="seg-btn ${subjFilter === 'physics' ? 'active' : ''}" data-rsub="physics">Phy</button>
+          <button type="button" class="seg-btn ${subjFilter === 'chemistry' ? 'active' : ''}" data-rsub="chemistry">Chem</button>
+          <button type="button" class="seg-btn ${subjFilter === 'maths' ? 'active' : ''}" data-rsub="maths">Math</button>
+        </div>
+        <select id="roiQuadSel" class="select-input">
+          <option value="all" ${quadFilter === 'all' ? 'selected' : ''}>All Chapters (Sorted by Real NTA Freq)</option>
+          <option value="blindspot" ${quadFilter === 'blindspot' ? 'selected' : ''}>High-Yield Blind Spots First (${blind})</option>
+          <option value="fortress" ${quadFilter === 'fortress' ? 'selected' : ''}>Fortress Mastered (${fort})</option>
+        </select>
+      </div>
+      <div class="roi-matrix-list">
+        ${filtered.map(r => `
+          <div class="roi-matrix-row ${r.quad === 'blindspot' ? 'blindspot' : ''}">
+            <div style="min-width:0;">
+              <div class="qj-row-title">${escapeHTML(chName(r.id, r.name))}</div>
+              <div class="qj-row-meta">
+                ${subjLabel(r.subject)} · <strong>${r.freq} Qs</strong> across 28 shifts (~${r.perShift}/shift) · Conf ${r.conf}/5
+                ${r.quad === 'blindspot' ? ' · <strong style="color:var(--danger);">BLIND SPOT</strong>' : ''}
+              </div>
+              <div class="roi-bar-track"><div class="roi-bar-fill" style="width:${Math.round((r.freq / maxFreq) * 100)}%"></div></div>
+            </div>
+            <div style="display:flex;gap:5px;flex-shrink:0;">
+              <button type="button" class="btn btn-secondary btn-sm" data-roi-note="${r.id}">Notes</button>
+              <button type="button" class="btn btn-ghost btn-sm" data-roi-pyq="${r.id}">PYQs</button>
+            </div>
+          </div>
+        `).join('')}
+      </div>
+    `;
+    body.querySelectorAll('[data-rsub]').forEach(b => b.addEventListener('click', () => { subjFilter = b.dataset.rsub; renderMatrix(); }));
+    document.getElementById('roiQuadSel')?.addEventListener('change', (e) => { quadFilter = e.target.value; renderMatrix(); });
+    body.querySelectorAll('[data-roi-note]').forEach(b => b.addEventListener('click', () => { closeModal(true); openShortNote(b.dataset.roiNote); }));
+    body.querySelectorAll('[data-roi-pyq]').forEach(b => b.addEventListener('click', () => { closeModal(true); openChapterPyq(b.dataset.roiPyq, 'all'); }));
+  };
+  renderMatrix();
+}
+
 function showQuickJumpModal() {
   openModal(`
-    <h2 style="margin-bottom:4px;">${isHi() ? 'क्विक जंप — कोई भी अध्याय खोजें' : 'Quick Jump — All 63 Chapters'}</h2>
-    <p class="subtitle" style="margin-bottom:12px;">${isHi() ? 'अध्याय का नाम या विषय टाइप करें और सीधे नोट्स, सूत्र, फ्लैशकार्ड या PYQ खोलें।' : 'Type any chapter or topic to jump straight into Notes, Formulas, Flashcards, or PYQs.'}</p>
-    <input type="search" id="qjSearchInput" class="field-input" style="width:100%;" placeholder="${isHi() ? 'उदा. Electrochemistry, Optics, Matrices, Reagents...' : 'e.g. Electrochemistry, Optics, Matrices, Reagents...'}" autocomplete="off" />
+    <h2 style="margin-bottom:4px;">${isHi() ? 'क्विक जंप — कोई भी अध्याय या टूल खोजें' : 'Quick Jump — Chapters, Labs & Tools'}</h2>
+    <p class="subtitle" style="margin-bottom:12px;">${isHi() ? 'अध्याय, लैब या अभ्यास टूल का नाम टाइप करें।' : 'Jump straight to any of 63 chapters, 26 live Concept Labs, Exam-Eve Cram, Chains, or Statements.'}</p>
+    <input type="search" id="qjSearchInput" class="field-input" style="width:100%;" placeholder="${isHi() ? 'उदा. Electrochemistry, Exam-Eve, Chains, Matrices...' : 'e.g. Electrochemistry, Exam-Eve, Chains, Blind-Spot, Optics...'}" autocomplete="off" />
     <div id="qjResultsList" class="qj-list"></div>
   `);
 
@@ -5549,20 +5664,45 @@ function showQuickJumpModal() {
   const listEl = document.getElementById('qjResultsList');
 
   const jumpToFormulaSheet = async (sheetId) => {
-    closeModal();
+    closeModal(true);
     openFormulaSheet(sheetId);
   };
 
+  const quickTools = [
+    { id: 'eve', title: '⚡ Exam-Eve "Last 30 Minutes" Hyper-Cram (100 Facts)', meta: '30-min countdown · Top 100 must-not-forget formulas & traps', keys: 'exam eve cram last 30 min hyper' },
+    { id: 'sprint', title: 'Daily 10-Q Adaptive NTA PYQ Sprint', meta: '20-min timed · 3 Phy + 4 Chem + 3 Math from weakest chapters', keys: 'daily sprint adaptive pyq 10' },
+    { id: 'matrix', title: '28-Shift Real Weightage & Blind-Spot Matrix', meta: 'Real frequency from 2,134 NTA shift Qs vs your confidence', keys: 'weightage roi blind spot matrix shifts' },
+    { id: 'statements', title: 'NTA Statement I/II & Assertion-Reason Sniper (150 Qs)', meta: 'Physics (60) · Chemistry (65) · Maths (25) NCERT traps', keys: 'statement assertion reason sniper trap' },
+    { id: 'chains', title: '40 Multi-Step Organic Synthesis Chains (A → B → C → D)', meta: '136 interactive NCERT conversion steps', keys: 'organic synthesis chains conversion' },
+    { id: 'ncert', title: '110 NCERT Organic Reagent & Inorganic Colour Drills', meta: '60 Organic + 50 Inorganic rapid-fire traps', keys: 'ncert reagent inorganic colour test' },
+    { id: 'fix', title: '↺ Launch "Fix My Mistakes" Auto-CBT', meta: 'Targeted timed test from your wrong Qs & weak chapters', keys: 'fix mistakes error cbt wrong' }
+  ];
+
   const renderResults = (query) => {
     const q = query.trim().toLowerCase();
+    const matchedTools = quickTools.filter(tl => !q || `${tl.title} ${tl.meta} ${tl.keys}`.toLowerCase().includes(q));
     const matchedPacks = EXTRA_FORMULA_SHEETS.filter(p => !q || `${p.title} ${p.summary} ${p.subject}`.toLowerCase().includes(q));
     const matchedChaps = SYLLABUS_DATA.filter(ch => {
       if (!q) return true;
       const hi = CHAPTER_HI[ch.id]?.name || '';
-      return `${ch.name} ${ch.topic} ${ch.subject} ${hi}`.toLowerCase().includes(q);
-    }).slice(0, q ? 20 : 12);
+      const labTag = CONCEPT_LAB_CHAPTERS.has(ch.id) ? 'interactive lab simulator' : '';
+      return `${ch.name} ${ch.topic} ${ch.subject} ${hi} ${labTag}`.toLowerCase().includes(q);
+    }).slice(0, q ? 20 : 10);
 
     const rows = [];
+    matchedTools.slice(0, q ? 5 : 3).forEach(tl => {
+      rows.push(`
+        <div class="qj-row">
+          <div style="min-width:0;">
+            <div class="qj-row-title">${escapeHTML(tl.title)}</div>
+            <div class="qj-row-meta">${escapeHTML(tl.meta)}</div>
+          </div>
+          <div class="qj-row-actions">
+            <button class="btn btn-primary btn-sm" data-qj-tool="${tl.id}">Launch →</button>
+          </div>
+        </div>
+      `);
+    });
     if (q) {
       matchedPacks.forEach(p => {
         rows.push(`
@@ -5579,10 +5719,11 @@ function showQuickJumpModal() {
       });
     }
     matchedChaps.forEach(ch => {
+      const hasLab = CONCEPT_LAB_CHAPTERS.has(ch.id);
       rows.push(`
         <div class="qj-row">
           <div style="min-width:0;">
-            <div class="qj-row-title">${escapeHTML(chName(ch.id, ch.name))}</div>
+            <div class="qj-row-title">${escapeHTML(chName(ch.id, ch.name))}${hasLab ? ' <span class="tag tier1" style="font-size:10px;padding:1px 6px;margin-left:4px;">LIVE LAB</span>' : ''}</div>
             <div class="qj-row-meta">${subjLabel(ch.subject)} · Tier ${ch.weight} · ${ch.avgQs} Qs/shift</div>
           </div>
           <div class="qj-row-actions">
@@ -5610,14 +5751,27 @@ function showQuickJumpModal() {
     }
   });
   listEl.addEventListener('click', (e) => {
+    const tl = e.target.closest('[data-qj-tool]');
+    if (tl) {
+      closeModal(true);
+      const id = tl.dataset.qjTool;
+      if (id === 'eve') openExamEveMode();
+      else if (id === 'sprint') launchDailyAdaptiveSprint();
+      else if (id === 'matrix') showWeightageMatrixModal();
+      else if (id === 'statements') openStatementDrills('all');
+      else if (id === 'chains') { ui.pyqMode = 'browser'; ui.pyqBank = 'chains'; switchView('pyq'); }
+      else if (id === 'ncert') openNcertDrills('organic');
+      else if (id === 'fix') launchFixMyMistakesCbt();
+      return;
+    }
     const sn = e.target.closest('[data-qj-sn]');
-    if (sn) { closeModal(); openShortNote(sn.dataset.qjSn); return; }
+    if (sn) { closeModal(true); openShortNote(sn.dataset.qjSn); return; }
     const fs = e.target.closest('[data-qj-fs]');
     if (fs) { jumpToFormulaSheet(fs.dataset.qjFs); return; }
     const fc = e.target.closest('[data-qj-fc]');
-    if (fc) { closeModal(); openChapterDeck(fc.dataset.qjFc, false); return; }
+    if (fc) { closeModal(true); openChapterDeck(fc.dataset.qjFc, false); return; }
     const pyq = e.target.closest('[data-qj-pyq]');
-    if (pyq) { closeModal(); openChapterPyq(pyq.dataset.qjPyq, 'latest'); return; }
+    if (pyq) { closeModal(true); openChapterPyq(pyq.dataset.qjPyq, 'latest'); return; }
   });
 }
 
@@ -6125,6 +6279,7 @@ function bindEvents() {
   });
   document.getElementById('sylSmartFilter').addEventListener('change', (e) => { ui.sylSmart = e.target.value; renderSyllabus(); });
   document.getElementById('sylSearch').addEventListener('input', (e) => { ui.sylSearch = e.target.value; renderSyllabus(); });
+  document.getElementById('openRoiMatrixBtn')?.addEventListener('click', () => showWeightageMatrixModal());
   document.getElementById('markAllRevisionReadyBtn').addEventListener('click', () => {
     SYLLABUS_DATA.forEach(ch => { const cs = getChapterState(ch.id); if (cs.status === 'not-started') state.syllabus[ch.id] = { ...cs, status: 'done' }; });
     saveState(); showToast(isHi() ? 'सभी अध्याय पूर्ण अंकित!' : 'All chapters set to Done!'); renderSyllabus();
