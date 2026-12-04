@@ -4244,12 +4244,17 @@ function renderCbtQuestion() {
   const optsEl = document.getElementById('cbtQOptions');
   const saved = cbt.responses[q.id];
   if (q.type === 'mcq') {
+    if (!cbt.eliminated) cbt.eliminated = {};
+    const elimSet = cbt.eliminated[q.id] || {};
     const letters = ['A', 'B', 'C', 'D'];
     optsEl.innerHTML = q.options.map((opt, idx) => `
-      <button class="cbt-opt-btn ${saved === idx ? 'selected' : ''}" data-cbt-opt="${idx}">
-        <span class="cbt-opt-letter">${letters[idx]}</span>
-        <span>${renderRichText(opt)}</span>
-      </button>
+      <div class="opt-elim-row">
+        <button class="cbt-opt-btn ${saved === idx ? 'selected' : ''} ${elimSet[idx] ? 'opt-eliminated' : ''}" data-cbt-opt="${idx}" type="button" title="Click to select · Right-click to strike out">
+          <span class="cbt-opt-letter">${letters[idx]}</span>
+          <span>${renderRichText(opt)}</span>
+        </button>
+        <button class="opt-elim-btn ${elimSet[idx] ? 'active' : ''}" data-cbt-elim="${idx}" type="button" title="${elimSet[idx] ? 'Restore option' : 'Eliminate / Strike out option'}" aria-label="Strike out option ${letters[idx]}">×</button>
+      </div>
     `).join('');
   } else {
     optsEl.innerHTML = `
@@ -4293,15 +4298,31 @@ function renderCbtPalette() {
   if (mobBtn) mobBtn.textContent = `${isHi() ? 'सूची' : 'Palette'} (${answered}/${qs.length})`;
 }
 
-function exitCbtMock() {
+function doExitCbtMockNow() {
   if (!cbt) return;
-  if (!confirm(isHi() ? 'बिना सबमिट किए बाहर निकलें?' : 'Exit mock without submitting?')) return;
   clearInterval(cbt.timerInterval);
   cbt = null;
   closeRoughSheet(true);
+  closeModal(true);
   document.getElementById('cbtOverlay').hidden = true;
   document.body.style.overflow = '';
   pushNavHistory(true);
+}
+
+function exitCbtMock() {
+  if (!cbt) return;
+  const qs = cbt.test.questions;
+  const answered = qs.filter(q => cbt.responses[q.id] !== undefined && cbt.responses[q.id] !== '').length;
+  openModal(`
+    <h2 style="margin-bottom:4px;">${isHi() ? 'मॉक टेस्ट से बाहर निकलें?' : 'Exit Mock Without Submitting?'}</h2>
+    <p class="subtitle" style="margin-bottom:14px;">${isHi() ? `आपने अभी तक ${answered}/${qs.length} प्रश्नों के उत्तर दिए हैं। बिना सबमिट किए बाहर निकलने पर यह प्रयास सहेजा नहीं जाएगा।` : `You have answered <strong>${answered} of ${qs.length}</strong> questions so far. Exiting now discards this attempt without generating an analysis report.`}</p>
+    <div class="modal-actions">
+      <button type="button" class="btn btn-secondary" id="cbtStayBtn">${isHi() ? '← टेस्ट पर लौटें' : '← Return to Test'}</button>
+      <button type="button" class="btn btn-danger" id="cbtConfirmExitBtn">${isHi() ? 'बिना सेव बाहर निकलें' : 'Exit Without Submitting'}</button>
+    </div>
+  `);
+  document.getElementById('cbtStayBtn')?.addEventListener('click', () => closeModal());
+  document.getElementById('cbtConfirmExitBtn')?.addEventListener('click', doExitCbtMockNow);
 }
 
 function isNumericalMatch(u, c) {
@@ -4309,9 +4330,41 @@ function isNumericalMatch(u, c) {
   return !Number.isNaN(un) && !Number.isNaN(cn) && Math.abs(un - cn) <= 0.02;
 }
 
-function submitCbtMock(autoTimeout = false) {
+function submitCbtMock(autoTimeout = false, confirmed = false) {
   if (!cbt) return;
-  if (!autoTimeout && !confirm(isHi() ? 'टेस्ट सबमिट करें और स्वचालित विश्लेषण देखें?' : 'Submit test now and generate your Automatic Post-Mock Analysis?')) return;
+  if (!autoTimeout && !confirmed) {
+    const qs = cbt.test.questions;
+    const subjs = ['physics', 'chemistry', 'maths'].filter(s => qs.some(q => q.subject === s));
+    const answered = qs.filter(q => cbt.responses[q.id] !== undefined && cbt.responses[q.id] !== '').length;
+    const markedCnt = qs.filter(q => cbt.marked[q.id]).length;
+    const unans = qs.length - answered;
+    openModal(`
+      <h2 style="margin-bottom:4px;">${isHi() ? 'टेस्ट सबमिट करने से पहले समीक्षा' : 'Ready to Submit Exam?'}</h2>
+      <p class="subtitle" style="margin-bottom:14px;">${escapeHTML(cbt.test.title)} · ${isHi() ? 'शेष समय' : 'Time left'}: <strong>${formatTime(cbt.remainingSecs)}</strong></p>
+      <div class="cbt-submit-grid">
+        ${subjs.map(s => {
+          const sq = qs.filter(q => q.subject === s);
+          const sa = sq.filter(q => cbt.responses[q.id] !== undefined && cbt.responses[q.id] !== '').length;
+          return `<div class="cbt-sub-stat"><span>${subjLabel(s)}</span><strong>${sa} / ${sq.length}</strong></div>`;
+        }).join('')}
+      </div>
+      <div class="cbt-submit-meta">
+        <span><strong>${answered}</strong> ${isHi() ? 'उत्तर दिए' : 'Answered'}</span>
+        <span><strong>${markedCnt}</strong> ${isHi() ? 'समीक्षा हेतु' : 'Marked Review'}</span>
+        <span><strong>${unans}</strong> ${isHi() ? 'अनुत्तरित' : 'Unanswered'}</span>
+      </div>
+      <div class="modal-actions">
+        <button type="button" class="btn btn-secondary" id="cbtSubmitCancelBtn">${isHi() ? '← टेस्ट पर लौटें' : '← Return to Test'}</button>
+        <button type="button" class="btn btn-primary" id="cbtSubmitConfirmBtn">${isHi() ? 'सबमिट और विश्लेषण करें →' : 'Submit & Auto-Analyze →'}</button>
+      </div>
+    `);
+    document.getElementById('cbtSubmitCancelBtn')?.addEventListener('click', () => closeModal());
+    document.getElementById('cbtSubmitConfirmBtn')?.addEventListener('click', () => {
+      closeModal(true);
+      submitCbtMock(false, true);
+    });
+    return;
+  }
   recordCurrentQuestionTime();
   clearInterval(cbt.timerInterval);
 
@@ -6591,6 +6644,8 @@ function renderPyqRunner() {
 
   let inputHtml = '';
   if (q.type === 'mcq') {
+    if (!ui.pyqEliminated) ui.pyqEliminated = {};
+    const elimSet = ui.pyqEliminated[q.id] || {};
     inputHtml = `<div class="pyq-opt-list">
       ${q.options.map((opt, idx) => {
         let cls = '';
@@ -6600,10 +6655,14 @@ function renderPyqRunner() {
         } else if (userAns === idx) {
           cls = 'selected';
         }
-        return `<button class="pyq-opt ${cls}" data-pyq-opt="${idx}" ${isRevealed ? 'disabled' : ''}>
-          <span class="pyq-opt-letter">${letters[idx]}</span>
-          <span>${renderRichText(opt)}</span>
-        </button>`;
+        if (!isRevealed && elimSet[idx]) cls += ' opt-eliminated';
+        return `<div class="opt-elim-row">
+          <button class="pyq-opt ${cls}" data-pyq-opt="${idx}" ${isRevealed ? 'disabled' : ''} title="${isRevealed ? '' : 'Click to answer · Right-click to eliminate'}">
+            <span class="pyq-opt-letter">${letters[idx]}</span>
+            <span>${renderRichText(opt)}</span>
+          </button>
+          ${!isRevealed ? `<button class="opt-elim-btn ${elimSet[idx] ? 'active' : ''}" data-pyq-elim="${idx}" type="button" title="${elimSet[idx] ? 'Restore option' : 'Strike out option'}" aria-label="Eliminate option ${letters[idx]}">×</button>` : ''}
+        </div>`;
       }).join('')}
     </div>`;
   } else {
@@ -6717,14 +6776,33 @@ function renderPyqRunner() {
     renderPyqRunner();
   }));
 
-  el.querySelectorAll('[data-pyq-opt]').forEach(b => b.addEventListener('click', () => {
-    ui.pyqSelectedOpt = Number(b.dataset.pyqOpt);
-    // Instant check on click for fast Marks-App practice feel!
-    const ok = ui.pyqSelectedOpt === q.answer;
-    state.pyqProgress[q.id] = { chapterId: q.chapterId, status: ok ? 'correct' : 'wrong', userAnswer: ui.pyqSelectedOpt };
-    logStudyActivity({ pyqs: 1 });
-    ui.pyqChecked = true;
-    saveState();
+  el.querySelectorAll('[data-pyq-opt]').forEach(b => {
+    b.addEventListener('click', () => {
+      ui.pyqSelectedOpt = Number(b.dataset.pyqOpt);
+      // Instant check on click for fast Marks-App practice feel!
+      const ok = ui.pyqSelectedOpt === q.answer;
+      state.pyqProgress[q.id] = { chapterId: q.chapterId, status: ok ? 'correct' : 'wrong', userAnswer: ui.pyqSelectedOpt };
+      logStudyActivity({ pyqs: 1 });
+      ui.pyqChecked = true;
+      saveState();
+      renderPyqRunner();
+    });
+    b.addEventListener('contextmenu', (e) => {
+      if (isRevealed) return;
+      e.preventDefault();
+      const idx = Number(b.dataset.pyqOpt);
+      if (!ui.pyqEliminated) ui.pyqEliminated = {};
+      if (!ui.pyqEliminated[q.id]) ui.pyqEliminated[q.id] = {};
+      ui.pyqEliminated[q.id][idx] = !ui.pyqEliminated[q.id][idx];
+      renderPyqRunner();
+    });
+  });
+  el.querySelectorAll('[data-pyq-elim]').forEach(b => b.addEventListener('click', (e) => {
+    e.stopPropagation();
+    const idx = Number(b.dataset.pyqElim);
+    if (!ui.pyqEliminated) ui.pyqEliminated = {};
+    if (!ui.pyqEliminated[q.id]) ui.pyqEliminated[q.id] = {};
+    ui.pyqEliminated[q.id][idx] = !ui.pyqEliminated[q.id][idx];
     renderPyqRunner();
   }));
 
@@ -7834,7 +7912,36 @@ function bindEvents() {
       document.getElementById('cbtPalettePane')?.classList.remove('mobile-open');
       return;
     }
-    const o = e.target.closest('[data-cbt-opt]'); if (o) { cbt.responses[cbt.test.questions[cbt.index].id] = Number(o.dataset.cbtOpt); renderCbtQuestion(); }
+    const elBtn = e.target.closest('[data-cbt-elim]');
+    if (elBtn) {
+      const qid = cbt.test.questions[cbt.index].id;
+      const idx = Number(elBtn.dataset.cbtElim);
+      if (!cbt.eliminated) cbt.eliminated = {};
+      if (!cbt.eliminated[qid]) cbt.eliminated[qid] = {};
+      cbt.eliminated[qid][idx] = !cbt.eliminated[qid][idx];
+      renderCbtQuestion();
+      return;
+    }
+    const o = e.target.closest('[data-cbt-opt]');
+    if (o) {
+      const qid = cbt.test.questions[cbt.index].id;
+      const idx = Number(o.dataset.cbtOpt);
+      cbt.responses[qid] = idx;
+      if (cbt.eliminated?.[qid]?.[idx]) delete cbt.eliminated[qid][idx];
+      renderCbtQuestion();
+    }
+  });
+  document.getElementById('cbtOverlay').addEventListener('contextmenu', (e) => {
+    if (!cbt) return;
+    const o = e.target.closest('[data-cbt-opt]');
+    if (!o) return;
+    e.preventDefault();
+    const qid = cbt.test.questions[cbt.index].id;
+    const idx = Number(o.dataset.cbtOpt);
+    if (!cbt.eliminated) cbt.eliminated = {};
+    if (!cbt.eliminated[qid]) cbt.eliminated[qid] = {};
+    cbt.eliminated[qid][idx] = !cbt.eliminated[qid][idx];
+    renderCbtQuestion();
   });
   document.getElementById('cbtMobilePalBtn')?.addEventListener('click', () => {
     document.getElementById('cbtPalettePane')?.classList.toggle('mobile-open');
