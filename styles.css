@@ -6810,3 +6810,54 @@ html {
 @media (max-width: 680px) {
   .pt-trends-grid { grid-template-columns: 1fr; }
 }
+
+/* ==================== UX WAVE R: 3-HOUR PAPER ATTEMPT STRATEGY & CBT LIVE PACING ==================== */
+.strat-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 14px;
+  justify-content: space-between;
+  margin-bottom: 14px;
+}
+.strat-group {
+  display: flex;
+  flex-direction: column;
+}
+.strat-sliders {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 12px;
+}
+.strat-subj-box {
+  padding: 12px 14px;
+  border-radius: 12px;
+  background: var(--surface-subtle);
+  border: 1px solid var(--border);
+}
+.strat-subj-box input[type="range"] {
+  width: 100%;
+}
+.cbt-pacing-pill {
+  margin-left: auto;
+  flex: 0 0 auto;
+  display: inline-flex;
+  align-items: center;
+  padding: 5px 11px;
+  border-radius: 999px;
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 11.5px;
+  font-weight: 700;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  color: var(--ink-secondary);
+  white-space: nowrap;
+}
+.cbt-pacing-pill.over {
+  color: #D70015;
+  border-color: rgba(215, 0, 21, 0.42);
+  background: rgba(215, 0, 21, 0.08);
+}
+@media (max-width: 720px) {
+  .strat-sliders { grid-template-columns: 1fr; }
+  .cbt-pacing-pill { margin-left: 0; }
+}

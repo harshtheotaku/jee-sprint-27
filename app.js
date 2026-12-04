@@ -4031,7 +4031,101 @@ function renderRankPredictor() {
   });
 }
 
+function getExamStrategy() {
+  const def = { order: ['chemistry', 'physics', 'maths'], mins: { chemistry: 45, physics: 65, maths: 70 } };
+  const s = state.examStrategy;
+  if (!s || !Array.isArray(s.order) || !s.mins) return def;
+  return {
+    order: s.order.length === 3 ? s.order : def.order,
+    mins: {
+      chemistry: Math.max(15, Number(s.mins.chemistry) || 45),
+      physics: Math.max(15, Number(s.mins.physics) || 65),
+      maths: Math.max(15, Number(s.mins.maths) || 70)
+    }
+  };
+}
+
+function renderExamStrategyCard() {
+  const host = document.getElementById('examStrategyCard');
+  if (!host) return;
+  const st = getExamStrategy();
+  const totalM = st.mins.chemistry + st.mins.physics + st.mins.maths;
+  const orderKey = st.order.join('-');
+  const orderPresets = [
+    { k: 'chemistry-physics-maths', lbl: 'Chem → Phy → Maths (Topper Pick)' },
+    { k: 'physics-chemistry-maths', lbl: 'Phy → Chem → Maths' },
+    { k: 'maths-physics-chemistry', lbl: 'Maths → Phy → Chem' }
+  ];
+  const budgetPresets = [
+    { lbl: '45 / 65 / 70 (Balanced)', c: 45, p: 65, m: 70 },
+    { lbl: '35 / 65 / 80 (Maths Focus)', c: 35, p: 65, m: 80 },
+    { lbl: '60 / 60 / 60 (Equal)', c: 60, p: 60, m: 60 }
+  ];
+  host.innerHTML = `
+    <div class="card-head" style="flex-wrap:wrap;gap:8px;">
+      <div>
+        <h2>${isHi() ? '3-घंटे का पेपर प्रयास रणनीति (लाइव CBT पेसिंग)' : '3-Hour Paper Attempt Strategy & Live CBT Pacing'}</h2>
+        <span class="pill-muted">${isHi() ? 'CBT में विषय क्रम और लाइव समय बजट ट्रैक करें।' : 'Orders CBT subject tabs & tracks live subject pacing during every mock.'}</span>
+      </div>
+      <span class="tag ${totalM === 180 ? 'tier2' : 'tier1'}">${totalM}m / 180m</span>
+    </div>
+    <div class="strat-row">
+      <div class="strat-group">
+        <span class="field-label" style="margin-bottom:6px;">Attempt Order</span>
+        <div class="segmented" style="flex-wrap:wrap;">
+          ${orderPresets.map(op => `<button type="button" class="seg-btn ${orderKey === op.k ? 'active' : ''}" data-strat-order="${op.k}">${op.lbl}</button>`).join('')}
+        </div>
+      </div>
+      <div class="strat-group">
+        <span class="field-label" style="margin-bottom:6px;">Quick 180m Splits (C / P / M)</span>
+        <div style="display:flex;gap:6px;flex-wrap:wrap;">
+          ${budgetPresets.map(bp => `<button type="button" class="btn btn-secondary btn-sm" data-strat-split="${bp.c}:${bp.p}:${bp.m}">${bp.lbl}</button>`).join('')}
+        </div>
+      </div>
+    </div>
+    <div class="strat-sliders">
+      ${st.order.map((subj, idx) => `
+        <div class="strat-subj-box">
+          <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:4px;">
+            <span style="font-size:12px;font-weight:700;">#${idx + 1} ${subjLabel(subj)}</span>
+            <strong style="font-family:'JetBrains Mono',monospace;font-size:13px;">${st.mins[subj]} min</strong>
+          </div>
+          <input type="range" class="mono-range" min="20" max="100" step="5" value="${st.mins[subj]}" data-strat-mins="${subj}" />
+        </div>
+      `).join('')}
+    </div>
+  `;
+
+  host.querySelectorAll('[data-strat-order]').forEach(btn => {
+    btn.addEventListener('click', () => {
+      const cur = getExamStrategy();
+      state.examStrategy = { ...cur, order: btn.dataset.stratOrder.split('-') };
+      saveState();
+      renderExamStrategyCard();
+    });
+  });
+  host.querySelectorAll('[data-strat-split]').forEach(btn => {
+    btn.addEventListener('click', () => {
+      const [c, p, m] = btn.dataset.stratSplit.split(':').map(Number);
+      const cur = getExamStrategy();
+      state.examStrategy = { ...cur, mins: { chemistry: c, physics: p, maths: m } };
+      saveState();
+      renderExamStrategyCard();
+    });
+  });
+  host.querySelectorAll('[data-strat-mins]').forEach(inp => {
+    inp.addEventListener('input', () => {
+      const cur = getExamStrategy();
+      cur.mins[inp.dataset.stratMins] = Number(inp.value);
+      state.examStrategy = cur;
+      saveState();
+      renderExamStrategyCard();
+    });
+  });
+}
+
 function renderCbtHub() {
+  renderExamStrategyCard();
   const tbody = document.getElementById('pypArchiveTbody');
   if (!tbody) return;
   if (!REAL_SHIFT_PAPERS.length) {
@@ -4248,9 +4342,41 @@ function recordCurrentQuestionTime() {
 function updateCbtTimerDisplay() {
   if (!cbt) return;
   const el = document.getElementById('cbtTimerDisplay');
-  if (!el) return;
-  el.textContent = formatTime(cbt.remainingSecs);
-  el.classList.toggle('cbt-timer-low', cbt.remainingSecs <= 600);
+  if (el) {
+    el.textContent = formatTime(cbt.remainingSecs);
+    el.classList.toggle('cbt-timer-low', cbt.remainingSecs <= 600);
+  }
+  updateCbtPacingPill();
+}
+
+function getScaledSubjectBudgetSecs(subject) {
+  if (!cbt) return 3600;
+  const st = getExamStrategy();
+  const qs = cbt.test.questions;
+  const activeSubjs = ['physics', 'chemistry', 'maths'].filter(s => qs.some(q => q.subject === s));
+  const stratSum = activeSubjs.reduce((sum, s) => sum + (st.mins[s] || 60), 0) || 180;
+  const testTotalMins = cbt.test.durationMinutes || 180;
+  return Math.round(((st.mins[subject] || 60) / stratSum) * testTotalMins * 60);
+}
+
+function updateCbtPacingPill() {
+  const pill = document.getElementById('cbtPacingPill');
+  if (!cbt || !pill) return;
+  const curQ = cbt.test.questions[cbt.index];
+  if (!curQ) return;
+  const subj = curQ.subject;
+  const liveDelta = Math.max(0, (Date.now() - cbt.qEnteredAt) / 1000);
+  const spentSecs = cbt.test.questions
+    .filter(x => x.subject === subj)
+    .reduce((sum, x) => sum + (cbt.timeSpent[x.id] || 0), 0) + liveDelta;
+  const budgetSecs = getScaledSubjectBudgetSecs(subj);
+  const spentM = Math.floor(spentSecs / 60);
+  const budgetM = Math.max(1, Math.round(budgetSecs / 60));
+  const over = spentSecs > budgetSecs;
+  pill.className = `cbt-pacing-pill ${over ? 'over' : ''}`;
+  pill.textContent = over
+    ? `${subjLabel(subj)}: ${spentM}m / ${budgetM}m (+${Math.ceil((spentSecs - budgetSecs) / 60)}m over)`
+    : `Target · ${subjLabel(subj)}: ${spentM}m / ${budgetM}m`;
 }
 
 function gotoCbtIndex(newIndex) {
@@ -4265,14 +4391,16 @@ function renderCbtQuestion() {
   if (!cbt) return;
   const qs = cbt.test.questions;
   const q = qs[cbt.index];
-  const subjs = ['physics', 'chemistry', 'maths'].filter(s => qs.some(x => x.subject === s));
+  const strat = getExamStrategy();
+  const subjs = strat.order.filter(s => qs.some(x => x.subject === s));
 
   document.getElementById('cbtSubjectBar').innerHTML = subjs.map(s => {
     const firstIdx = qs.findIndex(x => x.subject === s);
     const ansCount = qs.filter(x => x.subject === s && cbt.responses[x.id] !== undefined && cbt.responses[x.id] !== '').length;
     const totCount = qs.filter(x => x.subject === s).length;
     return `<button class="cbt-subj-btn ${q.subject === s ? 'active' : ''}" data-cbt-goto="${firstIdx}">${subjLabel(s)} (${ansCount}/${totCount})</button>`;
-  }).join('');
+  }).join('') + `<span class="cbt-pacing-pill" id="cbtPacingPill"></span>`;
+  updateCbtPacingPill();
 
   const isNumQ = q.type !== 'mcq';
   document.getElementById('cbtQNumber').textContent = isHi()
@@ -4723,6 +4851,32 @@ function renderAutoAnalysis() {
     </div>
 
     ${qRes.length ? `
+      <div class="card" style="margin-bottom:18px;">
+        <div class="card-head" style="flex-wrap:wrap;">
+          <div>
+            <h2>Planned vs. Actual Subject Time Budget</h2>
+            <p class="subtitle">Compare your 3-hour paper strategy against actual time spent per subject.</p>
+          </div>
+        </div>
+        <div class="cbt-submit-grid" style="margin-bottom:0;">
+          ${(() => {
+            const strat = getExamStrategy();
+            const activeSubjs = strat.order.filter(s => (report.subjStats?.[s]?.max || 0) > 0);
+            const sumBudget = activeSubjs.reduce((a, s) => a + (strat.mins[s] || 60), 0) || 180;
+            const refMins = Math.max(10, Math.round((report.totalQuestions || 75) * 2.4));
+            return activeSubjs.map(s => {
+              const actualM = Math.round((report.subjStats?.[s]?.time || 0) / 60);
+              const plannedM = Math.max(1, Math.round(((strat.mins[s] || 60) / sumBudget) * Math.min(180, refMins)));
+              const diff = actualM - plannedM;
+              return `<div class="cbt-sub-stat">
+                <span>${subjLabel(s)} (Plan: ${plannedM}m)</span>
+                <strong>${actualM}m <span style="font-size:12px;font-weight:600;color:${diff > 5 ? 'var(--danger)' : 'var(--success)'};">${diff > 0 ? `+${diff}m` : `${diff}m`}</span></strong>
+              </div>`;
+            }).join('');
+          })()}
+        </div>
+      </div>
+
       <div class="card" style="margin-bottom:18px;">
         <div class="card-head" style="flex-wrap:wrap;">
           <div>
