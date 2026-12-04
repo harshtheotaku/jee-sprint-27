@@ -87,6 +87,36 @@ function contrastInk(bgHex) {
   return relativeLuminance(bgHex) > 0.42 ? '#000000' : '#FFFFFF';
 }
 
+function hslToHex(h, s, l) {
+  const sn = s / 100, ln = l / 100;
+  const a = sn * Math.min(ln, 1 - ln);
+  const f = (n) => {
+    const k = (n + h / 30) % 12;
+    const col = ln - a * Math.max(Math.min(k - 3, 9 - k, 1), -1);
+    return Math.round(255 * col);
+  };
+  return rgbToHex(f(0), f(8), f(4));
+}
+
+function generateHarmoniousPalette(mode) {
+  const h = Math.floor(Math.random() * 360);
+  const accH = (h + 25 + Math.floor(Math.random() * 140)) % 360;
+  if (mode === 'dark') {
+    return {
+      bg: hslToHex(h, 24, 7),
+      surface: hslToHex(h, 22, 12),
+      text: hslToHex(h, 18, 93),
+      accent: hslToHex(accH, 74, 72)
+    };
+  }
+  return {
+    bg: hslToHex(h, 28, 95),
+    surface: '#FFFFFF',
+    text: hslToHex(h, 30, 12),
+    accent: hslToHex(accH, 72, 42)
+  };
+}
+
 function contrastRatio(hexA, hexB) {
   const l1 = relativeLuminance(hexA);
   const l2 = relativeLuminance(hexB);
@@ -280,15 +310,18 @@ export function openThemeStudioModal({ getConfig, onUpdate, openModal, closeModa
         </div>
 
         <div class="ts-custom-section">
-          <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:2px;">
+          <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:2px;flex-wrap:wrap;">
             <div class="ts-sec-label" style="margin:0;">${isHi ? 'कस्टम रंग (लाइव प्रीव्यू)' : 'Custom Colours (Live Preview)'}</div>
-            ${(() => {
-              const sCol = isCustom ? customObj.surface : activePal.surface;
-              const tCol = isCustom ? customObj.text : activePal.text;
-              const cr = contrastRatio(sCol, tCol);
-              const ok = cr >= 4.5;
-              return `<span class="ts-contrast-pill ${ok ? 'ok' : 'warn'}" id="tsContrastPill">${ok ? 'AA ✓' : 'Low contrast'} · ${cr.toFixed(1)}:1</span>`;
-            })()}
+            <div style="display:flex;gap:6px;align-items:center;">
+              <button type="button" class="btn btn-ghost btn-sm" id="tsSurpriseBtn" style="padding:2px 8px;font-size:11px;" title="Generate a harmonious high-contrast palette">✦ ${isHi ? 'नया रंग' : 'Surprise'}</button>
+              ${(() => {
+                const sCol = isCustom ? customObj.surface : activePal.surface;
+                const tCol = isCustom ? customObj.text : activePal.text;
+                const cr = contrastRatio(sCol, tCol);
+                const ok = cr >= 4.5;
+                return `<span class="ts-contrast-pill ${ok ? 'ok' : 'warn'}" id="tsContrastPill">${ok ? 'AA ✓' : 'Low contrast'} · ${cr.toFixed(1)}:1</span>`;
+              })()}
+            </div>
           </div>
           ${pickerRow('bg', isHi ? 'बैकग्राउंड' : 'Background', isCustom ? customObj.bg : activePal.bg)}
           ${pickerRow('surface', isHi ? 'कार्ड / सरफ़ेस' : 'Surface / Cards', isCustom ? customObj.surface : activePal.surface)}
@@ -349,6 +382,14 @@ export function openThemeStudioModal({ getConfig, onUpdate, openModal, closeModa
 
     root.querySelector('#tsCloseXBtn')?.addEventListener('click', () => closeModal());
     root.querySelector('#tsDoneBtn')?.addEventListener('click', () => closeModal());
+    root.querySelector('#tsSurpriseBtn')?.addEventListener('click', () => {
+      const cur = getConfig();
+      const m = cur.mode === 'dark' ? 'dark' : 'light';
+      const ck = m === 'dark' ? 'customDark' : 'customLight';
+      onUpdate({ ...cur, presetId: 'custom', [ck]: generateHarmoniousPalette(m) });
+      renderStudio();
+    });
+
     root.querySelector('#tsResetBtn')?.addEventListener('click', () => {
       const m = getConfig().mode === 'dark' ? 'dark' : 'light';
       onUpdate({

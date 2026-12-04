@@ -1890,7 +1890,13 @@ function renderPlannerView() {
           </div>
           <button class="btn btn-ghost btn-sm" id="plannerQuickAddInlineBtn" type="button">+ Custom Task</button>
         </div>
-        <div class="deck-mini-bar" style="margin-bottom:14px;"><div class="deck-mini-fill" style="width:${todayPct}%"></div></div>
+        <div class="deck-mini-bar" style="margin-bottom:10px;"><div class="deck-mini-fill" style="width:${todayPct}%"></div></div>
+        <div class="planner-quick-chips">
+          <span class="pill-muted" style="font-size:11px;">Quick add:</span>
+          <button type="button" class="pqc-btn" data-quick-block="Formula Sheet Active Recall|25|chemistry">+ 25m Formulas</button>
+          <button type="button" class="pqc-btn" data-quick-block="15-Q Timed PYQ Speed Sprint|30|physics">+ 30m PYQ Sprint</button>
+          <button type="button" class="pqc-btn" data-quick-block="Deep Mock Error &amp; Trap Review|45|maths">+ 45m Error Review</button>
+        </div>
         ${todayTasks.length
           ? `<div class="planner-task-list">${todayTasks.map(renderTaskRow).join('')}</div>`
           : `<div class="empty-state" style="padding:26px 14px;">
@@ -2002,6 +2008,27 @@ function renderPlannerView() {
       saveState();
       showToast(`Marked ${chName(task.chapterId)} as Already Done — updating timetable!`);
       await generateAndSavePlan(true);
+    });
+  });
+
+  container.querySelectorAll('[data-quick-block]').forEach(btn => {
+    btn.addEventListener('click', () => {
+      const [title, minsStr, subj] = btn.dataset.quickBlock.split('|');
+      if (!state.planner) state.planner = { dailyHours: 7, weakSubject: 'chemistry', mode: 'high-roi', tasks: [] };
+      if (!Array.isArray(state.planner.tasks)) state.planner.tasks = [];
+      state.planner.tasks.unshift({
+        id: 'qb-' + Date.now() + '-' + Math.random().toString(36).slice(2, 5),
+        date: todayISO(),
+        title,
+        subtitle: 'Quick Focus Block',
+        subject: subj || 'physics',
+        mins: Number(minsStr) || 30,
+        done: false
+      });
+      saveState();
+      updatePlannerBadge();
+      showToast(`Added "${title}" to Today's Queue!`);
+      renderPlannerView();
     });
   });
 
@@ -4978,6 +5005,9 @@ function renderSubjectLeakSVGChart(container, sortedMocks) {
 
 function renderMistakeNotebook() {
   const allOpen = state.mistakes.filter(m => !m.resolved);
+  const resolvedCount = state.mistakes.length - allOpen.length;
+  const resPill = document.getElementById('mistakeResolvedPill');
+  if (resPill) resPill.textContent = state.mistakes.length ? `${resolvedCount} / ${state.mistakes.length} resolved` : '0 logged';
   const totalForBars = allOpen.length || 1;
   document.getElementById('errorBreakdownBars').innerHTML = ERROR_TYPES.map(type => {
     const count = allOpen.filter(m => m.type === type).length;
@@ -4985,21 +5015,24 @@ function renderMistakeNotebook() {
     return `<div class="err-stat"><div class="err-stat-top"><span>${escapeHTML(errTypeLabel(type))}</span><span style="font-family:'JetBrains Mono',monospace;">${count} (${pct}%)</span></div><div class="err-bar-track"><div class="err-bar-fill" style="width:${pct}%"></div></div></div>`;
   }).join('');
 
+  const mq = (ui.mistakeSearch || '').trim().toLowerCase();
   const filtered = state.mistakes.filter(m => {
     if (ui.mistakeSubject !== 'all' && m.subject !== ui.mistakeSubject) return false;
     if (ui.mistakeStatus === 'open' && m.resolved) return false;
     if (ui.mistakeStatus === 'resolved' && !m.resolved) return false;
+    if (mq && !`${m.chapter} ${m.type} ${m.question} ${m.fix}`.toLowerCase().includes(mq)) return false;
     return true;
   });
 
   const listEl = document.getElementById('mistakesList');
   if (!filtered.length) {
-    const hasFilter = state.mistakes.length > 0 && (ui.mistakeSubject !== 'all' || ui.mistakeStatus !== 'all');
+    const hasFilter = state.mistakes.length > 0 && (ui.mistakeSubject !== 'all' || ui.mistakeStatus !== 'all' || !!mq);
     listEl.innerHTML = `<div class="card empty-state span-2"><div>${isHi() ? 'इस फ़िल्टर में कोई गलती दर्ज नहीं है।' : 'No mistakes in this view.'}</div>${hasFilter ? `<button type="button" class="btn btn-secondary btn-sm empty-reset-btn" id="mistakeResetFiltersBtn">${isHi() ? 'फ़िल्टर रीसेट करें' : 'Reset Filters'}</button>` : ''}</div>`;
     document.getElementById('mistakeResetFiltersBtn')?.addEventListener('click', () => {
-      ui.mistakeSubject = 'all'; ui.mistakeStatus = 'all';
+      ui.mistakeSubject = 'all'; ui.mistakeStatus = 'all'; ui.mistakeSearch = '';
       const s1 = document.getElementById('mistakeSubjectFilter'); if (s1) s1.value = 'all';
       const s2 = document.getElementById('mistakeStatusFilter'); if (s2) s2.value = 'all';
+      const s3 = document.getElementById('mistakeSearchInput'); if (s3) s3.value = '';
       renderMistakeNotebook();
     });
     return;
@@ -7886,6 +7919,7 @@ function bindEvents() {
   });
   document.getElementById('mistakeSubjectFilter').addEventListener('change', (e) => { ui.mistakeSubject = e.target.value; renderMistakeNotebook(); });
   document.getElementById('mistakeStatusFilter').addEventListener('change', (e) => { ui.mistakeStatus = e.target.value; renderMistakeNotebook(); });
+  document.getElementById('mistakeSearchInput')?.addEventListener('input', (e) => { ui.mistakeSearch = e.target.value; renderMistakeNotebook(); });
   document.getElementById('mistakesList').addEventListener('click', (e) => {
     const tog = e.target.closest('[data-toggle-mistake]');
     if (tog) { const m = state.mistakes.find(x => x.id === tog.dataset.toggleMistake); if (m) { m.resolved = !m.resolved; saveState(); renderMistakeNotebook(); } return; }
@@ -8034,6 +8068,15 @@ function bindEvents() {
       if (e.key === 'a' || e.key === 'A') { e.preventDefault(); document.getElementById('eveNeedReviewBtn')?.click(); return; }
       if (e.key === 'ArrowRight') { e.preventDefault(); document.getElementById('eveNextBtn')?.click(); return; }
       if (e.key === 'ArrowLeft') { e.preventDefault(); document.getElementById('evePrevBtn')?.click(); return; }
+    }
+    if (e.altKey && !e.metaKey && !e.ctrlKey && !isTyping && !cbt && !inEve && document.getElementById('modalBackdrop')?.hidden) {
+      const altViews = ['dashboard', 'planner', 'shortnotes', 'flashcards', 'pyq', 'notes', 'mocks', 'syllabus'];
+      const num = Number(e.key);
+      if (num >= 1 && num <= 8) {
+        e.preventDefault();
+        switchView(altViews[num - 1]);
+        return;
+      }
     }
     if (!isTyping && !e.metaKey && !e.ctrlKey && !e.altKey) {
       if (e.key === '[') { e.preventDefault(); toggleZenSidebar(); return; }
@@ -8196,6 +8239,7 @@ function showConstantsModal() {
 function showShortcutsModal() {
   const rows = [
     ['Quick Jump (Chapters, Labs, Tools)', '⌘K / Ctrl+K'],
+    ['Switch Main Views (Home → Syllabus)', 'Alt + 1–8'],
     ['Quick Flip Dark / Light Mode', 'D'],
     ['Zen Focus Mode (Collapse Sidebar)', '['],
     ['Physical Constants Reference', 'K'],

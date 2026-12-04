@@ -819,12 +819,16 @@
             <div class="card span-2">
               <div class="card-head" style="flex-wrap:wrap;gap:10px;">
                 <div>
-                  <h2>Where Are You Losing Marks?</h2>
+                  <h2>Where Are You Losing Marks? <span class="pill-muted" id="mistakeResolvedPill" style="margin-left:6px;vertical-align:middle;">0 resolved</span></h2>
                   <p class="subtitle">Turn open mistakes &amp; weak chapters straight into a targeted CBT drill or printable A4 error booklet.</p>
                 </div>
                 <div class="toolbar-right" style="flex-wrap:wrap;">
                   <button class="btn btn-primary btn-sm" id="launchFixMistakesCbtBtn" type="button">↺ Launch "Fix My Mistakes" CBT</button>
                   <button class="btn btn-secondary btn-sm" id="printErrorBookletBtn" type="button">Print A4 Error Booklet</button>
+                  <div class="search-wrap" style="min-width:170px;">
+                    <svg class="search-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>
+                    <input type="search" id="mistakeSearchInput" class="search-input" placeholder="Search mistakes..." />
+                  </div>
                   <select id="mistakeSubjectFilter" class="select-input">
                     <option value="all" data-i18n="all">All</option>
                     <option value="physics" data-i18n="physics">Physics</option>
