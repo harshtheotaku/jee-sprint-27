@@ -236,6 +236,37 @@
           </div>
         </div>
 
+        <!-- High-Speed Practice Studio (Daily Adaptive Sprint + NCERT Reagent & Trap Trainers) -->
+        <div class="practice-studio-strip" id="dashboardPracticeStudio">
+          <div class="practice-studio-card">
+            <div class="ps-card-top">
+              <span class="tag tier1">DAILY · 20 MIN</span>
+              <span class="pill-muted" id="dailySprintStatusPill">Ready</span>
+            </div>
+            <h3>Daily 10-Q Adaptive NTA Sprint</h3>
+            <p>3 Phy + 4 Chem + 3 Math verified NTA PYQs auto-picked from your weakest &amp; due chapters.</p>
+            <button class="btn btn-primary btn-sm" id="launchDailySprintBtn" type="button">Start 10-Q Sprint →</button>
+          </div>
+          <div class="practice-studio-card">
+            <div class="ps-card-top">
+              <span class="tag chemistry">ORGANIC · 60 DRILLS</span>
+              <span class="pill-muted" id="orgDrillStatPill">NCERT</span>
+            </div>
+            <h3>Organic Reagent Conversion Trainer</h3>
+            <p>Rapid-fire <code>A → [?] → B</code> JEE Main named reactions &amp; selective reagents with NCERT notes.</p>
+            <button class="btn btn-secondary btn-sm" id="launchOrgDrillBtn" type="button">Practice Reagents →</button>
+          </div>
+          <div class="practice-studio-card">
+            <div class="ps-card-top">
+              <span class="tag physics">INORGANIC · 50 DRILLS</span>
+              <span class="pill-muted" id="inorgDrillStatPill">NCERT</span>
+            </div>
+            <h3>Inorganic Colours &amp; Exception Blitz</h3>
+            <p>Salt analysis precipitates, coordination complexes, VSEPR/MOT &amp; d/f-block traps straight from NCERT.</p>
+            <button class="btn btn-secondary btn-sm" id="launchInorgDrillBtn" type="button">Practice Traps →</button>
+          </div>
+        </div>
+
         <div class="dash-grid">
           <div class="card">
             <div class="card-head">
@@ -493,6 +524,7 @@
             <div class="header-actions">
               <div class="segmented" id="pyqBankModeToggle">
                 <button class="seg-btn active" data-bank="verified">Verified NTA PYQs</button>
+                <button class="seg-btn" data-bank="ncert">NCERT Reagent &amp; Trap Drills</button>
                 <button class="seg-btn" data-bank="drills">Extra Speed Drills</button>
               </div>
               <span class="fc-stats" id="pyqOverallStats">0 solved · 0% acc</span>
@@ -521,6 +553,7 @@
           </div>
 
           <div id="pyqChapterGrid" class="chapter-deck-grid"></div>
+          <div id="ncertDrillStage" hidden></div>
         </div>
 
         <!-- Mode B: Interactive Chapter PYQ Practice Runner -->
@@ -781,6 +814,7 @@
         <strong id="cbtTestTitle">Mock Test</strong>
       </div>
       <div class="cbt-topbar-right">
+        <button class="btn btn-secondary btn-sm" id="cbtRoughSheetBtn" type="button" title="Toggle Rough Sheet Scratchpad (Shortcut: R)">Rough Sheet (R)</button>
         <div class="cbt-timer" id="cbtTimerDisplay">01:00:00</div>
         <button class="btn btn-danger btn-sm" id="cbtExitBtn" data-i18n="cbtExit">Exit</button>
         <button class="btn btn-primary btn-sm" id="cbtSubmitBtn" data-i18n="cbtSubmit">Submit &amp; Auto-Analyze</button>
@@ -822,6 +856,30 @@
         </div>
         <div class="palette-grid" id="cbtPaletteGrid"></div>
       </aside>
+    </div>
+  </div>
+
+  <!-- ==================== EXAM-HALL ROUGH SHEET OVERLAY ==================== -->
+  <div class="rough-sheet-drawer" id="roughSheetOverlay" hidden role="dialog" aria-label="Rough Sheet Scratchpad">
+    <div class="rough-sheet-bar">
+      <div class="rough-sheet-title">
+        <strong>Rough Sheet</strong>
+        <span class="pill-muted">Mouse · Touch · Stylus</span>
+      </div>
+      <div class="rough-sheet-tools">
+        <div class="segmented" id="roughToolGroup">
+          <button class="seg-btn active" type="button" data-rtool="pen-fine">Fine</button>
+          <button class="seg-btn" type="button" data-rtool="pen-bold">Bold</button>
+          <button class="seg-btn" type="button" data-rtool="eraser">Eraser</button>
+        </div>
+        <button class="btn btn-ghost btn-sm" id="roughGridToggleBtn" type="button">Grid: ON</button>
+        <button class="btn btn-ghost btn-sm" id="roughUndoBtn" type="button">Undo</button>
+        <button class="btn btn-ghost btn-sm" id="roughClearBtn" type="button">Clear</button>
+        <button class="btn btn-primary btn-sm" id="roughCloseBtn" type="button">Done (Esc)</button>
+      </div>
+    </div>
+    <div class="rough-sheet-canvas-wrap grid-on" id="roughCanvasWrap">
+      <canvas id="roughSheetCanvas"></canvas>
     </div>
   </div>
 

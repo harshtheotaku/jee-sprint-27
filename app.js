@@ -39,6 +39,8 @@ let ESSENTIAL_FLASHCARDS = [];
 let WORKED_EXAMPLES = {};
 let EXTRA_COMPARE_TABLES = {};
 let CONCEPT_ROADMAPS = {};
+let NCERT_ORGANIC_DRILLS = [];
+let NCERT_INORGANIC_DRILLS = [];
 
 const _loaded = {
   shortNotes: false,
@@ -51,6 +53,7 @@ const _loaded = {
   realShifts: false,
   realPyqs: false,
   vaultPro: false,
+  ncertDrills: false,
   planner: false,
   hiFont: false
 };
@@ -220,6 +223,18 @@ async function ensureVaultPro() {
   return _inflight.vaultPro;
 }
 
+async function ensureNcertDrills() {
+  if (_loaded.ncertDrills) return;
+  if (!_inflight.ncertDrills) {
+    _inflight.ncertDrills = import('./data/ncert_drills.js').then(m => {
+      NCERT_ORGANIC_DRILLS = m.NCERT_ORGANIC_DRILLS || [];
+      NCERT_INORGANIC_DRILLS = m.NCERT_INORGANIC_DRILLS || [];
+      _loaded.ncertDrills = true;
+    }).catch(() => { _loaded.ncertDrills = true; }).finally(() => { delete _inflight.ncertDrills; });
+  }
+  return _inflight.ncertDrills;
+}
+
 // Safely escape text, render markdown ![alt](url) diagrams as framed images, and preserve newlines
 function renderRichText(raw) {
   if (!raw) return '';
@@ -267,7 +282,9 @@ function defaultState() {
     mockReports: [],
     mistakes: [],
     pyqProgress: {},   // { [qId]: { chapterId, status: 'correct'|'wrong', userAnswer } }
-    pyqBookmarks: {}   // { [qId]: true }
+    pyqBookmarks: {},  // { [qId]: true }
+    dailySprintDoneDate: null,
+    ncertDrillProgress: {} // { [drillId]: 'correct' | 'wrong' }
   };
 }
 
@@ -317,7 +334,7 @@ let ui = {
 
   // Chapterwise PYQ Quiz
   pyqMode: 'browser',      // 'browser' | 'runner'
-  pyqBank: 'verified',     // 'verified' (Real NTA PYQs) | 'drills' (Extra Speed Drills)
+  pyqBank: 'verified',     // 'verified' (Real NTA PYQs) | 'ncert' (NCERT Drills) | 'drills' (Extra Speed Drills)
   pyqDiffFilter: 'all',    // 'all' | 'Easy' | 'Moderate' | 'Hard'
   pyqSubject: 'all',
   pyqTier: 'all',
@@ -328,6 +345,14 @@ let ui = {
   pyqIndex: 0,
   pyqSelectedOpt: null,    // transient selection before clicking Check
   pyqChecked: false,
+
+  // NCERT Organic & Inorganic Rapid-Fire Drill Trainer
+  ncertTrack: 'organic',   // 'organic' | 'inorganic' | 'mixed'
+  ncertCategory: 'all',
+  ncertOnlyWrong: false,
+  ncertIndex: 0,
+  ncertSelected: null,
+  ncertStreak: 0,
 
   // Syllabus
   sylSubject: 'all',
@@ -812,6 +837,19 @@ function renderDashboard() {
   } else {
     document.getElementById('kpiTopErrorType').textContent = isHi() ? 'मॉक से स्वतः सहेजी जाएँगी' : 'Auto-captured from completed mocks';
   }
+
+  // Practice Studio status pills
+  const sprintPill = document.getElementById('dailySprintStatusPill');
+  if (sprintPill) {
+    sprintPill.textContent = state.dailySprintDoneDate === todayISO() ? '✓ Done Today' : 'Ready';
+  }
+  const drillProg = state.ncertDrillProgress || {};
+  const orgDone = Object.entries(drillProg).filter(([k, v]) => k.startsWith('org-') && v === 'correct').length;
+  const inorgDone = Object.entries(drillProg).filter(([k, v]) => k.startsWith('inorg-') && v === 'correct').length;
+  const orgPill = document.getElementById('orgDrillStatPill');
+  const inorgPill = document.getElementById('inorgDrillStatPill');
+  if (orgPill) orgPill.textContent = orgDone ? `${orgDone}/60 mastered` : 'NCERT';
+  if (inorgPill) inorgPill.textContent = inorgDone ? `${inorgDone}/50 mastered` : 'NCERT';
 
   const subjects = ['physics', 'chemistry', 'maths'];
   document.getElementById('subjectBars').innerHTML = subjects.map(key => {
@@ -2369,8 +2407,11 @@ function renderFormulaFocusReader() {
         </div>
       `;
     }
-    // Clean fallback for single/multi-line chapter formulas
-    const parts = String(it.formula || '').split(/\s*\|\s*/).filter(Boolean);
+    // Clean fallback for single/multi-line chapter formulas (split by newline or legacy pipe)
+    const rawStr = String(it.formula || '');
+    const parts = rawStr.includes('\n')
+      ? rawStr.split(/\n+/).map(s => s.trim()).filter(Boolean)
+      : rawStr.split(/\s+\|\s+/).map(s => s.trim()).filter(Boolean);
     if (parts.length > 1) {
       return `
         <div class="fs-ncert-lines">
@@ -2380,7 +2421,7 @@ function renderFormulaFocusReader() {
     }
     return `
       <div class="fs-ncert-line">
-        <div class="fs-ncert-eq">${escapeHTML(it.formula || '')}</div>
+        <div class="fs-ncert-eq">${escapeHTML(rawStr)}</div>
       </div>
     `;
   };
@@ -2712,6 +2753,59 @@ async function launchCustomCbt() {
   });
 }
 
+async function launchDailyAdaptiveSprint() {
+  showToast('Building your Daily 10-Q Adaptive NTA Sprint…');
+  await ensureRealPyqs();
+  if (!REAL_VERIFIED_PYQS.length) {
+    showToast('Verified NTA PYQs are loading — try again in a second.');
+    return;
+  }
+  const today = todayISO();
+  // Rank every chapter by weakness/urgency (low confidence, not started, stale revision, tier 1)
+  const chUrgency = {};
+  for (const ch of SYLLABUS_DATA) {
+    const cs = getChapterState(ch.id);
+    const staleDays = cs.lastRevised ? daysBetween(cs.lastRevised, today) : 45;
+    chUrgency[ch.id] = (6 - (cs.confidence || 3)) * 18 + (ch.weight === 1 ? 22 : ch.weight === 2 ? 10 : 0) + Math.min(30, staleDays);
+  }
+  const pickForSubject = (subj, count) => {
+    const pool = REAL_VERIFIED_PYQS
+      .filter(q => q.subject === subj)
+      .map(q => ({
+        q,
+        score: (chUrgency[q.chapterId] || 20)
+          + (!state.pyqProgress?.[q.id] ? 35 : state.pyqProgress[q.id].status === 'wrong' ? 50 : 0)
+          + Math.random() * 28
+      }))
+      .sort((a, b) => b.score - a.score);
+    const picked = [];
+    const usedChap = {};
+    for (const item of pool) {
+      if (picked.length >= count) break;
+      if ((usedChap[item.q.chapterId] || 0) >= 2 && pool.length > count * 2) continue;
+      picked.push(item.q);
+      usedChap[item.q.chapterId] = (usedChap[item.q.chapterId] || 0) + 1;
+    }
+    return picked;
+  };
+  const chosen = [
+    ...pickForSubject('physics', 3),
+    ...pickForSubject('chemistry', 4),
+    ...pickForSubject('maths', 3)
+  ];
+  if (!chosen.length) {
+    showToast('Could not assemble sprint questions.');
+    return;
+  }
+  launchCbtSession({
+    id: `daily-sprint-${today}`,
+    title: `Daily 10-Q Adaptive NTA Sprint (${today})`,
+    durationMinutes: 20,
+    totalMarks: chosen.length * 4,
+    questions: chosen
+  });
+}
+
 async function startCbtMock(testId) {
   await ensureRealShifts();
   const realMatch = REAL_SHIFT_PAPERS.find(p => p.id === testId);
@@ -2755,11 +2849,13 @@ function renderCbtQuestion() {
     return `<button class="cbt-subj-btn ${q.subject === s ? 'active' : ''}" data-cbt-goto="${firstIdx}">${subjLabel(s)} (${ansCount}/${totCount})</button>`;
   }).join('');
 
+  const isNumQ = q.type !== 'mcq';
   document.getElementById('cbtQNumber').textContent = isHi()
-    ? `प्रश्न ${cbt.index + 1} / ${qs.length} (${q.type === 'num' ? 'संख्यात्मक' : 'बहुविकल्पीय MCQ'})`
-    : `Question ${cbt.index + 1} of ${qs.length} (${q.type === 'num' ? 'Numerical' : 'Single Choice MCQ'})`;
+    ? `प्रश्न ${cbt.index + 1} / ${qs.length} (${isNumQ ? 'संख्यात्मक' : 'बहुविकल्पीय MCQ'})`
+    : `Question ${cbt.index + 1} of ${qs.length} (${isNumQ ? 'Numerical' : 'Single Choice MCQ'})`;
   document.getElementById('cbtQChapter').textContent = `${subjLabel(q.subject)} · ${q.chapter || ''}${q.examTag ? ' · ' + q.examTag : ''}`;
-  document.getElementById('cbtQStem').innerHTML = renderRichText(q.question);
+  const imgHtml = q.image ? `<img class="cbt-q-img" src="${escapeHTML(q.image)}" alt="Question diagram" loading="lazy" />` : '';
+  document.getElementById('cbtQStem').innerHTML = renderRichText(q.question) + imgHtml;
 
   const optsEl = document.getElementById('cbtQOptions');
   const saved = cbt.responses[q.id];
@@ -2768,7 +2864,7 @@ function renderCbtQuestion() {
     optsEl.innerHTML = q.options.map((opt, idx) => `
       <button class="cbt-opt-btn ${saved === idx ? 'selected' : ''}" data-cbt-opt="${idx}">
         <span class="cbt-opt-letter">${letters[idx]}</span>
-        <span>${escapeHTML(opt)}</span>
+        <span>${renderRichText(opt)}</span>
       </button>
     `).join('');
   } else {
@@ -2803,6 +2899,7 @@ function exitCbtMock() {
   if (!confirm(isHi() ? 'बिना सबमिट किए बाहर निकलें?' : 'Exit mock without submitting?')) return;
   clearInterval(cbt.timerInterval);
   cbt = null;
+  closeRoughSheet();
   document.getElementById('cbtOverlay').hidden = true;
   document.body.style.overflow = '';
 }
@@ -2849,6 +2946,7 @@ function submitCbtMock(autoTimeout = false) {
 
     questionResults.push({
       id: q.id, subject: q.subject, chapterId: q.chapterId, chapter: q.chapter, type: q.type,
+      examTag: q.examTag || null, image: q.image || null,
       question: q.question, options: q.options || null, correctAnswer: q.answer,
       userAnswer: attempted ? resp : null, status, marks, timeSecs: tSpent, solution: q.solution
     });
@@ -2865,12 +2963,18 @@ function submitCbtMock(autoTimeout = false) {
   const maxMarks = test.totalMarks || test.questions.length * 4;
   const reportId = 'rep-' + Date.now();
 
+  if (String(test.id || '').startsWith('daily-sprint-')) {
+    state.dailySprintDoneDate = todayISO();
+  }
+  logStudyActivity({ mins: Math.max(1, Math.round(totalTimeSecs / 60)), pyqs: totalAttempted });
+
   state.mockReports.unshift({
     id: reportId, testId: test.id, name: test.title, date: todayISO(),
     rawScore, maxMarks, scaledPhy, scaledChem, scaledMath, scaledTotal, accuracy,
     totalCorrect, totalWrong, totalSkipped: test.questions.length - totalAttempted,
     totalQuestions: test.questions.length, totalTimeSecs, subjStats,
-    chapterStats: Object.values(chapterStats), questionResults, importedToMistakes: false
+    chapterStats: Object.values(chapterStats), questionResults, importedToMistakes: false,
+    pushedWeakToPlanner: false
   });
   state.mocks.push({
     id: 'mk-' + Date.now(), reportId, name: test.title, date: todayISO(),
@@ -2879,6 +2983,7 @@ function submitCbtMock(autoTimeout = false) {
   });
   saveState();
 
+  closeRoughSheet();
   cbt = null;
   document.getElementById('cbtOverlay').hidden = true;
   document.body.style.overflow = '';
@@ -2894,7 +2999,7 @@ function renderAutoAnalysis() {
   if (!state.mockReports.length) {
     el.innerHTML = `<div class="card empty-state" style="padding:44px 20px;">
       <h2 style="margin-bottom:8px;">${isHi() ? 'अभी कोई स्वचालित रिपोर्ट नहीं है' : 'No Auto-Analysis Reports Yet'}</h2>
-      <p style="margin-bottom:16px;">${isHi() ? 'कोई भी NTA CBT मॉक टेस्ट पूरा करें या बाहरी OMR एनालाइज़र का उपयोग करें।' : 'Complete any built-in NTA CBT Mock or use the External NTA OMR Analyzer.'}</p>
+      <p style="margin-bottom:16px;">${isHi() ? 'कोई भी NTA CBT मॉक टेस्ट पूरा करें या बाहरी OMR एनालाइज़र का उपयोग करें।' : 'Complete any built-in NTA CBT Mock or Daily Adaptive Sprint to inspect deep time-per-question analytics.'}</p>
       <button class="btn btn-primary" onclick="window.__jumpMocksSubtab('cbt-hub')">${isHi() ? 'NTA मॉक्स देखें →' : 'Browse NTA Mocks →'}</button>
     </div>`;
     return;
@@ -2902,25 +3007,48 @@ function renderAutoAnalysis() {
 
   const report = state.mockReports.find(r => r.id === ui.activeReportId) || state.mockReports[0];
   ui.activeReportId = report.id;
-  const timeTraps = (report.questionResults || []).filter(q => q.timeSecs >= 120 && q.status !== 'correct');
+  const qRes = report.questionResults || [];
+  const timeTraps = qRes.filter(q => q.timeSecs >= 120 && q.status !== 'correct');
+  const fastRight = qRes.filter(q => q.status === 'correct' && q.timeSecs > 0 && q.timeSecs <= 90);
+  const slowRight = qRes.filter(q => q.status === 'correct' && q.timeSecs > 120);
+  const rushedWrong = qRes.filter(q => q.status === 'wrong' && q.timeSecs > 0 && q.timeSecs <= 35);
+  const rightList = qRes.filter(q => q.status === 'correct');
+  const wrongList = qRes.filter(q => q.status === 'wrong');
+  const avgRightSec = rightList.length ? Math.round(rightList.reduce((a, b) => a + (b.timeSecs || 0), 0) / rightList.length) : 0;
+  const avgWrongSec = wrongList.length ? Math.round(wrongList.reduce((a, b) => a + (b.timeSecs || 0), 0) / wrongList.length) : 0;
+  const maxQSec = Math.max(60, ...qRes.map(q => q.timeSecs || 0));
+  const retryableCount = qRes.filter(q => q.status !== 'correct').length;
+
   const weakChapters = (report.chapterStats || [])
     .filter(c => c.wrong > 0 || c.skipped > 0)
     .sort((a, b) => (b.wrong * 2 + b.skipped) - (a.wrong * 2 + a.skipped));
-  const reviewItems = (report.questionResults || []).filter(q => ui.reviewFilter === 'all' || q.status === ui.reviewFilter);
+
+  const reviewItems = qRes
+    .map((q, origIdx) => ({ ...q, origIdx }))
+    .filter(q => {
+      if (ui.reviewFilter === 'all') return true;
+      if (ui.reviewFilter === 'traps') return q.timeSecs >= 120 && q.status !== 'correct';
+      return q.status === ui.reviewFilter;
+    });
   const letters = ['A', 'B', 'C', 'D'];
 
   el.innerHTML = `
     <div class="card" style="margin-bottom:18px;">
       <div class="card-head" style="flex-wrap:wrap;">
         <div>
-          <h2>${escapeHTML(report.name)} — ${isHi() ? 'स्वचालित विश्लेषण' : 'Automatic Analysis'}</h2>
-          <p class="subtitle">${report.date} · ${isHi() ? 'समय' : 'Time'}: ${formatTime(report.totalTimeSecs || 0)}</p>
+          <h2>${escapeHTML(report.name)} — ${isHi() ? 'स्वचालित विश्लेषण' : 'Deep Exam Analysis'}</h2>
+          <p class="subtitle">${report.date} · ${isHi() ? 'समय' : 'Time'}: ${formatTime(report.totalTimeSecs || 0)} · Avg ${avgRightSec}s/correct · ${avgWrongSec}s/wrong</p>
         </div>
         <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;">
           ${state.mockReports.length > 1 ? `<select id="reportSelector" class="select-input">${state.mockReports.map(r => `<option value="${r.id}" ${r.id === report.id ? 'selected' : ''}>${escapeHTML(r.name)} (${r.scaledTotal}/300)</option>`).join('')}</select>` : ''}
-          ${report.questionResults?.length && report.totalWrong > 0 ? `
+          ${retryableCount > 0 ? `
+            <button class="btn btn-secondary btn-sm" id="retryWrongCbtBtn" type="button">
+              ↺ Retry ${retryableCount} Missed/Skipped Qs
+            </button>
+          ` : ''}
+          ${qRes.length && report.totalWrong > 0 ? `
             <button class="btn btn-primary btn-sm" id="importWrongToMistakesBtn" ${report.importedToMistakes ? 'disabled' : ''}>
-              ${report.importedToMistakes ? (isHi() ? '✓ आयातित' : '✓ Imported') : (isHi() ? `${report.totalWrong} गलत प्रश्न → मिस्टेक व कार्ड्स में जोड़ें` : `Import ${report.totalWrong} Wrong Qs → Mistakes & Cards`)}
+              ${report.importedToMistakes ? (isHi() ? '✓ आयातित' : '✓ In Mistake Notebook') : (isHi() ? `${report.totalWrong} गलत प्रश्न → मिस्टेक व कार्ड्स में जोड़ें` : `Import ${report.totalWrong} Wrong → Mistakes & Cards`)}
             </button>
           ` : ''}
         </div>
@@ -2950,6 +3078,54 @@ function renderAutoAnalysis() {
       </div>
     </div>
 
+    ${qRes.length ? `
+      <div class="card" style="margin-bottom:18px;">
+        <div class="card-head" style="flex-wrap:wrap;">
+          <div>
+            <h2>Pacing Diagnosis &amp; Time-Per-Question Heatmap</h2>
+            <p class="subtitle">Click any bar below to jump straight to that question's solution. Outlined red bars = Time-Sink Traps (&gt;2 min missed).</p>
+          </div>
+          <span class="pill-muted">Avg ✓ ${avgRightSec}s · Avg ✕ ${avgWrongSec}s</span>
+        </div>
+        <div class="cbt-pacing-grid">
+          <div class="cbt-pacing-box">
+            <span class="cbt-pacing-lbl">Fast &amp; Accurate</span>
+            <span class="cbt-pacing-val ok">${fastRight.length}</span>
+            <span class="cbt-pacing-sub">&le;90s &amp; correct (+${fastRight.length * 4})</span>
+          </div>
+          <div class="cbt-pacing-box">
+            <span class="cbt-pacing-lbl">Slow &amp; Accurate</span>
+            <span class="cbt-pacing-val">${slowRight.length}</span>
+            <span class="cbt-pacing-sub">&gt;2 min but correct</span>
+          </div>
+          <div class="cbt-pacing-box">
+            <span class="cbt-pacing-lbl">Silly Rush (&le;35s)</span>
+            <span class="cbt-pacing-val bad">${rushedWrong.length}</span>
+            <span class="cbt-pacing-sub">Answered too fast &amp; lost −1</span>
+          </div>
+          <div class="cbt-pacing-box">
+            <span class="cbt-pacing-lbl">Time-Sink Traps</span>
+            <span class="cbt-pacing-val bad">${timeTraps.length}</span>
+            <span class="cbt-pacing-sub">&gt;2 min spent, 0 or −1 mark</span>
+          </div>
+        </div>
+        <div class="cbt-time-heatmap-wrap">
+          <div class="cbt-time-heatmap" id="cbtTimeHeatmap">
+            ${qRes.map((q, i) => {
+              const hPct = Math.max(10, Math.min(100, Math.round(((q.timeSecs || 5) / maxQSec) * 100)));
+              const isTrap = q.timeSecs >= 120 && q.status !== 'correct';
+              return `
+                <button type="button" class="cbt-time-col" data-jump-rev="${i}" title="Q${i + 1} (${subjLabel(q.subject)}): ${q.status.toUpperCase()} · ${q.timeSecs}s">
+                  <span class="cbt-time-bar ${q.status} ${isTrap ? 'trap' : ''}" style="height:${hPct}%;"></span>
+                  <span class="cbt-time-num">${i + 1}</span>
+                </button>
+              `;
+            }).join('')}
+          </div>
+        </div>
+      </div>
+    ` : ''}
+
     <div class="dash-grid" style="margin-bottom:18px;">
       <div class="card">
         <div class="card-head"><h2>${isHi() ? 'विषयवार प्रदर्शन (/100)' : 'Subject-Wise Split (/100)'}</h2></div>
@@ -2958,8 +3134,9 @@ function renderAutoAnalysis() {
             const st = report.subjStats[s];
             const scaled = s === 'physics' ? report.scaledPhy : s === 'chemistry' ? report.scaledChem : report.scaledMath;
             const acc = (st.correct + st.wrong) ? Math.round((st.correct / (st.correct + st.wrong)) * 100) : 0;
+            const avgS = (st.correct + st.wrong + st.skipped) ? Math.round((st.time || 0) / (st.correct + st.wrong + st.skipped)) : 0;
             return `<div class="sub-bar-row">
-              <div class="sub-bar-top"><span>${subjLabel(s)}</span><span><strong>${scaled}/100</strong> <span style="color:var(--ink-muted);">(${st.correct}✓ ${st.wrong}✕ · ${acc}%)</span></span></div>
+              <div class="sub-bar-top"><span>${subjLabel(s)}</span><span><strong>${scaled}/100</strong> <span style="color:var(--ink-muted);">(${st.correct}✓ ${st.wrong}✕ · ${acc}% · ~${avgS}s/Q)</span></span></div>
               <div class="sub-bar-track"><div class="sub-bar-fill ${s}" style="width:${Math.max(0, scaled)}%"></div></div>
             </div>`;
           }).join('')}
@@ -2967,8 +3144,15 @@ function renderAutoAnalysis() {
       </div>
 
       <div class="card">
-        <div class="card-head"><h2>${isHi() ? 'कमज़ोर अध्याय (तुरंत दोहराएँ)' : 'Weak Chapters Detected'}</h2></div>
-        ${weakChapters.length ? `<ul class="action-list">${weakChapters.slice(0, 5).map(c => `
+        <div class="card-head" style="flex-wrap:wrap;gap:8px;">
+          <h2>${isHi() ? 'कमज़ोर अध्याय (तुरंत दोहराएँ)' : 'Weak Chapters Detected'}</h2>
+          ${weakChapters.length ? `
+            <button class="btn btn-secondary btn-sm" id="pushWeakToPlannerBtn" type="button" ${report.pushedWeakToPlanner ? 'disabled' : ''}>
+              ${report.pushedWeakToPlanner ? '✓ Added to Planner' : '+ Push Top Weak to Planner'}
+            </button>
+          ` : ''}
+        </div>
+        ${weakChapters.length ? `<ul class="action-list">${weakChapters.slice(0, 6).map(c => `
           <li class="action-item">
             <div class="action-item-left">
               <span class="tag ${c.subject}">${subjLabel(c.subject).slice(0,3)}</span>
@@ -2982,33 +3166,36 @@ function renderAutoAnalysis() {
       </div>
     </div>
 
-    ${report.questionResults?.length ? `
+    ${qRes.length ? `
       <div class="card">
         <div class="card-head" style="flex-wrap:wrap;">
           <h2>${isHi() ? 'प्रश्न-दर-प्रश्न समाधान' : 'Question-by-Question Review & Solutions'}</h2>
           <div class="segmented" id="reviewFilterTabs">
-            <button class="seg-btn ${ui.reviewFilter === 'all' ? 'active' : ''}" data-rfilter="all">${t('all', 'All')} (${report.questionResults.length})</button>
+            <button class="seg-btn ${ui.reviewFilter === 'all' ? 'active' : ''}" data-rfilter="all">${t('all', 'All')} (${qRes.length})</button>
             <button class="seg-btn ${ui.reviewFilter === 'wrong' ? 'active' : ''}" data-rfilter="wrong">${isHi() ? 'गलत' : 'Wrong'} (${report.totalWrong})</button>
             <button class="seg-btn ${ui.reviewFilter === 'skipped' ? 'active' : ''}" data-rfilter="skipped">${isHi() ? 'छोड़े' : 'Skipped'} (${report.totalSkipped})</button>
+            <button class="seg-btn ${ui.reviewFilter === 'traps' ? 'active' : ''}" data-rfilter="traps">Traps &gt;2m (${timeTraps.length})</button>
             <button class="seg-btn ${ui.reviewFilter === 'correct' ? 'active' : ''}" data-rfilter="correct">${isHi() ? 'सही' : 'Correct'} (${report.totalCorrect})</button>
           </div>
         </div>
         <div class="analysis-review-list">
-          ${reviewItems.map((q, idx) => {
-            const uDisp = q.userAnswer === null ? (isHi() ? 'अनुत्तरित' : 'Unattempted') : (q.type === 'mcq' ? `(${letters[q.userAnswer]}) ${q.options[q.userAnswer]}` : q.userAnswer);
-            const cDisp = q.type === 'mcq' ? `(${letters[q.correctAnswer]}) ${q.options[q.correctAnswer]}` : q.correctAnswer;
-            return `<div class="review-item ${q.status}">
+          ${reviewItems.map(q => {
+            const uDisp = q.userAnswer === null ? (isHi() ? 'अनुत्तरित' : 'Unattempted') : (q.type === 'mcq' && q.options ? `(${letters[q.userAnswer]}) ${q.options[q.userAnswer]}` : q.userAnswer);
+            const cDisp = q.type === 'mcq' && q.options ? `(${letters[q.correctAnswer]}) ${q.options[q.correctAnswer]}` : q.correctAnswer;
+            const imgTag = q.image ? `<img class="cbt-q-img" src="${escapeHTML(q.image)}" alt="Question diagram" loading="lazy" />` : '';
+            return `<div class="review-item ${q.status}" id="revQ-${q.origIdx}">
               <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;">
-                <div style="display:flex;gap:6px;align-items:center;">
+                <div style="display:flex;gap:6px;align-items:center;flex-wrap:wrap;">
                   <span class="tag ${q.subject}">${subjLabel(q.subject)}</span>
                   <span class="pill-muted">${escapeHTML(chName(q.chapterId, q.chapter))}</span>
-                  <span class="pill-muted">${q.timeSecs}s</span>
+                  ${q.examTag ? `<span class="pill-muted">${escapeHTML(q.examTag)}</span>` : ''}
+                  <span class="pill-muted">${q.timeSecs}s${q.timeSecs >= 120 && q.status !== 'correct' ? ' · Trap' : ''}</span>
                 </div>
                 <strong style="font-family:'JetBrains Mono',monospace;">${q.marks > 0 ? '+4' : q.marks < 0 ? '−1' : '0'}</strong>
               </div>
-              <div style="font-weight:600;">Q${idx + 1}. ${escapeHTML(q.question)}</div>
-              <div style="font-size:13px;color:var(--ink-secondary);">${isHi() ? 'आपका उत्तर' : 'Your Answer'}: <strong>${escapeHTML(String(uDisp))}</strong> | ${isHi() ? 'सही उत्तर' : 'Correct'}: <strong>${escapeHTML(String(cDisp))}</strong></div>
-              <div class="review-solution"><strong>${isHi() ? 'हल' : 'Solution'}:</strong> ${escapeHTML(q.solution)}</div>
+              <div style="font-weight:600;">Q${q.origIdx + 1}. ${renderRichText(q.question)}${imgTag}</div>
+              <div style="font-size:13px;color:var(--ink-secondary);">${isHi() ? 'आपका उत्तर' : 'Your Answer'}: <strong>${renderRichText(String(uDisp))}</strong> | ${isHi() ? 'सही उत्तर' : 'Correct'}: <strong>${renderRichText(String(cDisp))}</strong></div>
+              <div class="review-solution"><strong>${isHi() ? 'हल' : 'Solution'}:</strong> ${renderRichText(q.solution)}</div>
             </div>`;
           }).join('')}
         </div>
@@ -3019,9 +3206,67 @@ function renderAutoAnalysis() {
   renderMath(el);
   document.getElementById('reportSelector')?.addEventListener('change', (e) => { ui.activeReportId = e.target.value; ui.reviewFilter = 'all'; renderAutoAnalysis(); });
   el.querySelectorAll('#reviewFilterTabs .seg-btn').forEach(b => b.addEventListener('click', () => { ui.reviewFilter = b.dataset.rfilter; renderAutoAnalysis(); }));
+  el.querySelectorAll('#cbtTimeHeatmap [data-jump-rev]').forEach(btn => {
+    btn.addEventListener('click', () => {
+      const idx = btn.dataset.jumpRev;
+      if (ui.reviewFilter !== 'all') {
+        ui.reviewFilter = 'all';
+        renderAutoAnalysis();
+      }
+      setTimeout(() => {
+        document.getElementById(`revQ-${idx}`)?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+      }, 30);
+    });
+  });
+  document.getElementById('retryWrongCbtBtn')?.addEventListener('click', () => {
+    const missed = qRes.filter(q => q.status !== 'correct').map(q => ({
+      id: q.id, subject: q.subject, chapterId: q.chapterId, chapter: q.chapter,
+      type: q.type, examTag: q.examTag, image: q.image,
+      question: q.question, options: q.options, answer: q.correctAnswer, solution: q.solution
+    }));
+    if (!missed.length) return;
+    const mins = Math.max(10, Math.min(180, Math.round(missed.length * 2.4)));
+    launchCbtSession({
+      id: `retry-${report.testId || 'mock'}-${Date.now()}`,
+      title: `Retry Missed (${missed.length} Qs) — ${report.name}`,
+      durationMinutes: mins,
+      totalMarks: missed.length * 4,
+      questions: missed
+    });
+  });
+  document.getElementById('pushWeakToPlannerBtn')?.addEventListener('click', () => {
+    if (report.pushedWeakToPlanner || !weakChapters.length) return;
+    if (!state.planner) state.planner = { dailyHours: 7, weakSubject: 'chemistry', mode: 'high-roi', tasks: [] };
+    if (!Array.isArray(state.planner.tasks)) state.planner.tasks = [];
+    const today = todayISO();
+    const topWeak = weakChapters.slice(0, 3);
+    let added = 0;
+    topWeak.forEach((wc, idx) => {
+      const already = state.planner.tasks.some(tk => tk.date === today && tk.chapterId === wc.chapterId && !tk.done);
+      if (already) return;
+      state.planner.tasks.unshift({
+        id: `pt-weak-${Date.now()}-${idx}`,
+        date: today,
+        chapterId: wc.chapterId,
+        subject: wc.subject,
+        title: chName(wc.chapterId, wc.chapter),
+        action: `Revise Notes + Fix ${wc.wrong} Mock Errors`,
+        mins: 90,
+        tier: 1,
+        done: false,
+        custom: true
+      });
+      added++;
+    });
+    report.pushedWeakToPlanner = true;
+    saveState();
+    updatePlannerBadge();
+    showToast(added ? `Added ${added} weak chapters to Today's Study Planner!` : 'Already queued in Today\'s Planner!');
+    renderAutoAnalysis();
+  });
   document.getElementById('importWrongToMistakesBtn')?.addEventListener('click', () => {
     if (report.importedToMistakes) return;
-    const wrongQs = report.questionResults.filter(q => q.status === 'wrong');
+    const wrongQs = qRes.filter(q => q.status === 'wrong');
     wrongQs.forEach((q, i) => {
       state.mistakes.unshift({
         id: `merr-${Date.now()}-${i}`, subject: q.subject, chapter: chName(q.chapterId, q.chapter),
@@ -3212,6 +3457,30 @@ function renderPyqBrowser() {
     ? `${totSolved} हल किए · ${overallAcc}% सटीकता`
     : `${totSolved} solved · ${overallAcc}% accuracy`;
 
+  document.querySelectorAll('#pyqBankModeToggle .seg-btn').forEach(b => {
+    b.classList.toggle('active', b.dataset.bank === ui.pyqBank);
+  });
+
+  const grid = document.getElementById('pyqChapterGrid');
+  const ncertStage = document.getElementById('ncertDrillStage');
+  const pyqToolbar = document.querySelector('#pyqBrowserView .toolbar');
+  const bankSub = document.getElementById('pyqBankSubtitle');
+
+  if (ui.pyqBank === 'ncert') {
+    if (grid) grid.hidden = true;
+    if (pyqToolbar) pyqToolbar.hidden = true;
+    if (ncertStage) ncertStage.hidden = false;
+    if (bankSub) {
+      bankSub.textContent = '110 rapid-fire NCERT Organic Reagent Conversions & Inorganic Colour/Exception Traps with instant NCERT references.';
+    }
+    renderNcertDrillTrainer();
+    return;
+  }
+
+  if (grid) grid.hidden = false;
+  if (pyqToolbar) pyqToolbar.hidden = false;
+  if (ncertStage) ncertStage.hidden = true;
+
   const byChapter = {};
   for (const p of progEntries) {
     if (!byChapter[p.chapterId]) byChapter[p.chapterId] = { solved: 0, correct: 0 };
@@ -3227,16 +3496,11 @@ function renderPyqBrowser() {
     return `${ch.name} ${chName(ch.id)} ${ch.topic}`.toLowerCase().includes(q);
   });
 
-  const grid = document.getElementById('pyqChapterGrid');
   if (!list.length) {
     grid.innerHTML = `<div class="card empty-state">${isHi() ? 'कोई अध्याय नहीं मिला।' : 'No chapters match this filter.'}</div>`;
     return;
   }
 
-  document.querySelectorAll('#pyqBankModeToggle .seg-btn').forEach(b => {
-    b.classList.toggle('active', b.dataset.bank === ui.pyqBank);
-  });
-  const bankSub = document.getElementById('pyqBankSubtitle');
   if (bankSub) {
     bankSub.textContent = ui.pyqBank === 'verified'
       ? `${REAL_VERIFIED_PYQS.length} verified real NTA JEE Main PYQs across all 63 chapters — exact shift, date & year shown above every question.`
@@ -3284,6 +3548,190 @@ function renderPyqBrowser() {
       </article>
     `;
   }).join('');
+}
+
+async function openNcertDrills(track = 'organic') {
+  ui.pyqMode = 'browser';
+  ui.pyqBank = 'ncert';
+  ui.ncertTrack = track;
+  ui.ncertCategory = 'all';
+  ui.ncertOnlyWrong = false;
+  ui.ncertIndex = 0;
+  ui.ncertSelected = null;
+  switchView('pyq');
+}
+
+async function renderNcertDrillTrainer() {
+  const stage = document.getElementById('ncertDrillStage');
+  if (!stage) return;
+  if (!_loaded.ncertDrills) {
+    renderLoadingBox(stage, 'Loading NCERT Organic Reagent & Inorganic Trap Drills…');
+    await ensureNcertDrills();
+  }
+  const poolBase = ui.ncertTrack === 'organic'
+    ? NCERT_ORGANIC_DRILLS
+    : ui.ncertTrack === 'inorganic'
+      ? NCERT_INORGANIC_DRILLS
+      : [...NCERT_ORGANIC_DRILLS, ...NCERT_INORGANIC_DRILLS];
+
+  if (!poolBase.length) {
+    stage.innerHTML = `<div class="card empty-state">NCERT Drills module is still loading — please refresh in a moment.</div>`;
+    return;
+  }
+
+  const prog = state.ncertDrillProgress || {};
+  const cats = [...new Set(poolBase.map(d => d.category))];
+  const filtered = poolBase.filter(d => {
+    if (ui.ncertCategory !== 'all' && d.category !== ui.ncertCategory) return false;
+    if (ui.ncertOnlyWrong && prog[d.id] === 'correct') return false;
+    return true;
+  });
+
+  if (ui.ncertIndex >= filtered.length) ui.ncertIndex = Math.max(0, filtered.length - 1);
+  const item = filtered[ui.ncertIndex];
+  const mastered = poolBase.filter(d => prog[d.id] === 'correct').length;
+  const wrongCnt = poolBase.filter(d => prog[d.id] === 'wrong').length;
+  const letters = ['A', 'B', 'C', 'D'];
+
+  const topBar = `
+    <div class="ncert-drill-bar">
+      <div class="segmented" id="ncertTrackTabs">
+        <button class="seg-btn ${ui.ncertTrack === 'organic' ? 'active' : ''}" data-ntrk="organic">Organic Reagents (${NCERT_ORGANIC_DRILLS.length})</button>
+        <button class="seg-btn ${ui.ncertTrack === 'inorganic' ? 'active' : ''}" data-ntrk="inorganic">Inorganic Traps (${NCERT_INORGANIC_DRILLS.length})</button>
+        <button class="seg-btn ${ui.ncertTrack === 'mixed' ? 'active' : ''}" data-ntrk="mixed">Mixed (${NCERT_ORGANIC_DRILLS.length + NCERT_INORGANIC_DRILLS.length})</button>
+      </div>
+      <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;">
+        <select id="ncertCatSelect" class="select-input">
+          <option value="all">All Topics (${poolBase.length})</option>
+          ${cats.map(c => `<option value="${escapeHTML(c)}" ${ui.ncertCategory === c ? 'selected' : ''}>${escapeHTML(c)}</option>`).join('')}
+        </select>
+        <button class="btn btn-secondary btn-sm ${ui.ncertOnlyWrong ? 'active' : ''}" id="ncertUnmasteredBtn" type="button">
+          ${ui.ncertOnlyWrong ? 'Showing: Unmastered' : 'Filter: Unmastered'}
+        </button>
+        <button class="btn btn-ghost btn-sm" id="ncertShuffleBtn" type="button">⇄ Shuffle</button>
+        <span class="fc-stats">${mastered}/${poolBase.length} mastered · Streak ${ui.ncertStreak}${wrongCnt ? ` · ${wrongCnt} retry` : ''}</span>
+      </div>
+    </div>
+  `;
+
+  if (!item) {
+    stage.innerHTML = `<div class="ncert-drill-shell">${topBar}<div class="card empty-state" style="padding:36px 20px;">All drills in this filter are mastered! Switch filter or shuffle to review again.</div></div>`;
+    wireNcertDrillControls(filtered);
+    return;
+  }
+
+  const picked = ui.ncertSelected;
+  const revealed = picked !== null;
+  const isRight = revealed && picked === item.answer;
+
+  stage.innerHTML = `
+    <div class="ncert-drill-shell">
+      ${topBar}
+      <div class="ncert-drill-card">
+        <div class="ncert-drill-meta">
+          <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;">
+            <span class="tag ${item.id.startsWith('org-') ? 'chemistry' : 'physics'}">${escapeHTML(item.category)}</span>
+            <span class="pill-muted">${escapeHTML(chName(item.chapterId))}</span>
+            ${prog[item.id] === 'correct' ? `<span class="tag tier1">✓ Mastered</span>` : prog[item.id] === 'wrong' ? `<span class="tag" style="color:var(--danger);border-color:var(--danger);">Needs Retry</span>` : ''}
+          </div>
+          <span class="pill-muted" style="font-family:'JetBrains Mono',monospace;">Drill ${ui.ncertIndex + 1} / ${filtered.length}</span>
+        </div>
+
+        <div class="ncert-drill-prompt">${escapeHTML(item.prompt)}</div>
+        <div class="ncert-reaction-box">${escapeHTML(item.reaction)}</div>
+
+        <div class="ncert-opt-grid">
+          ${item.options.map((opt, idx) => {
+            let cls = '';
+            if (revealed) {
+              if (idx === item.answer) cls = 'correct';
+              else if (idx === picked) cls = 'wrong';
+            }
+            return `
+              <button type="button" class="ncert-opt-btn ${cls}" data-ncert-opt="${idx}" ${revealed ? 'disabled' : ''}>
+                <span class="ncert-opt-badge">${letters[idx]}</span>
+                <span>${escapeHTML(opt)}</span>
+              </button>
+            `;
+          }).join('')}
+        </div>
+
+        ${revealed ? `
+          <div class="ncert-note-box">
+            <strong>${isRight ? '✓ Correct!' : `✕ Correct answer: (${letters[item.answer]})`}</strong><br/>
+            ${escapeHTML(item.ncertNote)}
+          </div>
+        ` : ''}
+
+        <div class="ncert-drill-foot">
+          <div style="display:flex;gap:8px;flex-wrap:wrap;">
+            <button class="btn btn-secondary btn-sm" id="ncertPrevBtn" type="button" ${ui.ncertIndex <= 0 ? 'disabled' : ''}>← Prev</button>
+            <button class="btn btn-primary btn-sm" id="ncertNextBtn" type="button">Next Drill →</button>
+          </div>
+          <div style="display:flex;gap:8px;flex-wrap:wrap;">
+            <button class="btn btn-ghost btn-sm" onclick="window.__openShortNote('${item.chapterId}')">Open Chapter Notes →</button>
+          </div>
+        </div>
+      </div>
+    </div>
+  `;
+
+  renderMath(stage);
+  wireNcertDrillControls(filtered, item);
+}
+
+function wireNcertDrillControls(filtered, currentItem = null) {
+  const stage = document.getElementById('ncertDrillStage');
+  if (!stage) return;
+  stage.querySelectorAll('#ncertTrackTabs .seg-btn').forEach(b => {
+    b.addEventListener('click', () => {
+      ui.ncertTrack = b.dataset.ntrk;
+      ui.ncertCategory = 'all';
+      ui.ncertIndex = 0;
+      ui.ncertSelected = null;
+      renderNcertDrillTrainer();
+    });
+  });
+  document.getElementById('ncertCatSelect')?.addEventListener('change', (e) => {
+    ui.ncertCategory = e.target.value;
+    ui.ncertIndex = 0;
+    ui.ncertSelected = null;
+    renderNcertDrillTrainer();
+  });
+  document.getElementById('ncertUnmasteredBtn')?.addEventListener('click', () => {
+    ui.ncertOnlyWrong = !ui.ncertOnlyWrong;
+    ui.ncertIndex = 0;
+    ui.ncertSelected = null;
+    renderNcertDrillTrainer();
+  });
+  document.getElementById('ncertShuffleBtn')?.addEventListener('click', () => {
+    ui.ncertIndex = filtered.length ? Math.floor(Math.random() * filtered.length) : 0;
+    ui.ncertSelected = null;
+    renderNcertDrillTrainer();
+  });
+  stage.querySelectorAll('[data-ncert-opt]').forEach(btn => {
+    btn.addEventListener('click', () => {
+      if (!currentItem || ui.ncertSelected !== null) return;
+      const choice = Number(btn.dataset.ncertOpt);
+      ui.ncertSelected = choice;
+      const ok = choice === currentItem.answer;
+      if (!state.ncertDrillProgress || typeof state.ncertDrillProgress !== 'object') state.ncertDrillProgress = {};
+      state.ncertDrillProgress[currentItem.id] = ok ? 'correct' : 'wrong';
+      ui.ncertStreak = ok ? ui.ncertStreak + 1 : 0;
+      logStudyActivity({ mins: 1, pyqs: 1, subject: 'chemistry' });
+      saveState();
+      renderNcertDrillTrainer();
+    });
+  });
+  document.getElementById('ncertPrevBtn')?.addEventListener('click', () => {
+    if (ui.ncertIndex > 0) { ui.ncertIndex--; ui.ncertSelected = null; renderNcertDrillTrainer(); }
+  });
+  document.getElementById('ncertNextBtn')?.addEventListener('click', () => {
+    if (!filtered.length) return;
+    ui.ncertIndex = (ui.ncertIndex + 1) % filtered.length;
+    ui.ncertSelected = null;
+    renderNcertDrillTrainer();
+  });
 }
 
 async function openChapterPyq(chapterId, yearFilter = 'all') {
@@ -3394,6 +3842,7 @@ function renderPyqRunner() {
         <button class="btn btn-ghost btn-sm" id="pyqToggleRunnerBankBtn" type="button">
           ${ui.pyqBank === 'verified' ? 'Switch to Speed Drills' : 'Switch to Verified NTA PYQs'}
         </button>
+        <button class="btn btn-secondary btn-sm" id="pyqRoughSheetBtn" type="button" title="Toggle Rough Sheet Scratchpad (R)">Rough Sheet (R)</button>
         <span class="fc-stats">${chSolved}/${all.length} · ${chAcc}% · ${chScore >= 0 ? '+' : ''}${chScore}</span>
         <button class="btn btn-primary btn-sm" id="pyqLaunchCbtBtn">${t('pyqTimedBtn', 'Timed CBT')}</button>
         <button class="btn btn-secondary btn-sm" onclick="window.__openShortNote('${ui.pyqActiveChapterId}')">${isHi() ? 'शॉर्ट नोट्स' : 'Short Notes'}</button>
@@ -3439,7 +3888,7 @@ function renderPyqRunner() {
         }
         return `<button class="pyq-opt ${cls}" data-pyq-opt="${idx}" ${isRevealed ? 'disabled' : ''}>
           <span class="pyq-opt-letter">${letters[idx]}</span>
-          <span>${escapeHTML(opt)}</span>
+          <span>${renderRichText(opt)}</span>
         </button>`;
       }).join('')}
     </div>`;
@@ -3466,7 +3915,7 @@ function renderPyqRunner() {
           <button class="btn btn-secondary btn-sm" id="pyqToMistakeBtn">${t('pyqSaveMistake', '+ Save to Mistakes & Cards')}</button>
         </div>
       </div>
-      <div><strong>${isHi() ? 'समाधान' : 'Solution'}:</strong> ${escapeHTML(q.solution)}</div>
+      <div><strong>${isHi() ? 'समाधान' : 'Solution'}:</strong> ${renderRichText(q.solution)}</div>
     </div>
   ` : '';
 
@@ -3474,6 +3923,7 @@ function renderPyqRunner() {
   const exactShiftBadge = q.examTag
     ? `NTA JEE Main · ${q.examTag}`
     : (q.date && q.shift ? `NTA JEE Main · ${q.date} · ${q.shift}` : `JEE Main · ${q.shift || q.year || 'Practice'}`);
+  const pyqImgHtml = q.image ? `<img class="cbt-q-img" src="${escapeHTML(q.image)}" alt="Question diagram" loading="lazy" />` : '';
 
   el.innerHTML = headerHtml + filterBar + stripHtml + `
     <div class="pyq-question-card">
@@ -3481,14 +3931,14 @@ function renderPyqRunner() {
         <div style="display:flex;gap:7px;align-items:center;flex-wrap:wrap;">
           <span class="pyq-nta-badge">${escapeHTML(exactShiftBadge)}</span>
           <span class="pill-muted">Q${ui.pyqIndex + 1} / ${filtered.length}</span>
-          <span class="tag tier2">${q.type === 'num' ? (isHi() ? 'संख्यात्मक' : 'Numerical') : 'MCQ'} · +4/−1</span>
+          <span class="tag tier2">${q.type !== 'mcq' ? (isHi() ? 'संख्यात्मक' : 'Numerical') : 'MCQ'} · +4/−1</span>
           <span class="pill-muted">${escapeHTML(q.diff || 'Moderate')}</span>
         </div>
         <button type="button" class="btn btn-ghost btn-sm" id="pyqBookmarkBtn" title="Bookmark question">
           ${isBookmarkedQ ? '★ Saved' : '☆ Save'}
         </button>
       </div>
-      <div class="pyq-stem">${renderRichText(q.question)}</div>
+      <div class="pyq-stem">${renderRichText(q.question)}${pyqImgHtml}</div>
       ${inputHtml}
       ${solHtml}
       <div class="pyq-card-footer">
@@ -3598,6 +4048,9 @@ function wirePyqRunnerCommon() {
   }));
   document.getElementById('pyqLaunchCbtBtn')?.addEventListener('click', () => {
     startChapterTimedCbt(ui.pyqActiveChapterId);
+  });
+  document.getElementById('pyqRoughSheetBtn')?.addEventListener('click', () => {
+    toggleRoughSheet();
   });
 }
 
@@ -4381,7 +4834,14 @@ function bindEvents() {
     const o = e.target.closest('[data-cbt-opt]'); if (o) { cbt.responses[cbt.test.questions[cbt.index].id] = Number(o.dataset.cbtOpt); renderCbtQuestion(); }
   });
   document.getElementById('cbtExitBtn').addEventListener('click', exitCbtMock);
+  document.getElementById('cbtRoughSheetBtn')?.addEventListener('click', toggleRoughSheet);
   document.getElementById('cbtSubmitBtn').addEventListener('click', () => submitCbtMock(false));
+
+  // Dashboard High-Speed Practice Studio
+  document.getElementById('launchDailySprintBtn')?.addEventListener('click', () => launchDailyAdaptiveSprint());
+  document.getElementById('launchOrgDrillBtn')?.addEventListener('click', () => openNcertDrills('organic'));
+  document.getElementById('launchInorgDrillBtn')?.addEventListener('click', () => openNcertDrills('inorganic'));
+  initRoughSheetEvents();
   document.getElementById('cbtPrevBtn').addEventListener('click', () => gotoCbtIndex(cbt.index - 1));
   document.getElementById('cbtSaveNextBtn').addEventListener('click', () => {
     if (!cbt) return;
@@ -4423,11 +4883,162 @@ function bindEvents() {
 
   document.getElementById('modalBackdrop').addEventListener('click', (e) => { if (e.target.id === 'modalBackdrop') closeModal(); });
   document.addEventListener('keydown', (e) => {
+    const tag = (e.target && e.target.tagName) ? e.target.tagName.toLowerCase() : '';
+    const isTyping = tag === 'input' || tag === 'textarea' || tag === 'select' || e.target?.isContentEditable;
     if (e.key === 'Escape') {
+      const rs = document.getElementById('roughSheetOverlay');
+      if (rs && !rs.hidden) { closeRoughSheet(); return; }
       if (!document.getElementById('modalBackdrop').hidden) closeModal();
       else closeMobileSidebar();
+      return;
+    }
+    if (!isTyping && !e.metaKey && !e.ctrlKey && !e.altKey && (e.key === 'r' || e.key === 'R')) {
+      const inExam = !!cbt || (ui.view === 'pyq' && ui.pyqMode === 'runner');
+      if (inExam) {
+        e.preventDefault();
+        toggleRoughSheet();
+      }
     }
   });
+}
+
+// ==================== MONOCHROME EXAM-HALL ROUGH SHEET ENGINE ====================
+const roughState = {
+  tool: 'pen-fine', // 'pen-fine' | 'pen-bold' | 'eraser'
+  gridOn: true,
+  drawing: false,
+  strokes: [],      // [{ tool, pts: [{x, y}] }]
+  current: null,
+  ctx: null,
+  canvas: null,
+  dpr: 1
+};
+
+function resizeRoughCanvas() {
+  const canvas = roughState.canvas;
+  const wrap = document.getElementById('roughCanvasWrap');
+  if (!canvas || !wrap) return;
+  const rect = wrap.getBoundingClientRect();
+  if (!rect.width || !rect.height) return;
+  const dpr = Math.min(window.devicePixelRatio || 1, 2);
+  roughState.dpr = dpr;
+  canvas.width = Math.round(rect.width * dpr);
+  canvas.height = Math.round(rect.height * dpr);
+  roughState.ctx = canvas.getContext('2d');
+  redrawRoughCanvas();
+}
+
+function redrawRoughCanvas() {
+  const { ctx, canvas, dpr, strokes } = roughState;
+  if (!ctx || !canvas) return;
+  ctx.save();
+  ctx.setTransform(1, 0, 0, 1, 0, 0);
+  ctx.clearRect(0, 0, canvas.width, canvas.height);
+  ctx.scale(dpr, dpr);
+  ctx.lineCap = 'round';
+  ctx.lineJoin = 'round';
+  const inkColor = getComputedStyle(document.documentElement).getPropertyValue('--ink').trim() || '#000000';
+  for (const st of strokes) {
+    if (!st.pts.length) continue;
+    ctx.save();
+    if (st.tool === 'eraser') {
+      ctx.globalCompositeOperation = 'destination-out';
+      ctx.lineWidth = 22;
+      ctx.strokeStyle = 'rgba(0,0,0,1)';
+    } else {
+      ctx.globalCompositeOperation = 'source-over';
+      ctx.lineWidth = st.tool === 'pen-bold' ? 3.8 : 1.9;
+      ctx.strokeStyle = inkColor;
+    }
+    ctx.beginPath();
+    ctx.moveTo(st.pts[0].x, st.pts[0].y);
+    for (let i = 1; i < st.pts.length; i++) {
+      const prev = st.pts[i - 1];
+      const curr = st.pts[i];
+      ctx.quadraticCurveTo(prev.x, prev.y, (prev.x + curr.x) / 2, (prev.y + curr.y) / 2);
+    }
+    if (st.pts.length === 1) ctx.lineTo(st.pts[0].x + 0.1, st.pts[0].y + 0.1);
+    ctx.stroke();
+    ctx.restore();
+  }
+  ctx.restore();
+}
+
+function openRoughSheet() {
+  const overlay = document.getElementById('roughSheetOverlay');
+  if (!overlay) return;
+  overlay.hidden = false;
+  requestAnimationFrame(resizeRoughCanvas);
+}
+
+function closeRoughSheet() {
+  const overlay = document.getElementById('roughSheetOverlay');
+  if (overlay) overlay.hidden = true;
+}
+
+function toggleRoughSheet() {
+  const overlay = document.getElementById('roughSheetOverlay');
+  if (!overlay) return;
+  if (overlay.hidden) openRoughSheet(); else closeRoughSheet();
+}
+
+function initRoughSheetEvents() {
+  const canvas = document.getElementById('roughSheetCanvas');
+  if (!canvas) return;
+  roughState.canvas = canvas;
+
+  const getPt = (e) => {
+    const r = canvas.getBoundingClientRect();
+    return { x: e.clientX - r.left, y: e.clientY - r.top };
+  };
+
+  canvas.addEventListener('pointerdown', (e) => {
+    canvas.setPointerCapture(e.pointerId);
+    roughState.drawing = true;
+    roughState.current = { tool: roughState.tool, pts: [getPt(e)] };
+    roughState.strokes.push(roughState.current);
+    redrawRoughCanvas();
+  });
+  canvas.addEventListener('pointermove', (e) => {
+    if (!roughState.drawing || !roughState.current) return;
+    roughState.current.pts.push(getPt(e));
+    redrawRoughCanvas();
+  });
+  const endStroke = () => { roughState.drawing = false; roughState.current = null; };
+  canvas.addEventListener('pointerup', endStroke);
+  canvas.addEventListener('pointercancel', endStroke);
+
+  document.querySelectorAll('#roughToolGroup .seg-btn').forEach(btn => {
+    btn.addEventListener('click', () => {
+      document.querySelectorAll('#roughToolGroup .seg-btn').forEach(b => b.classList.remove('active'));
+      btn.classList.add('active');
+      roughState.tool = btn.dataset.rtool;
+    });
+  });
+  document.getElementById('roughGridToggleBtn')?.addEventListener('click', (e) => {
+    roughState.gridOn = !roughState.gridOn;
+    document.getElementById('roughCanvasWrap')?.classList.toggle('grid-on', roughState.gridOn);
+    e.currentTarget.textContent = roughState.gridOn ? 'Grid: ON' : 'Grid: OFF';
+  });
+  document.getElementById('roughUndoBtn')?.addEventListener('click', () => {
+    roughState.strokes.pop();
+    redrawRoughCanvas();
+  });
+  document.getElementById('roughClearBtn')?.addEventListener('click', () => {
+    roughState.strokes = [];
+    redrawRoughCanvas();
+  });
+  document.getElementById('roughCloseBtn')?.addEventListener('click', closeRoughSheet);
+  window.addEventListener('resize', () => {
+    const overlay = document.getElementById('roughSheetOverlay');
+    if (overlay && !overlay.hidden) resizeRoughCanvas();
+  });
+}
+
+function registerOfflinePwa() {
+  if ('serviceWorker' in navigator && location.protocol.startsWith('http')) {
+    navigator.serviceWorker.register('./sw.js').catch(() => {});
+  }
 }
 
 function init() {
@@ -4436,6 +5047,7 @@ function init() {
   bindEvents();
   renderCurrentView();
   updateSyncIndicators();
+  registerOfflinePwa();
   initAutoSync({
     storageKey: STORAGE_KEY,
     getState: () => state,
@@ -4443,6 +5055,7 @@ function init() {
       state = { ...defaultState(), ...merged };
       if (!state.starredCards || typeof state.starredCards !== 'object') state.starredCards = {};
       if (!state.snProgress || typeof state.snProgress !== 'object') state.snProgress = {};
+      if (!state.ncertDrillProgress || typeof state.ncertDrillProgress !== 'object') state.ncertDrillProgress = {};
       if (persistLocal) localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
       applyTheme();
       applyLanguage();
