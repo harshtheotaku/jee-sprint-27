@@ -1343,6 +1343,7 @@ function renderDashboardTodayQueue() {
               ${detailMeta ? `<div class="dash-today-meta">${escapeHTML(detailMeta)}</div>` : ''}
             </div>
             <div class="dash-today-actions">
+              ${!tk.done ? `<button type="button" class="btn btn-ghost btn-sm" data-dtq-snooze="${escapeHTML(tk.id)}" title="${isHi() ? 'कल के लिए टालें' : 'Move to Tomorrow'}">→ ${isHi() ? 'कल' : 'Tomorrow'}</button>` : ''}
               ${tk.chapterId ? `<button type="button" class="btn btn-secondary btn-sm" onclick="window.__openShortNote('${tk.chapterId}')">${actionLabel}</button>` : ''}
             </div>
           </div>
@@ -1362,6 +1363,28 @@ function renderDashboardTodayQueue() {
       renderDashboard();
     });
   });
+  host.querySelectorAll('[data-dtq-snooze]').forEach(btn => {
+    btn.addEventListener('click', () => {
+      snoozePlannerTaskToTomorrow(btn.dataset.dtqSnooze);
+      renderDashboard();
+    });
+  });
+}
+
+function tomorrowISO() {
+  const d = new Date(todayISO() + 'T00:00:00Z');
+  d.setUTCDate(d.getUTCDate() + 1);
+  return d.toISOString().slice(0, 10);
+}
+
+function snoozePlannerTaskToTomorrow(taskId) {
+  const task = (state.planner?.tasks || []).find(x => x.id === taskId);
+  if (!task) return;
+  task.date = tomorrowISO();
+  task.rescheduled = true;
+  saveState();
+  updatePlannerBadge();
+  showToast(isHi() ? 'कार्य कल के शेड्यूल में भेज दिया गया।' : 'Moved task to tomorrow’s queue.');
 }
 
 function renderWelcomeSetupBanner() {
@@ -1692,6 +1715,7 @@ function renderPlannerView() {
       <div class="planner-task-actions">
         ${t.chapterId ? `<button class="btn btn-primary btn-sm" onclick="window.__openShortNote('${t.chapterId}')">${actionBtnLabel}</button>` : ''}
         ${t.chapterId ? `<button class="btn btn-secondary btn-sm" onclick="window.__openChapterPyq('${t.chapterId}', 'all')">PYQs</button>` : ''}
+        ${t.chapterId && !t.done ? `<button class="btn btn-ghost btn-sm" data-plan-snooze="${escapeHTML(t.id)}" title="Push task to tomorrow's schedule">→ Tomorrow</button>` : ''}
         ${t.chapterId && !t.done ? `<button class="btn btn-ghost btn-sm" data-plan-already-done="${escapeHTML(t.id)}" title="Mark chapter Already Done & swap in next chapter">Already Done ✓</button>` : ''}
         ${t.isMock ? `<button class="btn btn-primary btn-sm" onclick="window.__jumpMocksSubtab('cbt-hub')">Open CBT</button>` : ''}
         <button class="btn btn-ghost btn-sm" data-plan-del="${escapeHTML(t.id)}" title="Remove">✕</button>
@@ -1822,6 +1846,13 @@ function renderPlannerView() {
       saveState();
       showToast(`Marked ${chName(task.chapterId)} as Already Done — updating timetable!`);
       await generateAndSavePlan(true);
+    });
+  });
+
+  container.querySelectorAll('[data-plan-snooze]').forEach(btn => {
+    btn.addEventListener('click', () => {
+      snoozePlannerTaskToTomorrow(btn.dataset.planSnooze);
+      renderPlannerView();
     });
   });
 
@@ -2352,6 +2383,26 @@ function renderShortNoteReader() {
   if (hasLab) {
     const labHost = document.getElementById('snSecLab');
     mountChapterConceptLab(note.chapterId, labHost);
+  }
+
+  // Live Scroll-Spy on Chapter Vault Sticky TOC
+  if (window.__snTocObserver) { window.__snTocObserver.disconnect(); window.__snTocObserver = null; }
+  const tocLinks = [...el.querySelectorAll('.sn-toc-links a[href^="#"]')];
+  if (tocLinks.length && typeof IntersectionObserver !== 'undefined') {
+    const secMap = new Map();
+    tocLinks.forEach(a => {
+      const target = document.getElementById(a.getAttribute('href').slice(1));
+      if (target) secMap.set(target, a);
+    });
+    const obs = new IntersectionObserver((entries) => {
+      const visible = entries.filter(en => en.isIntersecting).sort((a, b) => a.boundingClientRect.top - b.boundingClientRect.top);
+      if (!visible.length) return;
+      const activeLink = secMap.get(visible[0].target);
+      if (!activeLink) return;
+      tocLinks.forEach(a => a.classList.toggle('active', a === activeLink));
+    }, { rootMargin: '-18% 0px -65% 0px', threshold: 0.01 });
+    secMap.forEach((_, target) => obs.observe(target));
+    window.__snTocObserver = obs;
   }
 
   document.getElementById('snBackBtn')?.addEventListener('click', () => {
@@ -4157,6 +4208,153 @@ function submitCbtMock(autoTimeout = false) {
   switchView('mocks');
 }
 
+function downloadMockScoreCard(report) {
+  if (!report) return;
+  try {
+    const W = 1200, H = 680;
+    const canvas = document.createElement('canvas');
+    canvas.width = W;
+    canvas.height = H;
+    const ctx = canvas.getContext('2d');
+    const cs = getComputedStyle(document.documentElement);
+    const bg = cs.getPropertyValue('--bg').trim() || '#000000';
+    const surf = cs.getPropertyValue('--surface').trim() || '#141416';
+    const ink = cs.getPropertyValue('--ink').trim() || '#F4F4F6';
+    const inkSec = cs.getPropertyValue('--ink-secondary').trim() || '#A1A1AA';
+    const primary = cs.getPropertyValue('--primary').trim() || '#F4F4F6';
+    const primaryInk = cs.getPropertyValue('--primary-ink').trim() || '#000000';
+    const border = cs.getPropertyValue('--border-strong').trim() || 'rgba(128,128,128,0.28)';
+
+    const roundRect = (x, y, w, h, r) => {
+      ctx.beginPath();
+      ctx.moveTo(x + r, y);
+      ctx.arcTo(x + w, y, x + w, y + h, r);
+      ctx.arcTo(x + w, y + h, x, y + h, r);
+      ctx.arcTo(x, y + h, x, y, r);
+      ctx.arcTo(x, y, x + w, y, r);
+      ctx.closePath();
+    };
+
+    // Canvas Background
+    ctx.fillStyle = bg;
+    ctx.fillRect(0, 0, W, H);
+
+    // Main Card Shell
+    roundRect(42, 42, W - 84, H - 84, 28);
+    ctx.fillStyle = surf;
+    ctx.fill();
+    ctx.strokeStyle = border;
+    ctx.lineWidth = 2;
+    ctx.stroke();
+
+    // Header Badge + Brand
+    roundRect(84, 82, 340, 34, 17);
+    ctx.fillStyle = primary;
+    ctx.fill();
+    ctx.fillStyle = primaryInk;
+    ctx.font = '700 13px -apple-system, BlinkMacSystemFont, Inter, sans-serif';
+    ctx.fillText("JEE SPRINT '27 · NTA CBT REPORT", 104, 104);
+
+    ctx.fillStyle = inkSec;
+    ctx.font = '600 16px -apple-system, BlinkMacSystemFont, Inter, sans-serif';
+    ctx.textAlign = 'right';
+    ctx.fillText(`${report.date || todayISO()}  ·  Time ${formatTime(report.totalTimeSecs || 0)}`, W - 84, 104);
+    ctx.textAlign = 'left';
+
+    // Test Name
+    ctx.fillStyle = ink;
+    ctx.font = '700 32px -apple-system, BlinkMacSystemFont, Inter, sans-serif';
+    ctx.fillText(String(report.name || 'NTA JEE Main Mock').slice(0, 52), 84, 166);
+
+    // Big Score Hero Row
+    ctx.fillStyle = ink;
+    ctx.font = '800 84px -apple-system, BlinkMacSystemFont, Inter, sans-serif';
+    ctx.fillText(`${report.scaledTotal}`, 84, 272);
+    const numW = ctx.measureText(`${report.scaledTotal}`).width;
+    ctx.fillStyle = inkSec;
+    ctx.font = '600 34px -apple-system, BlinkMacSystemFont, Inter, sans-serif';
+    ctx.fillText('/ 300', 96 + numW, 272);
+
+    // Right Stat Pills
+    const stats = [
+      { lbl: 'EST. PERCENTILE', val: `~${estimatePercentile(report.scaledTotal)}%ile` },
+      { lbl: 'ACCURACY', val: `${report.accuracy || 0}%` },
+      { lbl: 'CORRECT / WRONG', val: `+${report.totalCorrect || 0} / −${report.totalWrong || 0}` }
+    ];
+    stats.forEach((st, i) => {
+      const bx = 560 + i * 195;
+      roundRect(bx, 198, 180, 92, 18);
+      ctx.fillStyle = bg;
+      ctx.fill();
+      ctx.strokeStyle = border;
+      ctx.lineWidth = 1.5;
+      ctx.stroke();
+      ctx.fillStyle = inkSec;
+      ctx.font = '700 11px -apple-system, BlinkMacSystemFont, Inter, sans-serif';
+      ctx.fillText(st.lbl, bx + 18, 226);
+      ctx.fillStyle = ink;
+      ctx.font = '700 24px -apple-system, BlinkMacSystemFont, Inter, sans-serif';
+      ctx.fillText(st.val, bx + 18, 266);
+    });
+
+    // 3-Column Subject Breakdown
+    const subjs = [
+      { key: 'physics', label: 'Physics', score: report.scaledPhy ?? 0 },
+      { key: 'chemistry', label: 'Chemistry', score: report.scaledChem ?? 0 },
+      { key: 'maths', label: 'Mathematics', score: report.scaledMath ?? 0 }
+    ];
+    subjs.forEach((s, i) => {
+      const sx = 84 + i * 354;
+      const st = report.subjStats?.[s.key] || { correct: 0, wrong: 0, skipped: 0 };
+      roundRect(sx, 336, 332, 200, 20);
+      ctx.fillStyle = bg;
+      ctx.fill();
+      ctx.strokeStyle = border;
+      ctx.lineWidth = 1.5;
+      ctx.stroke();
+
+      ctx.fillStyle = inkSec;
+      ctx.font = '700 14px -apple-system, BlinkMacSystemFont, Inter, sans-serif';
+      ctx.fillText(s.label.toUpperCase(), sx + 24, 372);
+
+      ctx.fillStyle = ink;
+      ctx.font = '800 44px -apple-system, BlinkMacSystemFont, Inter, sans-serif';
+      ctx.fillText(`${s.score}`, sx + 24, 430);
+      ctx.fillStyle = inkSec;
+      ctx.font = '600 18px -apple-system, BlinkMacSystemFont, Inter, sans-serif';
+      ctx.fillText('/ 100', sx + 24 + ctx.measureText(`${s.score}`).width + 8, 430);
+
+      // Progress Bar
+      roundRect(sx + 24, 456, 284, 10, 5);
+      ctx.fillStyle = surf;
+      ctx.fill();
+      const fillW = Math.max(8, Math.min(284, (Math.max(0, s.score) / 100) * 284));
+      roundRect(sx + 24, 456, fillW, 10, 5);
+      ctx.fillStyle = primary;
+      ctx.fill();
+
+      ctx.fillStyle = inkSec;
+      ctx.font = '600 14px -apple-system, BlinkMacSystemFont, Inter, sans-serif';
+      ctx.fillText(`✓ ${st.correct} Correct  ·  ✕ ${st.wrong} Wrong  ·  ${st.skipped} Skip`, sx + 24, 504);
+    });
+
+    // Footer Watermark
+    ctx.fillStyle = inkSec;
+    ctx.font = '600 14px -apple-system, BlinkMacSystemFont, Inter, sans-serif';
+    ctx.fillText('Free Offline JEE Main Prep Studio · harshtheotaku.github.io/jee-sprint-27', 84, 598);
+
+    const a = document.createElement('a');
+    a.href = canvas.toDataURL('image/png');
+    a.download = `jee-scorecard-${report.date || todayISO()}.png`;
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    showToast(isHi() ? 'स्कोर कार्ड PNG डाउनलोड हो गया!' : 'Score Card PNG downloaded!');
+  } catch (err) {
+    showToast('Could not generate Score Card PNG.');
+  }
+}
+
 function renderAutoAnalysis() {
   const el = document.getElementById('autoAnalysisContainer');
   if (!state.mockReports.length) {
@@ -4204,6 +4402,7 @@ function renderAutoAnalysis() {
         </div>
         <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;">
           ${state.mockReports.length > 1 ? `<select id="reportSelector" class="select-input">${state.mockReports.map(r => `<option value="${r.id}" ${r.id === report.id ? 'selected' : ''}>${escapeHTML(r.name)} (${r.scaledTotal}/300)</option>`).join('')}</select>` : ''}
+          <button class="btn btn-secondary btn-sm" id="downloadScoreCardBtn" type="button">↓ Score Card PNG</button>
           ${retryableCount > 0 ? `
             <button class="btn btn-secondary btn-sm" id="retryWrongCbtBtn" type="button">
               ↺ Retry ${retryableCount} Missed/Skipped Qs
@@ -4368,6 +4567,7 @@ function renderAutoAnalysis() {
 
   renderMath(el);
   document.getElementById('reportSelector')?.addEventListener('change', (e) => { ui.activeReportId = e.target.value; ui.reviewFilter = 'all'; renderAutoAnalysis(); });
+  document.getElementById('downloadScoreCardBtn')?.addEventListener('click', () => downloadMockScoreCard(report));
   el.querySelectorAll('#reviewFilterTabs .seg-btn').forEach(b => b.addEventListener('click', () => { ui.reviewFilter = b.dataset.rfilter; renderAutoAnalysis(); }));
   el.querySelectorAll('#cbtTimeHeatmap [data-jump-rev]').forEach(btn => {
     btn.addEventListener('click', () => {
