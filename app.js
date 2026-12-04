@@ -446,7 +446,8 @@ function defaultState() {
     matchProgress: {},      // { [matchId]: 'correct' | 'wrong' }
     nvtProgress: {},        // { [nvtId]: 'correct' | 'wrong' }
     chainProgress: {},      // { [chainId]: true }
-    examEveLocked: {}       // { [eveId]: true }
+    examEveLocked: {},      // { [eveId]: true }
+    recentItems: []         // [{ kind: 'note'|'formula'|'cards'|'pyq', id, label }]
   };
 }
 
@@ -1143,8 +1144,15 @@ function formatTime(secs) {
 }
 
 function updateTimerUI() {
-  document.getElementById('timerDisplay').textContent = formatTime(timerState.remainingSecs);
+  const txt = formatTime(timerState.remainingSecs);
+  document.getElementById('timerDisplay').textContent = txt;
   document.getElementById('timerToggleBtn').textContent = timerState.running ? t('pause', 'Pause') : t('start', 'Start');
+  const pill = document.getElementById('floatingTimerPill');
+  const pTxt = document.getElementById('floatingTimerText');
+  if (pill && pTxt) {
+    pill.hidden = !timerState.running;
+    pTxt.textContent = txt;
+  }
 }
 
 function beepDone() {
@@ -1212,7 +1220,46 @@ function computeSubjectStats(subjectFilter = null) {
   };
 }
 
+function recordRecentStudy(kind, id, label) {
+  if (!id || !label) return;
+  if (!Array.isArray(state.recentItems)) state.recentItems = [];
+  state.recentItems = [
+    { kind, id, label: String(label).slice(0, 34) },
+    ...state.recentItems.filter(x => !(x.kind === kind && x.id === id))
+  ].slice(0, 4);
+  saveState();
+}
+
+function renderContinueStrip() {
+  const strip = document.getElementById('continueStudyStrip');
+  if (!strip) return;
+  const items = Array.isArray(state.recentItems) ? state.recentItems : [];
+  if (!items.length) { strip.hidden = true; return; }
+  strip.hidden = false;
+  const kindLabels = { note: 'NOTES', formula: 'FORMULAS', cards: 'CARDS', pyq: 'PYQ' };
+  strip.innerHTML = `
+    <span class="continue-lbl">${isHi() ? 'जहाँ छोड़ा था वहाँ से जारी रखें' : 'Continue'}</span>
+    ${items.map((it, i) => `
+      <button type="button" class="continue-chip" data-recent-idx="${i}">
+        <span class="continue-chip-type">${kindLabels[it.kind] || 'OPEN'}</span>
+        <span>${escapeHTML(it.label)}</span>
+      </button>
+    `).join('')}
+  `;
+  strip.querySelectorAll('[data-recent-idx]').forEach(btn => {
+    btn.addEventListener('click', () => {
+      const it = items[Number(btn.dataset.recentIdx)];
+      if (!it) return;
+      if (it.kind === 'note') openShortNote(it.id);
+      else if (it.kind === 'formula') openFormulaSheet(it.id);
+      else if (it.kind === 'cards') openChapterDeck(it.id, false);
+      else if (it.kind === 'pyq') openChapterPyq(it.id, 'all');
+    });
+  });
+}
+
 function renderDashboard() {
+  renderContinueStrip();
   const overall = computeSubjectStats();
   document.getElementById('kpiReadiness').textContent = `${overall.pct}%`;
   document.getElementById('kpiChaptersDone').textContent = isHi()
@@ -1808,6 +1855,7 @@ function renderShortNotesBrowser() {
 function openShortNote(chapterId) {
   ui.snMode = 'reader';
   ui.snActiveChapterId = chapterId;
+  recordRecentStudy('note', chapterId, chName(chapterId));
   switchView('shortnotes');
 }
 
@@ -2349,6 +2397,7 @@ function renderChapterDeckBrowser() {
 function openChapterDeck(chapterId, cramMode = false) {
   ui.fcMode = 'player';
   ui.fcActiveChapterId = chapterId;
+  if (!String(chapterId).startsWith('__')) recordRecentStudy('cards', chapterId, chName(chapterId));
   ui.fcCramMode = cramMode;
   ui.fcActiveDeckTag = 'all';
   ui.fcShuffledOrder = null;
@@ -2827,6 +2876,8 @@ function buildFormulaSheetsPool() {
 function openFormulaSheet(sheetId) {
   ui.fsMode = 'reader';
   ui.fsActiveSheetId = sheetId;
+  const label = sheetId.startsWith('chfs-') ? chName(sheetId.slice(5)) : (EXTRA_FORMULA_SHEETS.find(s => s.id === sheetId)?.title || sheetId);
+  recordRecentStudy('formula', sheetId, label);
   switchView('notes');
 }
 
@@ -5643,6 +5694,7 @@ async function printPersonalErrorBooklet() {
 async function openChapterPyq(chapterId, yearFilter = 'all') {
   ui.pyqMode = 'runner';
   ui.pyqActiveChapterId = chapterId;
+  recordRecentStudy('pyq', chapterId, chName(chapterId));
   ui.pyqYearFilter = yearFilter;
   ui.pyqDiffFilter = 'all';
   ui.pyqIndex = 0;
@@ -6951,14 +7003,122 @@ function bindEvents() {
       if (e.key === 'ArrowRight') { e.preventDefault(); document.getElementById('eveNextBtn')?.click(); return; }
       if (e.key === 'ArrowLeft') { e.preventDefault(); document.getElementById('evePrevBtn')?.click(); return; }
     }
-    if (!isTyping && !e.metaKey && !e.ctrlKey && !e.altKey && (e.key === 'r' || e.key === 'R')) {
-      const inExam = !!cbt || (ui.view === 'pyq' && (ui.pyqMode === 'runner' || ui.pyqBank === 'nvt'));
-      if (inExam) {
-        e.preventDefault();
-        toggleRoughSheet();
+    if (!isTyping && !e.metaKey && !e.ctrlKey && !e.altKey) {
+      if (e.key === '[') { e.preventDefault(); toggleZenSidebar(); return; }
+      if ((e.key === 'k' || e.key === 'K') && !cbt) { e.preventDefault(); showConstantsModal(); return; }
+      if (e.key === '?' && !cbt) { e.preventDefault(); showShortcutsModal(); return; }
+      if (e.key === 'r' || e.key === 'R') {
+        const inExam = !!cbt || (ui.view === 'pyq' && (ui.pyqMode === 'runner' || ui.pyqBank === 'nvt'));
+        if (inExam) { e.preventDefault(); toggleRoughSheet(); return; }
+      }
+      // Keyboard shortcuts inside active NTA CBT Mock!
+      if (cbt && document.getElementById('roughSheetOverlay')?.hidden) {
+        const q = cbt.test.questions[cbt.index];
+        const optMap = { a: 0, b: 1, c: 2, d: 3, '1': 0, '2': 1, '3': 2, '4': 3 };
+        const lk = e.key.toLowerCase();
+        if (q?.type === 'mcq' && optMap[lk] !== undefined) {
+          e.preventDefault();
+          cbt.responses[q.id] = optMap[lk];
+          renderCbtQuestion();
+          return;
+        }
+        if (e.key === 'ArrowRight') { e.preventDefault(); gotoCbtIndex(cbt.index + 1); return; }
+        if (e.key === 'ArrowLeft') { e.preventDefault(); gotoCbtIndex(cbt.index - 1); return; }
+        if (lk === 'm') { e.preventDefault(); document.getElementById('cbtMarkReviewBtn')?.click(); return; }
+        if (e.key === 'Enter') { e.preventDefault(); document.getElementById('cbtSaveNextBtn')?.click(); return; }
       }
     }
   });
+
+  // UX Wave A: Zen Sidebar Collapse, Utility Dock, Reading Progress & Back-to-Top
+  document.getElementById('desktopSidebarToggleBtn')?.addEventListener('click', toggleZenSidebar);
+  document.getElementById('zenSidebarReopenBtn')?.addEventListener('click', toggleZenSidebar);
+  document.getElementById('floatingTimerPill')?.addEventListener('click', toggleTimer);
+  document.getElementById('constantsFabBtn')?.addEventListener('click', () => {
+    if (cbt) { showToast('Constants sheet is disabled during live CBT mocks.'); return; }
+    showConstantsModal();
+  });
+  document.getElementById('shortcutsFabBtn')?.addEventListener('click', showShortcutsModal);
+  document.getElementById('scrollTopBtn')?.addEventListener('click', () => {
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  });
+
+  let _scrollRaf = null;
+  window.addEventListener('scroll', () => {
+    if (_scrollRaf) return;
+    _scrollRaf = requestAnimationFrame(() => {
+      _scrollRaf = null;
+      const top = window.scrollY || document.documentElement.scrollTop || 0;
+      const max = Math.max(1, document.documentElement.scrollHeight - window.innerHeight);
+      const bar = document.getElementById('readingProgressBar');
+      if (bar) bar.style.width = `${Math.min(100, Math.round((top / max) * 100))}%`;
+      const topBtn = document.getElementById('scrollTopBtn');
+      if (topBtn) topBtn.hidden = top < 420;
+    });
+  }, { passive: true });
+}
+
+function toggleZenSidebar() {
+  const collapsed = document.body.classList.toggle('zen-sidebar-collapsed');
+  const btn = document.getElementById('zenSidebarReopenBtn');
+  if (btn) btn.hidden = !collapsed;
+  showToast(collapsed ? 'Zen Focus Mode ON — Press [ to restore sidebar' : 'Sidebar restored');
+}
+
+function showConstantsModal() {
+  const list = [
+    ['Speed of light ($c$)', '$3 \\times 10^8\\text{ m/s}$'],
+    ['Planck constant ($h$)', '$6.626 \\times 10^{-34}\\text{ J}\\cdot\\text{s}$'],
+    ['Photon shortcut ($hc$)', '$1240\\text{ eV}\\cdot\\text{nm} = 12400\\text{ eV}\\cdot\\text{\\AA}$'],
+    ['Gravitational constant ($G$)', '$6.67 \\times 10^{-11}\\text{ N}\\cdot\\text{m}^2\\text{kg}^{-2}$'],
+    ['Coulomb constant ($1/4\\pi\\varepsilon_0$)', '$9 \\times 10^9\\text{ N}\\cdot\\text{m}^2\\text{C}^{-2}$'],
+    ['Permittivity ($\\varepsilon_0$)', '$8.854 \\times 10^{-12}\\text{ F/m}$'],
+    ['Permeability ($\\mu_0$)', '$4\\pi \\times 10^{-7}\\text{ T}\\cdot\\text{m/A}$'],
+    ['Gas constant ($R$)', '$8.314\\text{ J/mol}\\cdot\\text{K} \\approx 0.0821\\text{ L}\\cdot\\text{atm}$'],
+    ['Boltzmann constant ($k_B$)', '$1.38 \\times 10^{-23}\\text{ J/K}$'],
+    ['Avogadro number ($N_A$)', '$6.022 \\times 10^{23}\\text{ mol}^{-1}$'],
+    ['Faraday constant ($F$)', '$96500\\text{ C/mol}$'],
+    ['Stefan–Boltzmann ($\\sigma$)', '$5.67 \\times 10^{-8}\\text{ W}\\cdot\\text{m}^{-2}\\text{K}^{-4}$'],
+    ['Rydberg constant ($R_\\infty$)', '$1.097 \\times 10^7\\text{ m}^{-1}$'],
+    ['Bohr energy ($E_1$) & radius ($a_0$)', '$-13.6\\text{ eV},\\; 0.529\\text{ \\AA}$'],
+    ['Nernst factor ($2.303RT/F$ at $298\\text{ K}$)', '$0.0591\\text{ V}$'],
+    ['Fast Math Values', '$\\ln 2 = 0.693,\\; \\ln 10 = 2.303,\\; \\pi^2 \\approx 9.87,\\; \\sqrt{2} \\approx 1.414,\\; \\sqrt{3} \\approx 1.732$']
+  ];
+  openModal(`
+    <h2 style="margin-bottom:4px;">${isHi() ? 'JEE भौतिक स्थिरांक और त्वरित मान' : 'JEE Constants & Fast Math Reference'}</h2>
+    <p class="subtitle" style="margin-bottom:10px;">Press <kbd>K</kbd> anytime during practice or short notes for instant lookup (disabled during live CBT mocks).</p>
+    <div class="const-grid">
+      ${list.map(([n, v]) => `
+        <div class="const-card">
+          <span class="const-name">${n}</span>
+          <span class="const-val">${v}</span>
+        </div>
+      `).join('')}
+    </div>
+  `);
+  renderMath(document.getElementById('modalContent'));
+}
+
+function showShortcutsModal() {
+  const rows = [
+    ['Quick Jump (Chapters, Labs, Tools)', '⌘K / Ctrl+K'],
+    ['Zen Focus Mode (Collapse Sidebar)', '['],
+    ['Physical Constants Reference', 'K'],
+    ['Exam-Hall Rough Sheet (CBT / PYQ / NVT)', 'R'],
+    ['CBT: Pick Option A–D', 'A–D / 1–4'],
+    ['CBT: Save & Next / Mark Review', 'Enter / M'],
+    ['Flashcards: Flip / Rate 1–4', 'Space / 1–4'],
+    ['Flashcards: Star / Undo', 'S / Z'],
+    ['Exam-Eve Cram: Reveal / Lock / Again', 'Space / G / A'],
+    ['Close Overlay / Step Back', 'Esc']
+  ];
+  openModal(`
+    <h2 style="margin-bottom:4px;">${isHi() ? 'कीबोर्ड शॉर्टकट्स' : 'Keyboard Shortcuts'}</h2>
+    <p class="subtitle">Navigate the entire studio without touching the mouse.</p>
+    <div class="kbd-sheet-list">
+      ${rows.map(([lbl, key]) => `<div class="kbd-sheet-row"><span>${lbl}</span><kbd>${key}</kbd></div>`).join('')}
+    </div>
+  `);
 }
 
 // ==================== MONOCHROME EXAM-HALL ROUGH SHEET ENGINE ====================
