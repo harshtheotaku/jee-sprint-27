@@ -157,7 +157,7 @@ export const SHIFT_PAPER = {
       "examTag": "02 Apr 2026 · Shift 1",
       "diff": "Moderate",
       "type": "mcq",
-      "question": "![Capacitor half-filled with dielectric](https://www.sarthaks.com/?qa=blob&qa_blobid=12716304422748890071)\nA parallel plate air capacitor has a capacitance $C$. When it is half filled as show in figure with a dielectric constant $K = 5$, the percentage increase in the capacitance is _______.",
+      "question": "![Capacitor half-filled with dielectric](data/real_shifts/assets/jeeMain_2026_04_02_s1_q07_e7d1bc38ad.png)\nA parallel plate air capacitor has a capacitance $C$. When it is half filled as show in figure with a dielectric constant $K = 5$, the percentage increase in the capacitance is _______.",
       "options": [
         "33.34",
         "66.67",
@@ -245,7 +245,7 @@ export const SHIFT_PAPER = {
       "examTag": "02 Apr 2026 · Shift 1",
       "diff": "Hard",
       "type": "mcq",
-      "question": "![Two mutually perpendicular dipoles](https://cracku.in/media/uploads/image_ym0nAW9.png)\nTwo short electric dipoles $A$ and $B$ having dipole moment $p_1$ and $p_2$ respectively are placed with their axis mutually perpendicular as shown in the figure. The resultant electric field at a point $x$ is making an angle of $60^\\circ$ with the line joining points $O$ and $x$. The ratio of the dipole moments $p_2/p_1$ is _______.",
+      "question": "![Two mutually perpendicular dipoles](data/real_shifts/assets/jeeMain_2026_04_02_s1_q11_3a806d4702.png)\nTwo short electric dipoles $A$ and $B$ having dipole moment $p_1$ and $p_2$ respectively are placed with their axis mutually perpendicular as shown in the figure. The resultant electric field at a point $x$ is making an angle of $60^\\circ$ with the line joining points $O$ and $x$. The ratio of the dipole moments $p_2/p_1$ is _______.",
       "options": [
         "$\\frac{\\sqrt{3}}{2}$",
         "$2\\sqrt{3}$",
@@ -311,7 +311,7 @@ export const SHIFT_PAPER = {
       "examTag": "02 Apr 2026 · Shift 1",
       "diff": "Hard",
       "type": "mcq",
-      "question": "![Diagrams of two magnetic wire configurations](https://cracku.in/media/uploads/image_4yvtbH5.png)\nTwo identical long current carrying wires are bent into the shapes shown in figures. Shape (I) consists of a U-turn featuring a semicircle where the current enters, loops, and leaves parallel. Shape (II) consists of a semi-infinite wire leading into a semicircle, ending such that the exiting semi-infinite wire aligns radially outward giving zero contribution at center. If the magnitude of magnetic fields at the centres P and Q of a semicircular arc are $B_1$ and $B_2$ respectively, then the ratio $B_1 / B_2$ is _______.",
+      "question": "![Diagrams of two magnetic wire configurations](data/real_shifts/assets/jeeMain_2026_04_02_s1_q14_1b6609c14f.png)\nTwo identical long current carrying wires are bent into the shapes shown in figures. Shape (I) consists of a U-turn featuring a semicircle where the current enters, loops, and leaves parallel. Shape (II) consists of a semi-infinite wire leading into a semicircle, ending such that the exiting semi-infinite wire aligns radially outward giving zero contribution at center. If the magnitude of magnetic fields at the centres P and Q of a semicircular arc are $B_1$ and $B_2$ respectively, then the ratio $B_1 / B_2$ is _______.",
       "options": [
         "$\\frac{2 + \\pi}{1 + \\pi}$",
         "$\\frac{1 + \\pi}{1 - \\pi}$",
@@ -355,7 +355,7 @@ export const SHIFT_PAPER = {
       "examTag": "02 Apr 2026 · Shift 1",
       "diff": "Hard",
       "type": "mcq",
-      "question": "![Object near a concave spherical refracting surface with marked pole and center of curvature](https://cracku.in/media/uploads/image_STnkdxu.png)\nRefer the figure given. An object of height 2 cm is placed 40 cm from the pole $P$ of a single spherical refracting surface. The center of curvature $C$ is at a distance of 20 cm from $P$, situated between the object and the pole. $\\mu_1 = 1$ and $\\mu_2 = 1.54$ (approximated behavior as 1.5 in intended keys) are refractive indices of air and lens material. The magnitude of the height of image will be _______ cm.",
+      "question": "![Object near a concave spherical refracting surface with marked pole and center of curvature](data/real_shifts/assets/jeeMain_2026_04_02_s1_q16_6acca622e0.png)\nRefer the figure given. An object of height 2 cm is placed 40 cm from the pole $P$ of a single spherical refracting surface. The center of curvature $C$ is at a distance of 20 cm from $P$, situated between the object and the pole. $\\mu_1 = 1$ and $\\mu_2 = 1.54$ (approximated behavior as 1.5 in intended keys) are refractive indices of air and lens material. The magnitude of the height of image will be _______ cm.",
       "options": [
         "1",
         "0.5",

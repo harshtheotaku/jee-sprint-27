@@ -1,3 +1,10 @@
+const makeItem = (label, lines, note = '') => ({
+  label,
+  lines,
+  formula: lines.map((l) => (l.desc ? `${l.eq} — ${l.desc}` : l.eq)).join('\n'),
+  note
+});
+
 export const CHEMISTRY_NOTES = [
   {
     id: 'chem-physical-core',
@@ -8,11 +15,20 @@ export const CHEMISTRY_NOTES = [
     avgQs: '4-5 Qs/shift (combined)',
     summary: 'Core numerical pillars of Chemistry — high speed, predictable templates.',
     items: [
-      {
-        label: 'Zero & First Order Kinetics',
-        formula: 'Zero: $[A]_t = [A]_0 - kt, \\; t_{1/2} = \\frac{[A]_0}{2k}$ | First: $k = \\frac{2.303}{t}\\log\\frac{[A]_0}{[A]_t}, \\; t_{1/2} = \\frac{0.693}{k}$',
-        note: 'First-order useful milestones: $t_{75\\%} = 2t_{1/2}$, $t_{90\\%} = 3.32\\,t_{1/2}$, $t_{99.9\\%} \\approx 10\\,t_{1/2}$.'
-      },
+      makeItem(
+        'Zero & First Order Kinetics',
+        [
+          {
+            eq: '$[A]_t = [A]_0 - kt, \\quad t_{1/2} = \\frac{[A]_0}{2k}$',
+            desc: 'Zero-order reaction ($t_{1/2} \\propto [A]_0$; finishes completely in $t_{100\\%} = \\frac{[A]_0}{k}$)'
+          },
+          {
+            eq: '$k = \\frac{2.303}{t}\\log\\frac{[A]_0}{[A]_t}, \\quad t_{1/2} = \\frac{0.693}{k}$',
+            desc: 'First-order reaction ($t_{1/2}$ is completely independent of initial concentration $[A]_0$)'
+          }
+        ],
+        'First-order useful milestones: $t_{75\\%} = 2t_{1/2}$, $t_{90\\%} = 3.32\\,t_{1/2}$, $t_{99.9\\%} \\approx 10\\,t_{1/2}$.'
+      ),
       {
         label: 'Arrhenius Equation',
         formula: '$k = A e^{-E_a/RT}, \\quad \\log\\frac{k_2}{k_1} = \\frac{E_a}{2.303 R}\\left(\\frac{1}{T_1} - \\frac{1}{T_2}\\right)$',
@@ -108,16 +124,42 @@ export const CHEMISTRY_NOTES = [
         formula: '$\\mu = \\sqrt{n(n+2)}\\text{ BM}$',
         note: 'Quick memorize: $n=1 \\to 1.73$, $n=2 \\to 2.83$, $n=3 \\to 3.87$, $n=4 \\to 4.90$, $n=5 \\to 5.92\\text{ BM}$.'
       },
-      {
-        label: 'Must-Know Hybridizations & Exceptions',
-        formula: '$[\\text{Ni(CN)}_4]^{2-}$: $dsp^2$ (sq planar, diamag) | $[\\text{NiCl}_4]^{2-}$: $sp^3$ (tet, 2 unpaired) | $[\\text{Ni(CO)}_4]$: $sp^3$ (diamag)',
-        note: '$[\\text{Co(H}_2\\text{O)}_6]^{3+}$ and $[\\text{Co(ox)}_3]^{3-}$ are LOW SPIN ($d^2sp^3$, diamagnetic) even though $\\text{H}_2\\text{O}$ and $\\text{ox}^{2-}$ are weak/moderate ligands! With $\\text{Co}^{3+}$, even $\\text{H}_2\\text{O}$ pairs up.'
-      },
-      {
-        label: 'Stereoisomerism Quick Count',
-        formula: '$Ma_4b_2$: 2 GI (cis/trans) | $Ma_3b_3$: 2 GI (fac/mer) | $[M(AA)_3]$: optically active ($d,l$)',
-        note: '$[M(AA)_2b_2]$: cis is optically active, trans is optically inactive (has POS) $\\implies$ total 3 stereoisomers.'
-      },
+      makeItem(
+        'Must-Know Hybridizations & Exceptions',
+        [
+          {
+            eq: '$[\\text{Ni(CN)}_4]^{2-} \\longrightarrow dsp^2$',
+            desc: 'Square planar, diamagnetic ($n = 0$; strong-field $\\text{CN}^-$ pairs $3d^8$ electrons)'
+          },
+          {
+            eq: '$[\\text{NiCl}_4]^{2-} \\longrightarrow sp^3$',
+            desc: 'Tetrahedral, paramagnetic ($n = 2$ unpaired $e^-$, $\\mu = 2.83\\text{ BM}$; weak-field $\\text{Cl}^-$)'
+          },
+          {
+            eq: '$[\\text{Ni(CO)}_4] \\longrightarrow sp^3$',
+            desc: 'Tetrahedral, diamagnetic ($\\text{Ni}(0)$ is $3d^{10}$ after $4s^2$ electrons pair into $3d$)'
+          }
+        ],
+        '$[\\text{Co(H}_2\\text{O)}_6]^{3+}$ and $[\\text{Co(ox)}_3]^{3-}$ are LOW SPIN ($d^2sp^3$, diamagnetic) even though $\\text{H}_2\\text{O}$ and $\\text{ox}^{2-}$ are weak/moderate ligands! With $\\text{Co}^{3+}$, even $\\text{H}_2\\text{O}$ pairs up.'
+      ),
+      makeItem(
+        'Stereoisomerism Quick Count',
+        [
+          {
+            eq: '$[Ma_4b_2] \\longrightarrow 2\\text{ GI (cis, trans)}$',
+            desc: 'Both cis and trans forms possess a plane of symmetry (optically inactive)'
+          },
+          {
+            eq: '$[Ma_3b_3] \\longrightarrow 2\\text{ GI (fac, mer)}$',
+            desc: 'Facial (all $a$ on one octahedral face) vs Meridional (around meridian); both optically inactive'
+          },
+          {
+            eq: '$[M(AA)_3] \\longrightarrow \\text{Optically active } (d, l\\text{ pair})$',
+            desc: 'No geometrical isomers; exists as a non-superimposable enantiomeric pair (e.g., $[\\text{Co(en)}_3]^{3+}$)'
+          }
+        ],
+        '$[M(AA)_2b_2]$: cis is optically active, trans is optically inactive (has POS) $\\implies$ total 3 stereoisomers.'
+      ),
       {
         label: 'Synergic Bonding in Metal Carbonyls',
         formula: '$M \\to \\text{CO } (\\pi^*\\text{ backbonding}) \\implies M\\text{-}C \\text{ bond strengthens, } C\\text{-}O \\text{ bond weakens}$',
@@ -148,16 +190,46 @@ export const CHEMISTRY_NOTES = [
         formula: 'Steric 5: $TBP$ ($\\text{PCl}_5$), See-saw ($\\text{SF}_4$), T-shape ($\\text{ClF}_3$), Linear ($\\text{XeF}_2, \\text{I}_3^-$)',
         note: 'Steric 6: Octahedral ($\\text{SF}_6$), Sq pyramidal ($\\text{BrF}_5, \\text{XeOF}_4$), Sq planar ($\\text{XeF}_4$). Steric 7: Distorted octahedral ($\\text{XeF}_6$).'
       },
-      {
-        label: 'Periodic Trends Exceptions (NCERT Must-Know)',
-        formula: 'IE$_1$: $\\text{Be} > \\text{B}$, $\\text{N} > \\text{O}$ | Electron Gain Enthalpy: $\\text{Cl} > \\text{F} > \\text{Br} > \\text{I}$, $\\text{S} > \\text{Se} > \\text{Te} > \\text{Po} > \\text{O}$',
-        note: 'Atomic radius Group 13: $\\text{B} < \\text{Ga} < \\text{Al} < \\text{In} < \\text{Tl}$ (d-block contraction makes $\\text{Ga} < \\text{Al}$!).'
-      },
-      {
-        label: '$\\text{KMnO}_4$ & $\\text{K}_2\\text{Cr}_2\\text{O}_7$ n-Factors',
-        formula: '$\\text{MnO}_4^-$: Acidic $\\to \\text{Mn}^{2+}$ ($n=5$) | Neutral/Faint alk $\\to \\text{MnO}_2$ ($n=3$) | Strong alk $\\to \\text{MnO}_4^{2-}$ ($n=1$)',
-        note: 'With $\\text{I}^-$: Acidic $\\text{MnO}_4^- \\to \\text{I}_2$; Neutral/Faint alkaline $\\text{MnO}_4^- \\to \\text{IO}_3^-$ (iodate!). $\\text{Cr}_2\\text{O}_7^{2-} \\to 2\\text{Cr}^{3+}$ ($n=6$ in acidic medium).'
-      },
+      makeItem(
+        'Periodic Trends Exceptions (NCERT Must-Know)',
+        [
+          {
+            eq: '$\\text{IE}_1: \\quad \\text{Be} > \\text{B}, \\quad \\text{N} > \\text{O}$',
+            desc: 'Fully filled $2s^2$ ($\\text{Be}$) and half-filled $2p^3$ ($\\text{N}$) require extra ionization energy'
+          },
+          {
+            eq: '$|\\Delta_{eg}H|: \\quad \\text{Cl} > \\text{F} > \\text{Br} > \\text{I}$',
+            desc: 'Halogen electron gain enthalpy anomaly (compact $2p$ repulsion lowers $\\text{F}$ below $\\text{Cl}$)'
+          },
+          {
+            eq: '$|\\Delta_{eg}H|: \\quad \\text{S} > \\text{Se} > \\text{Te} > \\text{Po} > \\text{O}$',
+            desc: 'Chalcogen anomaly: Oxygen is LEAST negative in Group 16 due to compact $2p$ inter-electronic repulsion'
+          }
+        ],
+        'Atomic radius Group 13: $\\text{B} < \\text{Ga} < \\text{Al} < \\text{In} < \\text{Tl}$ (d-block contraction makes $\\text{Ga} < \\text{Al}$!).'
+      ),
+      makeItem(
+        '$\\text{KMnO}_4$ & $\\text{K}_2\\text{Cr}_2\\text{O}_7$ n-Factors',
+        [
+          {
+            eq: '$\\text{MnO}_4^- + 8\\text{H}^+ + 5e^- \\xrightarrow{\\text{Acidic}} \\text{Mn}^{2+} + 4\\text{H}_2\\text{O} \\quad (n = 5)$',
+            desc: 'Purple $\\to$ colourless ($+7 \\to +2$); oxidizes $\\text{I}^- \\to \\text{I}_2$ and $\\text{C}_2\\text{O}_4^{2-} \\to \\text{CO}_2$'
+          },
+          {
+            eq: '$\\text{MnO}_4^- + 2\\text{H}_2\\text{O} + 3e^- \\xrightarrow{\\text{Neutral / Faint alk.}} \\text{MnO}_2\\downarrow + 4\\text{OH}^- \\quad (n = 3)$',
+            desc: 'Dark brown $\\text{MnO}_2$ ppt ($+7 \\to +4$); oxidizes $\\text{I}^- \\to \\text{IO}_3^-$ (iodate!)'
+          },
+          {
+            eq: '$\\text{MnO}_4^- + e^- \\xrightarrow{\\text{Strongly alkaline}} \\text{MnO}_4^{2-} \\quad (n = 1)$',
+            desc: 'Green manganate ion ($+7 \\to +6$)'
+          },
+          {
+            eq: '$\\text{Cr}_2\\text{O}_7^{2-} + 14\\text{H}^+ + 6e^- \\xrightarrow{\\text{Acidic}} 2\\text{Cr}^{3+} + 7\\text{H}_2\\text{O} \\quad (n = 6)$',
+            desc: 'Orange dichromate $\\to$ green $\\text{Cr}^{3+}$ ($+6 \\to +3$ per Cr, total $6e^-$)'
+          }
+        ],
+        'With $\\text{I}^-$: Acidic $\\text{MnO}_4^- \\to \\text{I}_2$; Neutral/Faint alkaline $\\text{MnO}_4^- \\to \\text{IO}_3^-$ (iodate!). $\\text{Cr}_2\\text{O}_7^{2-} \\to 2\\text{Cr}^{3+}$ ($n=6$ in acidic medium).'
+      ),
       {
         label: 'd & f-Block Key Facts',
         formula: 'Lanthanoid contraction: $\\text{Zr} \\approx \\text{Hf}$, $\\text{Nb} \\approx \\text{Ta}$. Max OS: $\\text{Mn}$ ($+7$ in $3d$), $\\text{Os/Ru}$ ($+8$).',
@@ -188,21 +260,43 @@ export const CHEMISTRY_NOTES = [
         formula: 'Cyclic + Planar + Fully Conjugated + $(4n+2)\\,\\pi e^-$ ($2, 6, 10, 14\\dots$)',
         note: 'Anti-aromatic: $4n\\,\\pi e^-$ (cyclobutadiene, cyclopentadienyl cation) — extremely unstable! Tropylium cation ($6\\pi$) & cyclopentadienyl anion ($6\\pi$) are aromatic.'
       },
-      {
-        label: 'Amine Basicity in Aqueous Medium (JEE Favorite!)',
-        formula: 'Methyl: $2^\\circ > 1^\\circ > 3^\\circ > \\text{NH}_3$ (213) | Ethyl: $2^\\circ > 3^\\circ > 1^\\circ > \\text{NH}_3$ (231)',
-        note: 'In GAS phase (no solvation): always $3^\\circ > 2^\\circ > 1^\\circ > \\text{NH}_3$. Aniline is much less basic than aliphatic amines due to lone-pair delocalization.'
-      },
+      makeItem(
+        'Amine Basicity in Aqueous Medium (JEE Favorite!)',
+        [
+          {
+            eq: '$(\\text{CH}_3)_2\\text{NH} > \\text{CH}_3\\text{NH}_2 > (\\text{CH}_3)_3\\text{N} > \\text{NH}_3$',
+            desc: 'Methylamines in water: $2^\\circ > 1^\\circ > 3^\\circ > \\text{NH}_3$ (Mnemonic: **213**)'
+          },
+          {
+            eq: '$(\\text{C}_2\\text{H}_5)_2\\text{NH} > (\\text{C}_2\\text{H}_5)_3\\text{N} > \\text{C}_2\\text{H}_5\\text{NH}_2 > \\text{NH}_3$',
+            desc: 'Ethylamines in water: $2^\\circ > 3^\\circ > 1^\\circ > \\text{NH}_3$ (Mnemonic: **231**)'
+          }
+        ],
+        'In GAS phase (no solvation): always $3^\\circ > 2^\\circ > 1^\\circ > \\text{NH}_3$. Aniline is much less basic than aliphatic amines due to lone-pair delocalization.'
+      ),
       {
         label: 'Acidic Strength Benchmarks ($pK_a$)',
         formula: '$\\text{RSO}_3\\text{H} > \\text{HCOOH} > \\text{PhCOOH} > \\text{CH}_3\\text{COOH} > \\text{H}_2\\text{CO}_3 > \\text{Phenol} > \\text{H}_2\\text{O} > \\text{ROH} > \\text{RC}\\equiv\\text{CH}$',
         note: 'Ortho-effect: ANY ortho-substituted benzoic acid (even $-\\text{CH}_3$ or $-\\text{OCH}_3$) is STRONGER than benzoic acid! Only acids stronger than $\\text{H}_2\\text{CO}_3$ give $\\text{CO}_2$ effervescence with $\\text{NaHCO}_3$ (Phenol does NOT; Picric acid DOES!).'
       },
-      {
-        label: 'Optical & Geometrical Isomerism',
-        formula: 'Unsymmetrical ($n$ chiral centers): $2^n$ | Symmetrical ($n$ even): $2^{n-1} + 2^{n/2 - 1}$ | Symmetrical ($n$ odd): $2^{n-1}$',
-        note: 'Meso compound: has chiral centers + plane/center of symmetry $\\implies$ optically INACTIVE (internal compensation).'
-      }
+      makeItem(
+        'Optical & Geometrical Isomerism',
+        [
+          {
+            eq: '$\\text{Total stereoisomers} = 2^n$',
+            desc: 'Unsymmetrical molecule with $n$ chiral centers (all optically active, $0$ meso)'
+          },
+          {
+            eq: '$\\text{Total} = 2^{n-1} + 2^{(n/2)-1} \\quad (n\\text{ even})$',
+            desc: 'Symmetrical molecule ($n$ even): $2^{n-1}$ optically active + $2^{(n/2)-1}$ meso forms'
+          },
+          {
+            eq: '$\\text{Total} = 2^{n-1} \\quad (n\\text{ odd})$',
+            desc: 'Symmetrical molecule ($n$ odd): $2^{n-1} - 2^{(n-1)/2}$ active + $2^{(n-1)/2}$ meso forms'
+          }
+        ],
+        'Meso compound: has chiral centers + plane/center of symmetry $\\implies$ optically INACTIVE (internal compensation).'
+      )
     ],
     traps: [
       'Check if Amine basicity question asks for GAS PHASE ($3>2>1$) or AQUEOUS PHASE ($213$ for Me, $231$ for Et)!',
@@ -218,36 +312,98 @@ export const CHEMISTRY_NOTES = [
     avgQs: '4-5 Qs/shift (across Organic)',
     summary: 'One-glance high-yield cheat sheet of the most tested JEE Main organic conversions.',
     items: [
-      {
-        label: 'Carbonyl Reductions (Know the Selectivity!)',
-        formula: 'Clemmensen ($\\text{Zn-Hg/HCl}$, acidic) vs Wolff-Kishner ($\\text{NH}_2\\text{NH}_2/\\text{KOH}$, basic): $\\text{C=O} \\to \\text{CH}_2$',
-        note: 'Use Clemmensen if base-sensitive group (like ester/halide) is present; use Wolff-Kishner if acid-sensitive group (like $-\\text{OH}$ / acetal) is present! $\\text{NaBH}_4$ reduces aldehydes, ketones, acid chlorides (NOT esters/acids); $\\text{LiAlH}_4$ reduces almost everything except alkenes.'
-      },
-      {
-        label: 'Aldol, Cannizzaro & Haloform',
-        formula: 'Aldol: needs $\\alpha\\text{-H}$ + dil. $\\text{NaOH}$ | Cannizzaro: NO $\\alpha\\text{-H}$ + conc. $\\text{NaOH}$ (disproportionation)',
-        note: 'Haloform ($\\text{I}_2/\\text{NaOH}$, yellow ppt $\\text{CHI}_3$): positive for $\\text{CH}_3\\text{CO}-$, $\\text{CH}_3\\text{CH(OH)}-$, ethanol, acetaldehyde.'
-      },
-      {
-        label: 'Phenol Named Reactions',
-        formula: 'Reimer-Tiemann ($\\text{CHCl}_3/\\text{NaOH}$): Salicylaldehyde (electrophile $:CCl_2$) | Kolbe ($\\text{CO}_2/\\text{NaOH}$): Salicylic acid',
-        note: 'Phenol + $\\text{Br}_2(\\text{H}_2\\text{O}) \\to 2,4,6\\text{-tribromophenol}$ (white ppt); Phenol + $\\text{Br}_2(\\text{CS}_2) \\to p\\text{-bromophenol}$ (major).'
-      },
-      {
-        label: 'Amines & Diazonium Goldmine',
-        formula: 'Hoffmann Bromamide ($\\text{Br}_2/\\text{KOH}$): $\\text{RCONH}_2 \\to \\text{RNH}_2$ (1 C less!) | Gabriel Phthalimide: ONLY pure $1^\\circ$ aliphatic amines',
-        note: 'Carbylamine ($\\text{CHCl}_3/\\text{KOH}$): foul-smelling isocyanide test ONLY for $1^\\circ$ amines (aliphatic & aromatic). Hinsberg ($\\text{PhSO}_2\\text{Cl}$): $1^\\circ$ soluble in alkali, $2^\\circ$ insoluble, $3^\\circ$ no reaction.'
-      },
-      {
-        label: 'Distinguishing Tests (Direct MCQs)',
-        formula: 'Tollens ($[\\text{Ag(NH}_3)_2]^+$): ALL aldehydes (aliphatic + aromatic) + HCOOH | Fehling: ONLY aliphatic aldehydes (NOT benzaldehyde!)',
-        note: 'Lucas test ($\\text{conc. HCl/ZnCl}_2$): turbidity immediate ($3^\\circ$), 5 min ($2^\\circ$), no turbidity at RT ($1^\\circ$).'
-      },
-      {
-        label: 'Biomolecules Quick Facts',
-        formula: 'Reducing sugars: ALL monosaccharides + Maltose + Lactose | Non-reducing: Sucrose ($\\alpha\\text{-D-Glc } C1 \\text{ — } \\beta\\text{-D-Fru } C2$)',
-        note: 'DNA bases: A-T (2 H-bonds), G-C (3 H-bonds). Essential amino acids mnemonic: PVT TIM HALL (Phe, Val, Thr, Trp, Ile, Met, His, Arg, Leu, Lys). Only optically inactive amino acid: Glycine.'
-      }
+      makeItem(
+        'Carbonyl Reductions (Know the Selectivity!)',
+        [
+          {
+            eq: '$\\text{R-CO-R\'} \\xrightarrow{\\text{Zn-Hg / conc. HCl}} \\text{R-CH}_2\\text{-R\'} + \\text{H}_2\\text{O}$',
+            desc: 'Clemmensen reduction (acidic medium — safe for base-sensitive esters/halides)'
+          },
+          {
+            eq: '$\\text{R-CO-R\'} \\xrightarrow{\\text{1. NH}_2\\text{NH}_2 \\;\\; \\text{2. KOH / glycol, } \\Delta} \\text{R-CH}_2\\text{-R\'} + \\text{N}_2\\uparrow$',
+            desc: 'Wolff–Kishner reduction (basic medium — safe for acid-sensitive $-\\text{OH}$ / acetals)'
+          },
+          {
+            eq: '$\\text{R-CHO / R}_2\\text{CO} \\xrightarrow{\\text{NaBH}_4} \\text{R-CH}_2\\text{OH / R}_2\\text{CHOH}$',
+            desc: 'Mild reducer: reduces aldehydes, ketones, acid chlorides ONLY (skips esters, acids, amides)'
+          }
+        ],
+        '$\\text{LiAlH}_4$ reduces almost every polar carbonyl (acids, esters, amides, nitriles) to alcohols/amines, while leaving isolated $\\text{C=C}$ untouched.'
+      ),
+      makeItem(
+        'Aldol, Cannizzaro & Haloform',
+        [
+          {
+            eq: '$2\\text{CH}_3\\text{CHO} \\xrightarrow{\\text{dil. NaOH}} \\text{CH}_3\\text{CH(OH)CH}_2\\text{CHO} \\xrightarrow{\\Delta,\\;-\\text{H}_2\\text{O}} \\text{CH}_3\\text{CH=CH-CHO}$',
+            desc: 'Aldol Condensation: requires at least one $\\alpha\\text{-H}$ + dilute alkali'
+          },
+          {
+            eq: '$2\\text{HCHO} \\xrightarrow{\\text{conc. NaOH (50\\%)}} \\text{CH}_3\\text{OH} + \\text{HCOONa}$',
+            desc: 'Cannizzaro Reaction: aldehydes with NO $\\alpha\\text{-H}$ ($\\text{HCHO, PhCHO}$) disproportionate'
+          },
+          {
+            eq: '$\\text{R-CO-CH}_3 + 3\\text{I}_2 + 4\\text{NaOH} \\xrightarrow{\\Delta} \\text{R-COONa} + \\text{CHI}_3\\downarrow\\text{ (yellow)} + 3\\text{NaI} + 3\\text{H}_2\\text{O}$',
+            desc: 'Haloform Test: positive for $\\text{CH}_3\\text{CO}-$, $\\text{CH}_3\\text{CH(OH)}-$, ethanol, and acetaldehyde'
+          }
+        ],
+        'In Crossed Cannizzaro ($\\text{HCHO} + \\text{PhCHO}$), $\\text{HCHO}$ is always oxidized to $\\text{HCOO}^-$ while $\\text{PhCHO}$ reduces to $\\text{PhCH}_2\\text{OH}$.'
+      ),
+      makeItem(
+        'Phenol Named Reactions',
+        [
+          {
+            eq: '$\\text{C}_6\\text{H}_5\\text{OH} \\xrightarrow{\\text{1. CHCl}_3 + \\text{aq. NaOH} \\;\\; \\text{2. H}^+} o\\text{-HO-C}_6\\text{H}_4\\text{-CHO}$',
+            desc: 'Reimer–Tiemann Reaction: yields salicylaldehyde (major ortho); electrophile is dichlorocarbene $:\\text{CCl}_2$'
+          },
+          {
+            eq: '$\\text{C}_6\\text{H}_5\\text{OH} \\xrightarrow{\\text{1. NaOH} \\;\\; \\text{2. CO}_2,\\;\\text{H}^+} o\\text{-HO-C}_6\\text{H}_4\\text{-COOH}$',
+            desc: 'Kolbe’s Reaction: phenoxide + $\\text{CO}_2$ yields salicylic acid (2-hydroxybenzoic acid)'
+          }
+        ],
+        'Phenol + $\\text{Br}_2(\\text{H}_2\\text{O}) \\to 2,4,6\\text{-tribromophenol}$ (white ppt); Phenol + $\\text{Br}_2(\\text{CS}_2) \\to p\\text{-bromophenol}$ (major).'
+      ),
+      makeItem(
+        'Amines & Diazonium Goldmine',
+        [
+          {
+            eq: '$\\text{R-CONH}_2 + \\text{Br}_2 + 4\\text{KOH} \\longrightarrow \\text{R-NH}_2 + \\text{K}_2\\text{CO}_3 + 2\\text{KBr} + 2\\text{H}_2\\text{O}$',
+            desc: 'Hofmann Bromamide Degradation: step-down reaction giving $1^\\circ$ amine with 1 carbon LESS'
+          },
+          {
+            eq: '$\\text{Phthalimide} \\xrightarrow{\\text{1. KOH} \\;\\; \\text{2. R-X} \\;\\; \\text{3. aq. NaOH}} \\text{R-NH}_2 \\; (1^\\circ \\text{ aliphatic only})$',
+            desc: 'Gabriel Phthalimide Synthesis: prepares pure $1^\\circ$ aliphatic amines (cannot make aniline!)'
+          }
+        ],
+        'Carbylamine ($\\text{CHCl}_3/\\text{KOH}$): foul-smelling isocyanide test ONLY for $1^\\circ$ amines (aliphatic & aromatic). Hinsberg ($\\text{PhSO}_2\\text{Cl}$): $1^\\circ$ soluble in alkali, $2^\\circ$ insoluble, $3^\\circ$ no reaction.'
+      ),
+      makeItem(
+        'Distinguishing Tests (Direct MCQs)',
+        [
+          {
+            eq: '$\\text{R-CHO} + 2[\\text{Ag(NH}_3)_2]^+ + 3\\text{OH}^- \\xrightarrow{\\Delta} \\text{R-COO}^- + 2\\text{Ag}\\downarrow\\text{ (silver mirror)} + 4\\text{NH}_3 + 2\\text{H}_2\\text{O}$',
+            desc: 'Tollens’ Test: positive for ALL aldehydes (aliphatic + aromatic) AND formic acid ($\\text{HCOOH}$)'
+          },
+          {
+            eq: '$\\text{R-CHO} + 2\\text{Cu}^{2+} + 5\\text{OH}^- \\xrightarrow{\\Delta} \\text{R-COO}^- + \\text{Cu}_2\\text{O}\\downarrow\\text{ (red-brown)} + 3\\text{H}_2\\text{O}$',
+            desc: 'Fehling’s Test: positive ONLY for aliphatic aldehydes (NEGATIVE for benzaldehyde / aromatic aldehydes!)'
+          }
+        ],
+        'Lucas test ($\\text{conc. HCl/ZnCl}_2$): turbidity immediate ($3^\\circ$), 5 min ($2^\\circ$), no turbidity at RT ($1^\\circ$).'
+      ),
+      makeItem(
+        'Biomolecules Quick Facts',
+        [
+          {
+            eq: '$\\text{Reducing Sugars: All Monosaccharides} + \\text{Maltose } (\\alpha 1\\to 4) + \\text{Lactose } (\\beta 1\\to 4)$',
+            desc: 'Possess at least one free anomeric hemiacetal/hemiketal carbon — reduce Tollens’ & Fehling’s'
+          },
+          {
+            eq: '$\\text{Non-Reducing Sugar: Sucrose } (\\alpha\\text{-D-Glucose C1} - \\beta\\text{-D-Fructose C2})$',
+            desc: 'Both anomeric carbons locked in glycosidic bond — NO silver mirror and NO mutarotation'
+          }
+        ],
+        'DNA bases: A-T (2 H-bonds), G-C (3 H-bonds). Essential amino acids mnemonic: PVT TIM HALL (Phe, Val, Thr, Trp, Ile, Met, His, Arg, Leu, Lys). Only optically inactive amino acid: Glycine.'
+      )
     ],
     traps: [
       'Fehling\'s test is NEGATIVE for benzaldehyde (aromatic aldehydes), whereas Tollens\' test is POSITIVE for both aliphatic and aromatic aldehydes!',

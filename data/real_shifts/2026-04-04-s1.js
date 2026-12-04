@@ -289,7 +289,7 @@ export const SHIFT_PAPER = {
       "examTag": "04 Apr 2026 · Shift 1",
       "diff": "Easy",
       "type": "mcq",
-      "question": "![Logic Circuit](https://media.prothomalo.com/prothomalo-bangla%2F2024-06%2Fce1509fc-78f5-4418-9e69-ac9205df9873%2F1%20(2).png?w=622&auto=format%2Ccompress&fmt=avif)\nTwo 4 bits binary numbers, $A = 1101$ and $B = 1010$ are given in the inputs of a logic circuit shown in figure below. The output $(Y)$ will be:\n(Note: The circuit is an OR gate where input B has an inverter/NOT bubble).",
+      "question": "Two 4 bits binary numbers, $A = 1101$ and $B = 1010$ are given in the inputs of a logic circuit shown in figure below. The output $(Y)$ will be:\n(Note: The circuit is an OR gate where input B has an inverter/NOT bubble).",
       "options": [
         "$Y = 1101$",
         "$Y = 0010$",
@@ -311,7 +311,7 @@ export const SHIFT_PAPER = {
       "examTag": "04 Apr 2026 · Shift 1",
       "diff": "Moderate",
       "type": "mcq",
-      "question": "![Concave Mirror Setup](https://cracku.in/media/uploads/image_1dtqvl1.png)\nA rod of length $10$ cm lies along the principle axis of a concave mirror of focal length $10$ cm as shown in figure. The nearest end of the rod is 20 cm from the pole. The length of the image is _____ cm.",
+      "question": "![Concave Mirror Setup](data/real_shifts/assets/jeeMain_2026_04_04_s1_q14_440776c93b.png)\nA rod of length $10$ cm lies along the principle axis of a concave mirror of focal length $10$ cm as shown in figure. The nearest end of the rod is 20 cm from the pole. The length of the image is _____ cm.",
       "options": [
         "$2.5$",
         "$5$",
@@ -377,7 +377,7 @@ export const SHIFT_PAPER = {
       "examTag": "04 Apr 2026 · Shift 1",
       "diff": "Easy",
       "type": "mcq",
-      "question": "![Diode Circuit](https://cracku.in/media/uploads/image_f7pe4AR.png)\nConsider a circuit consisting of a capacitor ($20 \\text{ } \\mu\\text{F}$), resistor ($100 \\text{ } \\Omega$) and two identical diodes as shown in figure. (A parallel combination of an upward and downward pointing diode, all in series with the R and C). The resistance of diode under forward biasing condition is $10 \\text{ } \\Omega$. The time constant of the circuit is $\\alpha \\times 10^{-3} \\text{ s}$. The value of $\\alpha$ is _____",
+      "question": "![Diode Circuit](data/real_shifts/assets/jeeMain_2026_04_04_s1_q17_caa5b04750.png)\nConsider a circuit consisting of a capacitor ($20 \\text{ } \\mu\\text{F}$), resistor ($100 \\text{ } \\Omega$) and two identical diodes as shown in figure. (A parallel combination of an upward and downward pointing diode, all in series with the R and C). The resistance of diode under forward biasing condition is $10 \\text{ } \\Omega$. The time constant of the circuit is $\\alpha \\times 10^{-3} \\text{ s}$. The value of $\\alpha$ is _____",
       "options": [
         "$2.2$",
         "$2.0$",
@@ -399,7 +399,7 @@ export const SHIFT_PAPER = {
       "examTag": "04 Apr 2026 · Shift 1",
       "diff": "Hard",
       "type": "mcq",
-      "question": "![DC Circuit Bridge](https://cracku.in/media/uploads/image_KaCrJ2M.png)\nThe voltage and the current between $A$ and $B$ points shown in the circuit are _____. (Note: Applying Thevenin's / Millman's simplification to the multi-branch network leads to an equivalent voltage and short circuit current).",
+      "question": "![DC Circuit Bridge](data/real_shifts/assets/jeeMain_2026_04_04_s1_q18_7a3b6af168.png)\nThe voltage and the current between $A$ and $B$ points shown in the circuit are _____. (Note: Applying Thevenin's / Millman's simplification to the multi-branch network leads to an equivalent voltage and short circuit current).",
       "options": [
         "$24 \\text{ V}, 12 \\text{ A}$",
         "$24 \\text{ V}, 4 \\text{ A}$",
@@ -443,7 +443,7 @@ export const SHIFT_PAPER = {
       "examTag": "04 Apr 2026 · Shift 1",
       "diff": "Moderate",
       "type": "mcq",
-      "question": "![Polarization Reflection](https://cracku.in/media/uploads/image_yxbH5dW.png)\nAn unpolarized light is incident on the plane interface of air-dielectric medium shown in figure. If the incident angle is equal to Brewster angle, identify the expression representing reflected wave.\n(Given the plane of incidence corresponds to the x-z plane such that the reflected ray propagates towards $+x$ and $-z$.)",
+      "question": "![Polarization Reflection](data/real_shifts/assets/jeeMain_2026_04_04_s1_q20_3160ff36d3.png)\nAn unpolarized light is incident on the plane interface of air-dielectric medium shown in figure. If the incident angle is equal to Brewster angle, identify the expression representing reflected wave.\n(Given the plane of incidence corresponds to the x-z plane such that the reflected ray propagates towards $+x$ and $-z$.)",
       "options": [
         "$(E_y \\hat{j})\\sin(kx - kz - \\omega t)$",
         "$(E_x \\hat{i} + E_z \\hat{k})\\sin(kx + ky - \\omega t)$",
@@ -861,12 +861,12 @@ export const SHIFT_PAPER = {
       "examTag": "04 Apr 2026 · Shift 1",
       "diff": "Hard",
       "type": "mcq",
-      "question": "An alkene $(X)$ on ozonolysis followed by reduction gives following products: $H-CHO$ ($2$ moles), $H-CO-CO-CHO$, $CH_3-CO-CO-CH_3$. The alkene $(X)$ is expected to be a triene that undergoes cleavage.",
+      "question": "An alkene $(X)$ on ozonolysis followed by reduction gives following products: $H-CHO$ ($2$ moles), $H-CO-CO-CHO$, $CH_3-CO-CO-CH_3$. The alkene $(X)$ is expected to be a triene that undergoes cleavage.\n![Option A](data/real_shifts/assets/jeeMain_2026_04_04_s1_q39_optA_57a3e442cf.png) ![Option B](data/real_shifts/assets/jeeMain_2026_04_04_s1_q39_optB_16ac39938c.png) ![Option C](data/real_shifts/assets/jeeMain_2026_04_04_s1_q39_optC_c646949ed5.png) ![Option D](data/real_shifts/assets/jeeMain_2026_04_04_s1_q39_optD_cbf60d71f6.png)",
       "options": [
-        "![Placeholder for structure corresponding to 1](https://cdn.prepp.in/uploads/production/images/content/2026_04_30/image_a8ff44e41777532051833.png)",
-        "![Placeholder for structure corresponding to 2](https://cdn.prepp.in/uploads/production/images/content/2026_04_30/image_f52dc6291777532063828.png)",
-        "![Placeholder for structure corresponding to 3](https://cdn.prepp.in/uploads/production/images/content/2026_04_30/image_76f170db1777532070834.png)",
-        "![Placeholder for structure corresponding to 4](https://cdn.prepp.in/uploads/production/images/content/2026_04_30/image_404ff7dd1777532077468.png)"
+        "Structure (A) — see diagram above",
+        "Structure (B) — see diagram above",
+        "Structure (C) — see diagram above",
+        "Structure (D) — see diagram above"
       ],
       "answer": 2,
       "solution": "When an alkene undergoes reductive ozonolysis, the $C=C$ double bonds are cleaved and replaced with $C=O$ bonds on the fragments.\nWe are given the pieces:\n1. $H_2C=O$ ($2$ moles) - This indicates the original molecule has two terminal $=CH_2$ groups.\n2. $O=CH-C(=O)-CH=O$ (Mesoxaldehyde) - This comes from a $C3$ fragment that was double bonded at two ends: $=CH-C(=C)-CH=$ ? Actually, an internal ketone must mean the central carbon was double-bonded to another fragment. So a cross-conjugated $=CH-C(=CH_2)-CH=$ structure fits when cleaved. Wait! An $O=C$ flanked by two aldehydes comes from $=CH-C(=CH_2)-CH=$.\n3. $CH_3-C(=O)-C(=O)-CH_3$ (Biacetyl) - This comes from a tetrasubstituted piece $=C(CH_3)-C(CH_3)=$.\nCombining these pieces visually to form a highly branched or cross-conjugated chain satisfies the molecular weight and connectivity, which corresponds to the compound presented in Option 3."

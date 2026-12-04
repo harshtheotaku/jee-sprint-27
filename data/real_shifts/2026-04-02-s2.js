@@ -69,7 +69,7 @@ export const SHIFT_PAPER = {
       "examTag": "02 Apr 2026 · Shift 2",
       "diff": "Hard",
       "type": "mcq",
-      "question": "![Pulley system](https://cracku.in/media/uploads/image_VFI4e0y.png) (Two blocks are suspended from a pulley)\nTwo blocks of masses $2\\text{ kg}$ and $1\\text{ kg}$ respectively, are tied to the ends of a string which passes over a light frictionless pulley as shown in the figure below. The masses are held at rest at the same horizontal level and then released. The distance traversed by the centre of mass in $2\\text{ s}$ is _______ m. (Take $g = 10\\text{ m/s}^2$)",
+      "question": "![Pulley system](data/real_shifts/assets/jeeMain_2026_04_02_s2_q03_25eb2bf600.png) (Two blocks are suspended from a pulley)\nTwo blocks of masses $2\\text{ kg}$ and $1\\text{ kg}$ respectively, are tied to the ends of a string which passes over a light frictionless pulley as shown in the figure below. The masses are held at rest at the same horizontal level and then released. The distance traversed by the centre of mass in $2\\text{ s}$ is _______ m. (Take $g = 10\\text{ m/s}^2$)",
       "options": [
         "$3.33$",
         "$3.12$",
@@ -113,7 +113,7 @@ export const SHIFT_PAPER = {
       "examTag": "02 Apr 2026 · Shift 2",
       "diff": "Easy",
       "type": "mcq",
-      "question": "![Logic Circuit Diagram](https://cracku.in/media/uploads/image_6Neclly.png)\nIf $X$ and $Y$ are the inputs to the circuit shown in the diagram (where inputs $X$ and $Y$ each pass through a NOT gate, and their outputs are then fed into an AND gate), the given circuit works as _______.",
+      "question": "![Logic Circuit Diagram](data/real_shifts/assets/jeeMain_2026_04_02_s2_q05_2b305fb4d3.png)\nIf $X$ and $Y$ are the inputs to the circuit shown in the diagram (where inputs $X$ and $Y$ each pass through a NOT gate, and their outputs are then fed into an AND gate), the given circuit works as _______.",
       "options": [
         "OR gate",
         "AND gate",
@@ -377,7 +377,7 @@ export const SHIFT_PAPER = {
       "examTag": "02 Apr 2026 · Shift 2",
       "diff": "Hard",
       "type": "mcq",
-      "question": "![LCR Circuit](https://cracku.in/media/uploads/image_B5VnJbN.png)\nThe figure given below shows an $LCR$ series circuit with two switches $S_1$ and $S_2$. When switch $S_1$ is closed keeping $S_2$ open, the phase difference $(\\phi)$ between the current and source voltage is $30^\\circ$ and phase difference is $60^\\circ$ when $S_2$ is closed keeping $S_1$ open. The value of $(3L_1 - L_2)$ is _______ H.",
+      "question": "![LCR Circuit](data/real_shifts/assets/jeeMain_2026_04_02_s2_q17_3b90e95623.png)\nThe figure given below shows an $LCR$ series circuit with two switches $S_1$ and $S_2$. When switch $S_1$ is closed keeping $S_2$ open, the phase difference $(\\phi)$ between the current and source voltage is $30^\\circ$ and phase difference is $60^\\circ$ when $S_2$ is closed keeping $S_1$ open. The value of $(3L_1 - L_2)$ is _______ H.",
       "options": [
         "$9/2$",
         "$2/9$",
@@ -553,7 +553,7 @@ export const SHIFT_PAPER = {
       "examTag": "02 Apr 2026 · Shift 2",
       "diff": "Hard",
       "type": "mcq",
-      "question": "![Rod and Sphere System](https://cracku.in/media/uploads/image_D5xvXB3.png)\nMoment of inertia about an axis $AB$ for a rod of mass $40\\text{ kg}$ and length $3\\text{ m}$ is same as that of a solid sphere of mass $10\\text{ kg}$ and radius $R$ about an axis parallel to $AB$ axis with separation of $3\\text{ m}$ as shown in figure. The value of $R$ is given as $\\sqrt{\\frac{\\alpha}{2}}$. The value of $\\alpha$ is _______.",
+      "question": "![Rod and Sphere System](data/real_shifts/assets/jeeMain_2026_04_02_s2_q25_84efb95b5e.png)\nMoment of inertia about an axis $AB$ for a rod of mass $40\\text{ kg}$ and length $3\\text{ m}$ is same as that of a solid sphere of mass $10\\text{ kg}$ and radius $R$ about an axis parallel to $AB$ axis with separation of $3\\text{ m}$ as shown in figure. The value of $R$ is given as $\\sqrt{\\frac{\\alpha}{2}}$. The value of $\\alpha$ is _______.",
       "options": [
         "$5$",
         "$10$",
@@ -927,7 +927,7 @@ export const SHIFT_PAPER = {
       "examTag": "02 Apr 2026 · Shift 2",
       "diff": "Moderate",
       "type": "mcq",
-      "question": "![Molecule X](https://cracku.in/media/uploads/image_hLkR5nw.png) (A substituted cyclic acetal that upon mild acidic hydrolysis yields propanal and acetone)\nA molecule (X) with following structure under mild acidic condition is hydrolysed to produce (Y) and (Z). Identify the correct statements about (Y) and (Z).\nA. Both (Y) and (Z) have same molar mass.\nB. (Y) and (Z) can be distinguished from each other by $NaHCO_3$.\nC. (Y) and (Z) react with HCN with same rates.\nD. (Y) and (Z) undergo addition reaction with 2,4-DNP.\nChoose the correct answer from the options given below:",
+      "question": "![Molecule X](data/real_shifts/assets/jeeMain_2026_04_02_s2_q42_9e040a0214.png) (A substituted cyclic acetal that upon mild acidic hydrolysis yields propanal and acetone)\nA molecule (X) with following structure under mild acidic condition is hydrolysed to produce (Y) and (Z). Identify the correct statements about (Y) and (Z).\nA. Both (Y) and (Z) have same molar mass.\nB. (Y) and (Z) can be distinguished from each other by $NaHCO_3$.\nC. (Y) and (Z) react with HCN with same rates.\nD. (Y) and (Z) undergo addition reaction with 2,4-DNP.\nChoose the correct answer from the options given below:",
       "options": [
         "A, B and C Only",
         "B and C Only",

@@ -1,3 +1,10 @@
+const makeItem = (label, lines, note = '') => ({
+  label,
+  lines,
+  formula: lines.map((l) => (l.desc ? `${l.eq} — ${l.desc}` : l.eq)).join('\n'),
+  note
+});
+
 export const PHYSICS_NOTES = [
   {
     id: 'phy-modern',
@@ -278,11 +285,16 @@ export const PHYSICS_NOTES = [
     avgQs: '3 Qs/shift (combined)',
     summary: 'Moments of inertia, rolling on inclines, orbital/escape velocity, and $g$ variation.',
     items: [
-      {
-        label: 'Standard Moments of Inertia ($I = kMR^2$)',
-        formula: 'Ring: $MR^2$ | Disc: $\\frac{1}{2}MR^2$ | Hollow Sphere: $\\frac{2}{3}MR^2$ | Solid Sphere: $\\frac{2}{5}MR^2$',
-        note: 'Rod about center: $\\frac{1}{12}ML^2$; about end: $\\frac{1}{3}ML^2$. Parallel axis: $I = I_{\\text{cm}} + Md^2$.'
-      },
+      makeItem(
+        'Standard Moments of Inertia ($I = kMR^2$)',
+        [
+          { eq: '$I_{\\text{ring}} = MR^2$', desc: 'Thin ring / hollow cylinder about central axis ($k = 1$)' },
+          { eq: '$I_{\\text{disc}} = \\frac{1}{2}MR^2$', desc: 'Uniform disc / solid cylinder about central axis ($k = \\frac{1}{2}$)' },
+          { eq: '$I_{\\text{hollow sphere}} = \\frac{2}{3}MR^2$', desc: 'Thin spherical shell about any diameter ($k = \\frac{2}{3}$)' },
+          { eq: '$I_{\\text{solid sphere}} = \\frac{2}{5}MR^2$', desc: 'Uniform solid sphere about any diameter ($k = \\frac{2}{5}$)' }
+        ],
+        'Rod about center: $\\frac{1}{12}ML^2$; about end: $\\frac{1}{3}ML^2$. Parallel axis: $I = I_{\\text{cm}} + Md^2$.'
+      ),
       {
         label: 'Pure Rolling Down an Incline ($\\theta$)',
         formula: '$a = \\frac{g\\sin\\theta}{1 + k}, \\quad f_s = \\frac{k\\,mg\\sin\\theta}{1 + k}, \\quad \\mu_{\\min} = \\frac{k\\tan\\theta}{1 + k}$',

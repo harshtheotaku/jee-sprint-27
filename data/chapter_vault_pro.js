@@ -4,7 +4,7 @@
 
 export const WORKED_EXAMPLES = {
   // =========================================================================
-  // PHYSICS (16 Chapters: All 12 Tier-1 + 4 Major Tier-2)
+  // PHYSICS (22 Chapters: 100% Complete Syllabus Coverage)
   // =========================================================================
 
   'phy-units': [
@@ -439,8 +439,170 @@ export const WORKED_EXAMPLES = {
     }
   ],
 
+  'phy-kinematics': [
+    {
+      title: 'Complementary Projectile Angles: Range, Height Ratio & Flight Time Product',
+      problem: 'Two projectiles are fired from the same point with speed $u = 20\\text{ m/s}$ ($g = 10\\text{ m/s}^2$) at launch angles $30^\\circ$ and $60^\\circ$ with the horizontal so that they land at the same range $R$. Find (i) their common range $R$, (ii) the ratio of their maximum heights $H_1 : H_2$, and (iii) the product of their times of flight $T_1 T_2$.',
+      approach: 'For complementary angles ($\\theta_1 + \\theta_2 = 90^\\circ$), memorize the three instant identities: $R_1 = R_2$, $H_1/H_2 = \\tan^2\\theta_1$, and $T_1 T_2 = \\frac{2R}{g}$.',
+      steps: [
+        'Common range: $R = \\frac{u^2 \\sin(2\\theta)}{g} = \\frac{20^2 \\sin 60^\\circ}{10} = 40 \\cdot \\frac{\\sqrt{3}}{2} = 20\\sqrt{3}\\text{ m}$.',
+        'Maximum height ratio: $\\frac{H_1}{H_2} = \\frac{\\sin^2 30^\\circ}{\\sin^2 60^\\circ} = \\tan^2 30^\\circ = \\frac{1/4}{3/4} = 1 : 3$.',
+        'Flight time product: $T_1 T_2 = \\left(\\frac{2u\\sin 30^\\circ}{g}\\right)\\left(\\frac{2u\\cos 30^\\circ}{g}\\right) = \\frac{2R}{g} = \\frac{2(20\\sqrt{3})}{10} = 4\\sqrt{3}\\text{ s}^2$.'
+      ],
+      answer: '(i) $20\\sqrt{3}\\text{ m}$, (ii) $1 : 3$, (iii) $4\\sqrt{3}\\text{ s}^2$',
+      trap: 'Reporting $H_1 : H_2 = \\tan 30^\\circ = 1 : \\sqrt{3}$ (forgetting the SQUARE on $\\sin\\theta$ in $H = \\frac{u^2\\sin^2\\theta}{2g}$)!'
+    },
+    {
+      title: 'River–Swimmer: Shortest Crossing Time vs Zero-Drift Shortest Path',
+      problem: 'A river of width $d = 400\\text{ m}$ flows at $v_r = 3\\text{ m/s}$, and a swimmer can swim at $v_m = 5\\text{ m/s}$ in still water. Find (i) the minimum time to cross and the downstream drift, and (ii) the time taken to cross directly opposite (zero drift).',
+      approach: 'Shortest TIME requires aiming strictly perpendicular to the bank ($v_\\perp = v_m$); shortest PATH (zero drift) requires aiming upstream at $\\sin\\theta = v_r/v_m$ so $v_\\perp = \\sqrt{v_m^2 - v_r^2}$.',
+      steps: [
+        'Minimum time (aim $\\perp$ to bank): $t_{\\min} = \\frac{d}{v_m} = \\frac{400}{5} = 80\\text{ s}$.',
+        'Downstream drift during minimum time: $x = v_r \\cdot t_{\\min} = 3 \\times 80 = 240\\text{ m}$.',
+        'Zero-drift crossing (possible since $v_m > v_r$): aim upstream at $\\sin\\theta = \\frac{3}{5}$ ($37^\\circ$), giving $v_\\perp = \\sqrt{5^2 - 3^2} = 4\\text{ m/s} \\implies t_{\\text{zero}} = \\frac{400}{4} = 100\\text{ s}$.'
+      ],
+      answer: '(i) $t_{\\min} = 80\\text{ s}$, drift $= 240\\text{ m}$; (ii) $t_{\\text{zero}} = 100\\text{ s}$',
+      trap: 'Thinking shortest path also takes shortest time — cancelling river flow costs crossing speed ($4\\text{ m/s} < 5\\text{ m/s}$), so zero drift ALWAYS takes longer!'
+    }
+  ],
+
+  'phy-nlm': [
+    {
+      title: 'Two-Block System: Maximum Force Without Relative Slipping',
+      problem: 'A $2\\text{ kg}$ block rests on top of a $6\\text{ kg}$ block placed on a smooth horizontal floor. The coefficient of static friction between the two blocks is $\\mu_s = 0.4$ ($g = 10\\text{ m/s}^2$). Find the maximum horizontal force $F_{\\max}$ applied to the bottom $6\\text{ kg}$ block so both blocks move together without slipping.',
+      approach: 'Isolate the UN-PULLED block (here the top $2\\text{ kg}$ block): static friction is the ONLY horizontal force accelerating it, which caps the common acceleration $a_{\\max}$.',
+      steps: [
+        'Maximum static friction between blocks: $f_{\\max} = \\mu_s m_1 g = 0.4 \\times 2 \\times 10 = 8\\text{ N}$.',
+        'Top block ($m_1 = 2\\text{ kg}$) is driven solely by friction: $a_{\\max} = \\frac{f_{\\max}}{m_1} = \\mu_s g = 4\\text{ m/s}^2$.',
+        'For the combined system moving together: $F_{\\max} = (m_1 + m_2) a_{\\max} = (2 + 6)(4) = 32\\text{ N}$.'
+      ],
+      answer: '$F_{\\max} = 32\\text{ N}$',
+      trap: 'Applying the same formula when $F$ pulls the TOP block instead — then the bottom $6\\text{ kg}$ block caps $a_{\\max} = \\frac{f_{\\max}}{6} = \\frac{4}{3}\\text{ m/s}^2$, giving $F_{\\max} = \\frac{32}{3}\\text{ N}$!'
+    },
+    {
+      title: 'Block on a Rough Incline: Self-Adjusting Static Friction Check',
+      problem: 'A block of mass $m = 5\\text{ kg}$ is placed on a rough plane inclined at $30^\\circ$ to the horizontal with $\\mu_s = 0.8$ and $\\mu_k = 0.5$ ($g = 10\\text{ m/s}^2$). Find the friction force acting on the block and its acceleration.',
+      approach: 'ALWAYS compare the driving force $mg\\sin\\theta$ against limiting friction $f_{s,\\max} = \\mu_s mg\\cos\\theta$ BEFORE assuming the block slides!',
+      steps: [
+        'Driving force down the incline: $F_{\\text{drive}} = mg\\sin 30^\\circ = 5(10)(0.5) = 25\\text{ N}$.',
+        'Normal reaction $N = mg\\cos 30^\\circ = 25\\sqrt{3}\\text{ N} \\implies f_{s,\\max} = \\mu_s N = 0.8(25\\sqrt{3}) = 20\\sqrt{3}\\text{ N} \\approx 34.64\\text{ N}$.',
+        'Since $F_{\\text{drive}} (25\\text{ N}) < f_{s,\\max} (34.64\\text{ N})$, the block remains at rest ($a = 0$), and self-adjusting static friction equals $f = 25\\text{ N}$ up the incline.'
+      ],
+      answer: '$f = 25\\text{ N}$ (up the incline), $a = 0$',
+      trap: 'Reporting $f = \\mu_s N = 20\\sqrt{3}\\text{ N}$ or using $\\mu_k$ — static friction NEVER exceeds the force it opposes!'
+    }
+  ],
+
+  'phy-wep': [
+    {
+      title: 'Vertical Circular Motion: Critical Speeds & String Tension',
+      problem: 'A stone of mass $m = 0.5\\text{ kg}$ tied to a light string of length $L = 1\\text{ m}$ is whirled in a vertical circle ($g = 10\\text{ m/s}^2$). If it just completes the loop, find (i) its speeds at the lowest point $A$ and highest point $B$, and (ii) the string tension at the lowest point $A$.',
+      approach: 'For a string to just loop, tension vanishes at the top ($T_B = 0$), fixing $v_B = \\sqrt{gL}$, $v_A = \\sqrt{5gL}$, and $T_A = 6mg$.',
+      steps: [
+        'At the highest point $B$ with $T_B = 0$: $mg = \\frac{mv_B^2}{L} \\implies v_B = \\sqrt{gL} = \\sqrt{10}\\text{ m/s}$.',
+        'Energy conservation from $B$ to $A$ (drop $= 2L$): $v_A^2 = v_B^2 + 2g(2L) = 5gL \\implies v_A = \\sqrt{50} = 5\\sqrt{2}\\text{ m/s}$.',
+        'At the lowest point $A$: $T_A - mg = \\frac{mv_A^2}{L} = 5mg \\implies T_A = 6mg = 6(0.5)(10) = 30\\text{ N}$.'
+      ],
+      answer: '(i) $v_A = 5\\sqrt{2}\\text{ m/s}$, $v_B = \\sqrt{10}\\text{ m/s}$; (ii) $T_A = 30\\text{ N}$',
+      trap: 'Using $v_A = \\sqrt{4gL}$ — that minimum speed applies ONLY to a rigid massless ROD (where $v_B = 0$ is allowed), NOT a slackable string!'
+    },
+    {
+      title: 'Work–Energy Theorem Across Gravity, Friction & Spring Compression',
+      problem: 'A $2\\text{ kg}$ block slides from rest down a smooth curved ramp of height $h = 2.4\\text{ m}$ onto a horizontal track ($g = 10\\text{ m/s}^2$), crosses a $2\\text{ m}$ rough patch ($\\mu_k = 0.2$), and compresses a horizontal spring ($k = 500\\text{ N/m}$) on a smooth section. Find the maximum compression $x$ of the spring.',
+      approach: 'Apply the single-step Work–Energy Theorem ($W_{\\text{all}} = \\Delta K = 0$) from release to momentary stop — no intermediate speeds needed!',
+      steps: [
+        'Work by gravity: $W_g = +mgh = 2(10)(2.4) = +48\\text{ J}$.',
+        'Work by kinetic friction on rough patch: $W_f = -\\mu_k mg d = -0.2(2)(10)(2) = -8\\text{ J}$.',
+        'Work by spring ($W_{\\text{sp}} = -\\frac{1}{2}kx^2$): $48 - 8 - \\frac{1}{2}(500)x^2 = 0 \\implies 250x^2 = 40 \\implies x^2 = 0.16 \\implies x = 0.4\\text{ m}$ ($40\\text{ cm}$).'
+      ],
+      answer: '$x = 0.4\\text{ m}$ ($40\\text{ cm}$)',
+      trap: 'Equating $mgh - \\mu_k mg d = kx$ (force) instead of $\\frac{1}{2}kx^2$ (spring elastic potential energy), or forgetting the minus sign on friction work.'
+    }
+  ],
+
+  'phy-com': [
+    {
+      title: 'Centre of Mass of a Cavity Disc (Negative Mass Trick)',
+      problem: 'From a uniform circular disc of radius $R$, a smaller circular disc of radius $R/2$ is cut out such that its rim passes through the centre $O$ of the original disc. Find the shift of the centre of mass of the remaining lamina from $O$.',
+      approach: 'Treat the cavity as a negative mass (proportional to area for a uniform lamina): $x_{\\text{cm}} = \\frac{A_1 x_1 - A_2 x_2}{A_1 - A_2}$.',
+      steps: [
+        'Full disc: area $A_1 = \\pi R^2$ centered at $x_1 = 0$. Removed disc: area $A_2 = \\pi(R/2)^2 = \\frac{1}{4}\\pi R^2$ centered at $x_2 = +R/2$.',
+        'Apply cavity COM formula: $x_{\\text{cm}} = \\frac{\\pi R^2(0) - \\frac{1}{4}\\pi R^2(R/2)}{\\pi R^2 - \\frac{1}{4}\\pi R^2}$.',
+        'Simplify: $x_{\\text{cm}} = \\frac{-R/8}{3/4} = -\\frac{R}{6}$ (i.e. $R/6$ away from the cavity).'
+      ],
+      answer: '$\\frac{R}{6}$ from $O$ (opposite to the cavity side)',
+      trap: 'Using the sphere volume ratio $1/8$ (which gives $R/14$) instead of the 2D disc area ratio $1/4$ (which gives $R/6$)!'
+    },
+    {
+      title: 'Head-On Partially Inelastic Collision ($e = 0.5$): Velocities & KE Loss',
+      problem: 'A $2\\text{ kg}$ ball moving at $6\\text{ m/s}$ collides head-on with a stationary $4\\text{ kg}$ ball with coefficient of restitution $e = 0.5$. Find their post-collision velocities $v_1, v_2$ and the kinetic energy lost $\\Delta K$.',
+      approach: 'Solve linear momentum conservation together with $v_2 - v_1 = e(u_1 - u_2)$, and verify $\\Delta K$ instantaneously using the reduced-mass formula $\\Delta K = \\frac{1}{2}\\mu u_{\\text{rel}}^2(1 - e^2)$.',
+      steps: [
+        'Momentum conservation: $2v_1 + 4v_2 = 2(6) + 0 \\implies v_1 + 2v_2 = 6$.',
+        'Restitution equation: $v_2 - v_1 = 0.5(6 - 0) = 3$. Adding both equations: $3v_2 = 9 \\implies v_2 = 3\\text{ m/s}$ and $v_1 = 0\\text{ m/s}$.',
+        'Reduced mass $\\mu = \\frac{m_1 m_2}{m_1 + m_2} = \\frac{8}{6} = \\frac{4}{3}\\text{ kg} \\implies \\Delta K = \\frac{1}{2}\\left(\\frac{4}{3}\\right)(6)^2(1 - 0.5^2) = 24(0.75) = 18\\text{ J}$.'
+      ],
+      answer: '$v_1 = 0\\text{ m/s}$, $v_2 = 3\\text{ m/s}$, $\\Delta K = 18\\text{ J}$',
+      trap: 'Using $(1 - e)$ instead of $(1 - e^2)$ in the kinetic energy loss formula, or forgetting that momentum is conserved even in inelastic collisions!'
+    }
+  ],
+
+  'phy-waves': [
+    {
+      title: 'Closed vs Open Organ Pipe Overtones Matching',
+      problem: 'The fundamental frequency of a closed organ pipe of length $20\\text{ cm}$ equals the second overtone of an organ pipe open at both ends. Find the length of the open organ pipe (neglect end correction).',
+      approach: 'Map "overtone" carefully to "harmonic": in an OPEN pipe, $k$-th overtone $= (k+1)$-th harmonic; in a CLOSED pipe, $k$-th overtone $= (2k+1)$-th harmonic.',
+      steps: [
+        'Fundamental frequency of closed pipe (length $L_c$): $f_c = \\frac{v}{4 L_c}$.',
+        'Second overtone of open pipe $= 3\\text{rd}$ harmonic: $f_o = 3\\left(\\frac{v}{2 L_o}\\right) = \\frac{3v}{2 L_o}$.',
+        'Equate $f_c = f_o$: $\\frac{v}{4 L_c} = \\frac{3v}{2 L_o} \\implies L_o = 6 L_c = 6(20\\text{ cm}) = 120\\text{ cm}$.'
+      ],
+      answer: '$L_o = 120\\text{ cm}$ ($1.2\\text{ m}$)',
+      trap: 'Reading "second overtone" as "second harmonic" ($2v/2L_o$), which gives $80\\text{ cm}$ instead of $120\\text{ cm}$!'
+    },
+    {
+      title: 'Beat Frequency Identification via Waxing a Tuning Fork',
+      problem: 'Two tuning forks $A$ and $B$ sounded together produce $4\\text{ beats/s}$. Fork $B$ has frequency $256\\text{ Hz}$. When a small drop of wax is placed on fork $A$, the beat frequency increases to $6\\text{ beats/s}$. Find the original frequency of fork $A$.',
+      approach: 'Remember the physical rule: **Waxing** loads mass $\\implies f \\downarrow$; **Filing** removes mass $\\implies f \\uparrow$. Test both candidates on a number line around $f_B = 256\\text{ Hz}$.',
+      steps: [
+        'Initially $|f_A - 256| = 4 \\implies f_A$ is either $260\\text{ Hz}$ or $252\\text{ Hz}$.',
+        'Loading wax on $A$ lowers its frequency ($f\'_A < f_A$).',
+        'If $f_A = 260\\text{ Hz}$, lowering it moves closer to $256\\text{ Hz}$ (beats decrease). If $f_A = 252\\text{ Hz}$, lowering it moves farther from $256\\text{ Hz}$ (beats increase to $6$). Hence $f_A = 252\\text{ Hz}$.'
+      ],
+      answer: '$f_A = 252\\text{ Hz}$',
+      trap: 'Confusing waxing ($f \\downarrow$) with filing ($f \\uparrow$), or missing the rare case where heavy waxing drops $260\\text{ Hz}$ all the way below $256\\text{ Hz}$ to $250\\text{ Hz}$ (only possible if NOT "a small drop")!'
+    }
+  ],
+
+  'phy-experimental': [
+    {
+      title: 'Vernier Callipers Reading with Negative Zero Error',
+      problem: 'In a Vernier callipers, $1\\text{ MSD} = 1\\text{ mm}$ and $10\\text{ VSD} = 9\\text{ MSD}$. With jaws closed, the Vernier zero lies to the LEFT of the main scale zero and the $6\\text{th}$ Vernier division coincides with a main scale mark. While measuring a cylinder, MSR $= 2.4\\text{ cm}$ and the $4\\text{th}$ VSD coincides. Find the true diameter.',
+      approach: 'Always compute $\\text{LC} = 1\\text{ MSD} - 1\\text{ VSD}$, use $-(N - n)\\times\\text{LC}$ for NEGATIVE zero error, and subtract $\\text{ZE}$ with sign from the observed reading.',
+      steps: [
+        'Least count: $\\text{LC} = 1\\text{ mm} - \\frac{9}{10}\\text{ mm} = 0.1\\text{ mm} = 0.01\\text{ cm}$.',
+        'Negative zero error (count backward from $N = 10$): $\\text{ZE} = -(10 - 6)\\times 0.01\\text{ cm} = -0.04\\text{ cm}$.',
+        'Observed reading $= 2.4 + 4(0.01) = 2.44\\text{ cm} \\implies \\text{True Reading} = 2.44 - (-0.04) = 2.48\\text{ cm}$.'
+      ],
+      answer: '$2.48\\text{ cm}$',
+      trap: 'Writing negative zero error as $-6 \\times \\text{LC} = -0.06\\text{ cm}$ instead of $-(10 - 6)\\times\\text{LC} = -0.04\\text{ cm}$ — the #1 Practical Physics trap in JEE Main!'
+    },
+    {
+      title: 'Screw Gauge Pitch, Least Count & Positive Zero Error',
+      problem: 'A screw gauge advances by $2\\text{ mm}$ in $4$ full rotations, and its circular scale has $50$ divisions. With jaws closed, the $3\\text{rd}$ circular scale division lies on the reference line (positive zero error). Measuring a wire gives PSR $= 1.5\\text{ mm}$ and CSR $= 28$. Find the wire’s true diameter.',
+      approach: 'Extract Pitch $= \\frac{\\text{distance}}{\\text{rotations}}$, then $\\text{LC} = \\frac{\\text{Pitch}}{N}$, and apply $\\text{True} = \\text{PSR} + (\\text{CSR})\\text{LC} - \\text{ZE}$.',
+      steps: [
+        'Pitch $= \\frac{2\\text{ mm}}{4} = 0.5\\text{ mm}$, so $\\text{LC} = \\frac{0.5\\text{ mm}}{50} = 0.01\\text{ mm}$.',
+        'Positive zero error: $\\text{ZE} = +3 \\times 0.01\\text{ mm} = +0.03\\text{ mm}$.',
+        'Observed reading $= 1.5 + 28(0.01) = 1.78\\text{ mm} \\implies \\text{True diameter} = 1.78 - 0.03 = 1.75\\text{ mm}$.'
+      ],
+      answer: '$1.75\\text{ mm}$',
+      trap: 'Adding positive zero error instead of subtracting it — ALWAYS remember: True Reading $= \\text{Observed} - (\\text{Zero Error with sign})$!'
+    }
+  ],
+
   // =========================================================================
-  // CHEMISTRY (16 Chapters: All 13 Tier-1 + 3 Major Tier-2)
+  // CHEMISTRY (20 Chapters: 100% Complete Syllabus Coverage)
   // =========================================================================
 
   'chem-atomic': [
@@ -875,8 +1037,116 @@ export const WORKED_EXAMPLES = {
     }
   ],
 
+  'chem-mole': [
+    {
+      title: 'Limiting Reagent & Percentage Yield in Ammonia Synthesis',
+      problem: '$56\\text{ g}$ of $\\text{N}_2$ and $9\\text{ g}$ of $\\text{H}_2$ react via $\\text{N}_2(g) + 3\\text{H}_2(g) \\to 2\\text{NH}_3(g)$. Identify the limiting reagent and find the actual mass of $\\text{NH}_3$ formed if the reaction yield is $80\\%$.',
+      approach: 'Convert masses to moles, divide each by its stoichiometric coefficient (smallest ratio = limiting reagent), compute theoretical product from the limiting reagent, then scale by yield.',
+      steps: [
+        'Moles: $n(\\text{N}_2) = \\frac{56}{28} = 2\\text{ mol}$; $n(\\text{H}_2) = \\frac{9}{2} = 4.5\\text{ mol}$.',
+        'Stoichiometric ratios: $\\frac{2}{1} = 2.0$ for $\\text{N}_2$ vs $\\frac{4.5}{3} = 1.5$ for $\\text{H}_2 \\implies \\text{H}_2$ is the **limiting reagent**.',
+        'Theoretical $\\text{NH}_3 = \\frac{2}{3}(4.5) = 3\\text{ mol} = 3 \\times 17 = 51\\text{ g}$. At $80\\%$ yield: actual mass $= 0.80 \\times 51 = 40.8\\text{ g}$.'
+      ],
+      answer: 'Limiting reagent: $\\text{H}_2$; Actual $\\text{NH}_3$ formed $= 40.8\\text{ g}$',
+      trap: 'Picking the reactant with fewer MOLES ($2\\text{ mol N}_2$) as limiting without dividing by its stoichiometric coefficient ($3$ for $\\text{H}_2$ makes $\\text{H}_2$ run out first)!'
+    },
+    {
+      title: 'Molarity to Molality Conversion Using Solution Density',
+      problem: 'An aqueous solution of $\\text{NaOH}$ ($M_B = 40\\text{ g/mol}$) has molarity $M = 3\\text{ mol L}^{-1}$ and density $d = 1.12\\text{ g mL}^{-1}$. Calculate its molality $m$.',
+      approach: 'Apply the direct density bridge $m = \\frac{1000 M}{1000 d - M \\cdot M_B}$, or take $1\\text{ L}$ of solution and subtract solute mass from total solution mass.',
+      steps: [
+        'Consider $1\\text{ L}$ ($1000\\text{ mL}$) of solution: total mass $= 1000 \\times 1.12 = 1120\\text{ g}$.',
+        'Solute present $= 3\\text{ mol NaOH} = 3 \\times 40 = 120\\text{ g}$.',
+        'Solvent (water) mass $= 1120 - 120 = 1000\\text{ g} = 1.0\\text{ kg} \\implies m = \\frac{3\\text{ mol}}{1.0\\text{ kg}} = 3.0\\text{ mol kg}^{-1}$.'
+      ],
+      answer: '$m = 3.0\\text{ m}$ ($3.0\\text{ mol kg}^{-1}$)',
+      trap: 'Dividing moles of solute by TOTAL mass of solution ($1.12\\text{ kg}$) instead of mass of SOLVENT ($1.0\\text{ kg}$)!'
+    }
+  ],
+
+  'chem-periodic': [
+    {
+      title: 'Isoelectronic Ionic Radii & Period-2 First Ionization Enthalpy Anomalies',
+      problem: 'Arrange (i) $\\text{N}^{3-}, \\text{O}^{2-}, \\text{F}^-, \\text{Na}^+, \\text{Mg}^{2+}, \\text{Al}^{3+}$ in increasing order of ionic radius, and (ii) $\\text{B, C, N, O}$ in increasing order of first ionization enthalpy ($\\text{IE}_1$).',
+      approach: 'For isoelectronic species, radius decreases strictly as nuclear charge $Z$ increases. Across Period 2, watch the half-filled ($2p^3$) stability jump of N over O!',
+      steps: [
+        'All six ions have $10\\,e^-$ with $Z = 13, 12, 11, 9, 8, 7$. Higher $Z/e$ contracts the electron cloud: $\\text{Al}^{3+} < \\text{Mg}^{2+} < \\text{Na}^+ < \\text{F}^- < \\text{O}^{2-} < \\text{N}^{3-}$.',
+        'Across Period 2, $\\text{IE}_1$ increases left-to-right, EXCEPT $\\text{N}$ ($1s^2 2s^2 2p^3$, symmetrical half-filled) has higher $\\text{IE}_1$ than $\\text{O}$ ($2p^4$, paired-electron repulsion).',
+        'Therefore $\\text{IE}_1$ order is $\\text{B} < \\text{C} < \\text{O} < \\text{N}$.'
+      ],
+      answer: '(i) $\\text{Al}^{3+} < \\text{Mg}^{2+} < \\text{Na}^+ < \\text{F}^- < \\text{O}^{2-} < \\text{N}^{3-}$; (ii) $\\text{B} < \\text{C} < \\text{O} < \\text{N}$',
+      trap: 'Missing the $\\text{Be} > \\text{B}$ and $\\text{N} > \\text{O}$ flips for $\\text{IE}_1$ — and remember that for $\\text{IE}_2$, the flip shifts right so $\\text{O}^+(2p^3) > \\text{F}^+(2p^4)$ and $\\text{O} > \\text{N}$!'
+    },
+    {
+      title: 'Electron Gain Enthalpy Anomalies in Halogens & Chalcogens',
+      problem: 'Arrange (i) $\\text{F, Cl, Br, I}$ (Group 17) and (ii) $\\text{O, S, Se, Te}$ (Group 16) in decreasing order of magnitude of negative electron gain enthalpy ($|\\Delta_{eg}H|$).',
+      approach: 'Compact $2p$ orbitals of Period-2 elements ($\\text{F, O}$) suffer strong inter-electronic repulsion when adding an incoming electron, making Period-3 ($\\text{Cl, S}$) MORE exothermic!',
+      steps: [
+        'In Group 17, $\\text{Cl}$ ($-349\\text{ kJ/mol}$) beats $\\text{F}$ ($-328\\text{ kJ/mol}$), while $\\text{F}$ still stays ahead of $\\text{Br}$ ($-325$) and $\\text{I}$ ($-295$): $\\text{Cl} > \\text{F} > \\text{Br} > \\text{I}$.',
+        'In Group 16, repulsion in tiny $\\text{O}$ ($-141\\text{ kJ/mol}$) is so severe that $\\text{O}$ drops BELOW even $\\text{Te}$ ($-190$) and $\\text{Po}$!',
+        'Group 16 exact NCERT order: $\\text{S} > \\text{Se} > \\text{Te} > \\text{O}$ (with $\\text{S} = -200\\text{ kJ/mol}$ highest).'
+      ],
+      answer: '(i) $\\text{Cl} > \\text{F} > \\text{Br} > \\text{I}$; (ii) $\\text{S} > \\text{Se} > \\text{Te} > \\text{O}$',
+      trap: 'Placing $\\text{O}$ second after $\\text{S}$ by analogy with $\\text{Cl} > \\text{F} > \\text{Br}$ — in Group 16, Oxygen is LAST (least negative) in the entire group!'
+    }
+  ],
+
+  'chem-pblock': [
+    {
+      title: 'Inert Pair Effect: Oxidizing Strength & Stability Down Groups 13–15',
+      problem: 'Using the inert pair effect, determine: (i) stronger oxidizing agent between $\\text{PbO}_2$ and $\\text{SnO}_2$, (ii) more stable chloride between $\\text{TlCl}$ and $\\text{TlCl}_3$, and (iii) strongest reducing hydride among $\\text{NH}_3, \\text{PH}_3, \\text{AsH}_3, \\text{SbH}_3, \\text{BiH}_3$.',
+      approach: 'Poor shielding by intervening $d$ and $f$ electrons makes $6s^2$ reluctant to bond in heavy $p$-block elements, stabilizing the $(G - 2)$ oxidation state over $G$.',
+      steps: [
+        'For Group 14, $+2$ becomes more stable than $+4$ at Pb ($\\text{Pb}^{4+} \\to \\text{Pb}^{2+}$ readily), whereas $\\text{Sn}^{4+}$ is stable $\\implies \\text{PbO}_2$ is the much stronger oxidizer.',
+        'For Group 13, $\\text{Tl}^+$ is far more stable than $\\text{Tl}^{3+} \\implies \\text{TlCl}$ is more stable than $\\text{TlCl}_3$.',
+        'Down Group 15 hydrides, atomic size grows and $\\text{E}-\\text{H}$ bond enthalpy drops sharply $\\implies \\text{BiH}_3$ releases H most easily and is the strongest reducing agent.'
+      ],
+      answer: '(i) $\\text{PbO}_2$, (ii) $\\text{TlCl}$, (iii) $\\text{BiH}_3$',
+      trap: 'Calling $\\text{SnCl}_2$ a strong oxidizer — $\\text{Sn}^{2+}$ prefers going UP to $\\text{Sn}^{4+}$, making $\\text{SnCl}_2$ a strong REDUCING agent (opposite of $\\text{PbO}_2$!).'
+    },
+    {
+      title: 'Oxoacids of Phosphorus: Basicity ($\\text{P}-\\text{OH}$) vs Reducing Power ($\\text{P}-\\text{H}$)',
+      problem: 'Determine the basicity (proticity) and number of $\\text{P}-\\text{H}$ bonds in $\\text{H}_3\\text{PO}_2$ (hypophosphorous), $\\text{H}_3\\text{PO}_3$ (orthophosphorous), and $\\text{H}_3\\text{PO}_4$ (orthophosphoric), and rank their reducing strength.',
+      approach: 'Every phosphorus oxoacid has one $\\text{P=O}$ bond; ONLY hydrogens in $\\text{P}-\\text{OH}$ are acidic (basicity), while hydrogens directly on $\\text{P}$ ($\\text{P}-\\text{H}$) drive reducing power!',
+      steps: [
+        '$\\text{H}_3\\text{PO}_2$: $1\\,\\text{P=O}$, $1\\,\\text{P}-\\text{OH}$, $2\\,\\text{P}-\\text{H} \\implies$ **monobasic** ($n = 1$), strongest reducer (reduces $\\text{AgNO}_3 \\to \\text{Ag}$).',
+        '$\\text{H}_3\\text{PO}_3$: $1\\,\\text{P=O}$, $2\\,\\text{P}-\\text{OH}$, $1\\,\\text{P}-\\text{H} \\implies$ **dibasic** ($n = 2$), moderate reducer.',
+        '$\\text{H}_3\\text{PO}_4$: $1\\,\\text{P=O}$, $3\\,\\text{P}-\\text{OH}$, $0\\,\\text{P}-\\text{H} \\implies$ **tribasic** ($n = 3$), non-reducing.'
+      ],
+      answer: 'Basicity: $\\text{H}_3\\text{PO}_2 (1) < \\text{H}_3\\text{PO}_3 (2) < \\text{H}_3\\text{PO}_4 (3)$; Reducing order: $\\text{H}_3\\text{PO}_2 > \\text{H}_3\\text{PO}_3 > \\text{H}_3\\text{PO}_4$',
+      trap: 'Assuming all three acids are tribasic because each formula starts with $\\text{H}_3$ — $\\text{P}-\\text{H}$ hydrogens are NEVER ionizable in water!'
+    }
+  ],
+
+  'chem-salt': [
+    {
+      title: 'Chromyl Chloride Test & Brown Ring Complex Electronic State',
+      problem: 'Salt $X$ heated with solid $\\text{K}_2\\text{Cr}_2\\text{O}_7$ and conc. $\\text{H}_2\\text{SO}_4$ gives deep red vapours $Y$ that turn $\\text{NaOH}$ solution yellow ($Z$). Salt $W$ gives a brown ring with freshly prepared $\\text{FeSO}_4$ and conc. $\\text{H}_2\\text{SO}_4$. Identify $Y, Z$, the anions in $X, W$, and the oxidation state & unpaired $e^-$ of Fe in the brown ring complex.',
+      approach: 'Link the two flagship NCERT anion tests directly to their exact chemical formulas and the famous $\\text{Fe}^{+1}$ brown-ring coordination trap.',
+      steps: [
+        'Salt $X$ contains ionic $\\text{Cl}^-$: $4\\text{NaCl} + \\text{K}_2\\text{Cr}_2\\text{O}_7 + 6\\text{H}_2\\text{SO}_4 \\to 2\\text{CrO}_2\\text{Cl}_2\\uparrow$ (red vapours $Y$).',
+        'Passing $Y$ into $\\text{NaOH}$ forms yellow sodium chromate $Z = \\text{Na}_2\\text{CrO}_4$ (confirmed as yellow $\\text{PbCrO}_4$ ppt with $\\text{Pb(OAc)}_2/\\text{AcOH}$).',
+        'Salt $W$ contains $\\text{NO}_3^-$. The brown ring is $[\\text{Fe(H}_2\\text{O)}_5\\text{NO}]\\text{SO}_4$, where $\\text{NO}$ acts as $\\text{NO}^+$, leaving $\\text{Fe}$ in **$+1$** ($3d^7$, high spin $\\implies 3$ unpaired $e^-$, $\\mu = \\sqrt{15} \\approx 3.87\\text{ BM}$).'
+      ],
+      answer: '$Y = \\text{CrO}_2\\text{Cl}_2$, $Z = \\text{Na}_2\\text{CrO}_4$, anions $\\text{Cl}^-$ & $\\text{NO}_3^-$; Brown ring Fe is $+1$ with $3$ unpaired $e^-$',
+      trap: 'Assuming covalent chlorides ($\\text{AgCl, HgCl}_2, \\text{PbCl}_2, \\text{SnCl}_2$) give the chromyl chloride test — they DO NOT! Also never assign $\\text{Fe}^{2+}$ in the brown ring complex!'
+    },
+    {
+      title: 'Common Ion Effect in Group II & Group III Cation Precipitation',
+      problem: 'Explain why (i) dil. $\\text{HCl}$ is added before $\\text{H}_2\\text{S}$ in Group II cation analysis, and (ii) $\\text{NH}_4\\text{Cl}$ is added before $\\text{NH}_4\\text{OH}$ in Group III. State the precipitate colours of $\\text{CuS}, \\text{CdS},$ and $\\text{ZnS}$.',
+      approach: 'Both group reagents rely on suppressing a weak electrolyte’s ionization via a common ion so $Q_{sp} > K_{sp}$ is satisfied ONLY for the lower-$K_{sp}$ group!',
+      steps: [
+        'Group II ($\\text{HCl} + \\text{H}_2\\text{S}$): $\\text{H}^+$ from dil. $\\text{HCl}$ suppresses $\\text{H}_2\\text{S} \\rightleftharpoons 2\\text{H}^+ + \\text{S}^{2-}$, keeping $[\\text{S}^{2-}]$ ultra-low so ONLY low-$K_{sp}$ Group II sulphides precipitate (Group IV stays dissolved).',
+        'Group III ($\\text{NH}_4\\text{Cl} + \\text{NH}_4\\text{OH}$): $\\text{NH}_4^+$ suppresses $\\text{NH}_4\\text{OH} \\rightleftharpoons \\text{NH}_4^+ + \\text{OH}^-$, keeping $[\\text{OH}^-]$ low enough to precipitate only $\\text{Fe(OH)}_3, \\text{Al(OH)}_3, \\text{Cr(OH)}_3$ (avoiding $\\text{Mg(OH)}_2$ / Group IV).',
+        'Sulphide colours: $\\text{CuS} =$ **black**, $\\text{CdS} =$ **yellow**, $\\text{ZnS} =$ **dirty white** (Group IV).'
+      ],
+      answer: 'Common-ion suppression of $[\\text{S}^{2-}]$ (Group II) and $[\\text{OH}^-]$ (Group III); $\\text{CuS}$ black, $\\text{CdS}$ yellow, $\\text{ZnS}$ dirty white',
+      trap: 'Using conc. $\\text{HNO}_3$ instead of dil. $\\text{HCl}$ in Group II — $\\text{HNO}_3$ oxidizes $\\text{H}_2\\text{S}$ to colloidal sulphur! (In Group III, conc. $\\text{HNO}_3$ IS boiled first to oxidize $\\text{Fe}^{2+} \\to \\text{Fe}^{3+}$.)'
+    }
+  ],
+
   // =========================================================================
-  // MATHEMATICS (16 Chapters: All 13 Tier-1 + 3 Major Tier-2)
+  // MATHEMATICS (21 Chapters: 100% Complete Syllabus Coverage)
   // =========================================================================
 
   'math-sets': [
@@ -1309,6 +1579,141 @@ export const WORKED_EXAMPLES = {
       answer: 'Foot $M(1, 3, 5)$, Image $P\'(1, 0, 7)$',
       trap: 'Using the line equation directly when it is NOT in standard form (e.g., $\\frac{1 - y}{2}$ has direction $-2$, NOT $+2$!).'
     }
+  ],
+
+  'math-trig': [
+    {
+      title: 'Principal Value Branch Trap: $\\sin^{-1}(\\sin 5)$ & $\\tan^{-1}(2) + \\tan^{-1}(3)$',
+      problem: 'Evaluate the exact values of (i) $\\sin^{-1}(\\sin 5)$ (where $5$ is in radians) and (ii) $\\tan^{-1}(2) + \\tan^{-1}(3)$.',
+      approach: 'ALWAYS force the output of $\\sin^{-1}$ into $[-\\frac{\\pi}{2}, \\frac{\\pi}{2}]$, and ALWAYS check $xy > 1$ before applying the $\\tan^{-1}x + \\tan^{-1}y$ addition formula!',
+      steps: [
+        'For $\\sin^{-1}(\\sin 5)$: note $2\\pi \\approx 6.28$, so $5 - 2\\pi \\approx -1.28 \\in [-1.57, 1.57] = [-\\frac{\\pi}{2}, \\frac{\\pi}{2}]$. Since $\\sin 5 = \\sin(5 - 2\\pi)$, we get $\\sin^{-1}(\\sin 5) = 5 - 2\\pi$.',
+        'For $\\tan^{-1}(2) + \\tan^{-1}(3)$: $x = 2 > 0$, $y = 3 > 0$, and product $xy = 6 > 1$, so we MUST add $\\pi$ to the standard formula.',
+        '$\\tan^{-1}(2) + \\tan^{-1}(3) = \\pi + \\tan^{-1}\\left(\\frac{2 + 3}{1 - 6}\\right) = \\pi + \\tan^{-1}(-1) = \\pi - \\frac{\\pi}{4} = \\frac{3\\pi}{4}$.'
+      ],
+      answer: '(i) $5 - 2\\pi$, (ii) $\\frac{3\\pi}{4}$',
+      trap: 'Forgetting the $+\\pi$ when $xy > 1$ gives $-\\frac{\\pi}{4}$ — impossible since both $\\tan^{-1}(2)$ and $\\tan^{-1}(3)$ are positive acute angles in $(\\frac{\\pi}{4}, \\frac{\\pi}{2})$!'
+    },
+    {
+      title: 'Range of $a\\sin\\theta + b\\cos\\theta$ & Triple-Angle Product Identity',
+      problem: 'Find (i) the range of $f(\\theta) = 3\\sin\\theta - 4\\cos\\theta + 7$, and (ii) the exact value of $\\sin 20^\\circ \\sin 40^\\circ \\sin 60^\\circ \\sin 80^\\circ$.',
+      approach: 'Bound $a\\sin\\theta + b\\cos\\theta$ by $\\pm\\sqrt{a^2 + b^2}$, and spot the classic JEE triple-angle triplet $\\sin\\theta\\sin(60^\\circ - \\theta)\\sin(60^\\circ + \\theta) = \\frac{1}{4}\\sin(3\\theta)$.',
+      steps: [
+        'Amplitude $R = \\sqrt{3^2 + (-4)^2} = 5 \\implies 3\\sin\\theta - 4\\cos\\theta \\in [-5, 5] \\implies f(\\theta) \\in [7 - 5, 7 + 5] = [2, 12]$.',
+        'Set $\\theta = 20^\\circ$ in the triple-angle product identity: $\\sin 20^\\circ \\sin 40^\\circ \\sin 80^\\circ = \\frac{1}{4}\\sin(60^\\circ) = \\frac{\\sqrt{3}}{8}$.',
+        'Multiply by the remaining factor $\\sin 60^\\circ = \\frac{\\sqrt{3}}{2}$: $\\frac{\\sqrt{3}}{8} \\cdot \\frac{\\sqrt{3}}{2} = \\frac{3}{16}$.'
+      ],
+      answer: '(i) $[2, 12]$, (ii) $\\frac{3}{16}$',
+      trap: 'Summing $|a| + |b| = 7$ instead of $\\sqrt{a^2 + b^2} = 5$ for the max of $3\\sin\\theta - 4\\cos\\theta$ ($\\sin\\theta$ and $\\cos\\theta$ can NEVER peak simultaneously!).'
+    }
+  ],
+
+  'math-lines': [
+    {
+      title: 'Foot of Perpendicular & Mirror Image of a Point in a Straight Line',
+      problem: 'Find the foot of the perpendicular $M$ and the mirror image $P\'$ of the point $P(1, 3)$ in the line $x - 2y + 10 = 0$.',
+      approach: 'Use the unified single-line ratio formula $\\frac{x - x_1}{a} = \\frac{y - y_1}{b} = \\frac{-k(ax_1 + by_1 + c)}{a^2 + b^2}$ with $k = 1$ for foot and $k = 2$ for image!',
+      steps: [
+        'Evaluate $ax_1 + by_1 + c = 1(1) - 2(3) + 10 = +5$, and $a^2 + b^2 = 1^2 + (-2)^2 = 5$.',
+        'Foot $M(h, k)$ ($k = 1$): $\\frac{h - 1}{1} = \\frac{k - 3}{-2} = \\frac{-1(5)}{5} = -1 \\implies h = 0, k = 5 \\implies M(0, 5)$.',
+        'Image $P\'(x\', y\')$ ($k = 2$): $\\frac{x\' - 1}{1} = \\frac{y\' - 3}{-2} = \\frac{-2(5)}{5} = -2 \\implies x\' = -1, y\' = 7 \\implies P\'(-1, 7)$.'
+      ],
+      answer: 'Foot $M(0, 5)$, Image $P\'(-1, 7)$',
+      trap: 'Dropping the minus sign in $\\frac{-2(ax_1+by_1+c)}{a^2+b^2}$ or confusing the $k=1$ (foot) and $k=2$ (image) factors — always verify that $M$ lies on the line!'
+    },
+    {
+      title: 'Perpendicular Distance Between Parallel Lines (Coefficient Matching Trap)',
+      problem: 'Find the perpendicular distance between the parallel lines $3x - 4y + 7 = 0$ and $6x - 8y - 11 = 0$.',
+      approach: 'NEVER plug $c_1, c_2$ directly into $\\frac{|c_1 - c_2|}{\\sqrt{a^2 + b^2}}$ until the coefficients of $x$ and $y$ in BOTH equations are IDENTICAL!',
+      steps: [
+        'Multiply the first line by $2$ to match coefficients: $6x - 8y + 14 = 0$ and $6x - 8y - 11 = 0$.',
+        'Now read $a = 6, b = -8, c_1 = 14, c_2 = -11$, with $\\sqrt{a^2 + b^2} = \\sqrt{36 + 64} = 10$.',
+        'Distance $d = \\frac{|14 - (-11)|}{10} = \\frac{25}{10} = \\frac{5}{2} = 2.5\\text{ units}$.'
+      ],
+      answer: '$d = \\frac{5}{2}$ ($2.5$ units)',
+      trap: 'Computing $\\frac{|7 - (-11)|}{\\sqrt{3^2 + 4^2}} = \\frac{18}{5}$ without scaling both equations to identical $(a, b)$ — one of the easiest JEE marks lost to haste!'
+    }
+  ],
+
+  'math-circles': [
+    {
+      title: 'Condition for Orthogonal Circles (Leading Coefficient Trap)',
+      problem: 'Find the value of $k$ for which the circles $x^2 + y^2 - 4x + 6y + k = 0$ and $2x^2 + 2y^2 + 4x - 8y - 6 = 0$ intersect orthogonally.',
+      approach: 'Normalize BOTH circle equations so the coefficients of $x^2$ and $y^2$ equal $+1$ FIRST, then plug $(g, f, c)$ into $2g_1 g_2 + 2f_1 f_2 = c_1 + c_2$.',
+      steps: [
+        'Divide the second circle by $2$: $x^2 + y^2 + 2x - 4y - 3 = 0$.',
+        'Read parameters: Circle 1 has $(g_1, f_1, c_1) = (-2, 3, k)$; Circle 2 has $(g_2, f_2, c_2) = (1, -2, -3)$.',
+        'Apply $2g_1 g_2 + 2f_1 f_2 = c_1 + c_2$: $2(-2)(1) + 2(3)(-2) = k + (-3) \\implies -4 - 12 = k - 3 \\implies k = -13$.'
+      ],
+      answer: '$k = -13$',
+      trap: 'Reading $g_2 = 2, f_2 = -4, c_2 = -6$ straight from $2x^2 + 2y^2 + 4x - 8y - 6 = 0$ without dividing by $2$ first!'
+    },
+    {
+      title: 'Counting Common Tangents Between Two Circles',
+      problem: 'Find the number of common tangents to the circles $x^2 + y^2 - 4x - 6y - 12 = 0$ and $x^2 + y^2 + 6x + 18y + 26 = 0$.',
+      approach: 'Extract centres $C_1, C_2$ and radii $r_1, r_2$, then compare centre distance $d = C_1 C_2$ against $r_1 + r_2$ and $|r_1 - r_2|$: $d > r_1+r_2 \\to 4$, $d = r_1+r_2 \\to 3$, $|r_1-r_2| < d < r_1+r_2 \\to 2$, $d = |r_1-r_2| \\to 1$, $d < |r_1-r_2| \\to 0$.',
+      steps: [
+        'Circle 1: $C_1(2, 3)$, $r_1 = \\sqrt{2^2 + 3^2 - (-12)} = \\sqrt{25} = 5$.',
+        'Circle 2: $C_2(-3, -9)$, $r_2 = \\sqrt{(-3)^2 + (-9)^2 - 26} = \\sqrt{64} = 8$.',
+        'Distance $d = \\sqrt{(2 - (-3))^2 + (3 - (-9))^2} = \\sqrt{5^2 + 12^2} = 13$. Since $d = r_1 + r_2 = 13$, the circles touch **externally** $\\implies 3$ common tangents.'
+      ],
+      answer: '$3$ common tangents (2 direct + 1 transverse)',
+      trap: 'Forgetting the minus sign in $r = \\sqrt{g^2 + f^2 - c}$ when $c$ is negative (here $-(-12) = +12$ gives $r_1 = 5$, not $\\sqrt{1} = 1$)!'
+    }
+  ],
+
+  'math-indef': [
+    {
+      title: 'Spotting Hidden $\\int e^x [f(x) + f\'(x)]\\,dx = e^x f(x) + C$',
+      problem: 'Evaluate $I = \\int e^x \\left(\\frac{x - 1}{(x + 1)^3}\\right) dx$.',
+      approach: 'Whenever $e^x$ multiplies a rational function with $(x + a)^n$ in the denominator, express the numerator in terms of $(x + a)$ and split into $f(x) + f\'(x)$!',
+      steps: [
+        'Rewrite numerator: $x - 1 = (x + 1) - 2$.',
+        'Split the fraction: $\\frac{x - 1}{(x + 1)^3} = \\frac{1}{(x + 1)^2} - \\frac{2}{(x + 1)^3}$.',
+        'Identify $f(x) = \\frac{1}{(x + 1)^2}$, whose derivative is $f\'(x) = -\\frac{2}{(x + 1)^3}$. Hence $I = \\frac{e^x}{(x + 1)^2} + C$.'
+      ],
+      answer: '$\\frac{e^x}{(x + 1)^2} + C$',
+      trap: 'Jumping into integration by parts twice and drowning in algebra — always check for $e^x[f(x) + f\'(x)]$ first!'
+    },
+    {
+      title: 'Divide-by-$x^2$ Twin Integral Trick ($\\int \\frac{x^2 + 1}{x^4 + x^2 + 1}\\,dx$)',
+      problem: 'Evaluate $I = \\int \\frac{x^2 + 1}{x^4 + x^2 + 1}\\,dx$.',
+      approach: 'Divide numerator and denominator by $x^2$, then complete the square in the denominator using the OPPOSITE sign to the numerator: $(1 + \\frac{1}{x^2})dx = d(x - \\frac{1}{x})$!',
+      steps: [
+        'Divide top and bottom by $x^2$: $I = \\int \\frac{1 + 1/x^2}{x^2 + 1 + 1/x^2}\\,dx$.',
+        'Substitute $t = x - \\frac{1}{x}$, so $dt = \\left(1 + \\frac{1}{x^2}\\right)dx$ and $x^2 + \\frac{1}{x^2} = t^2 + 2 \\implies x^2 + 1 + \\frac{1}{x^2} = t^2 + 3$.',
+        'Integrate: $I = \\int \\frac{dt}{t^2 + (\\sqrt{3})^2} = \\frac{1}{\\sqrt{3}}\\tan^{-1}\\left(\\frac{t}{\\sqrt{3}}\\right) + C = \\frac{1}{\\sqrt{3}}\\tan^{-1}\\left(\\frac{x^2 - 1}{\\sqrt{3}\\,x}\\right) + C$.'
+      ],
+      answer: '$\\frac{1}{\\sqrt{3}}\\tan^{-1}\\left(\\frac{x^2 - 1}{\\sqrt{3}\\,x}\\right) + C$',
+      trap: 'Choosing $t = x + \\frac{1}{x}$ instead of $x - \\frac{1}{x}$ — remember: $+1/x^2$ in numerator ALWAYS pairs with $t = x - 1/x$, and $-1/x^2$ pairs with $t = x + 1/x$!'
+    }
+  ],
+
+  'math-area': [
+    {
+      title: 'Area Between Parabola & Line Using Horizontal Strips ($dy$)',
+      problem: 'Find the area of the region bounded by the parabola $y^2 = 4x$ and the line $y = 2x - 4$.',
+      approach: 'When a parabola opens sideways ($x = f(y)$), integrate along the $y$-axis ($\\int (x_{\\text{right}} - x_{\\text{left}})\\,dy$) to avoid splitting the region into two $dx$ integrals!',
+      steps: [
+        'Find intersections by substituting $x = \\frac{y + 4}{2}$ into $y^2 = 4x$: $y^2 - 2y - 8 = 0 \\implies (y - 4)(y + 2) = 0 \\implies y = -2, 4$.',
+        'Between $y = -2$ and $y = 4$, the line $x_R = \\frac{y + 4}{2}$ lies to the right of the parabola $x_L = \\frac{y^2}{4}$.',
+        'Integrate: $A = \\int_{-2}^{4}\\left(\\frac{y + 4}{2} - \\frac{y^2}{4}\\right)dy = \\left[\\frac{y^2}{4} + 2y - \\frac{y^3}{12}\\right]_{-2}^{4} = \\left(12 - \\frac{16}{3}\\right) - \\left(-3 + \\frac{2}{3}\\right) = \\frac{20}{3} + \\frac{7}{3} = 9$.'
+      ],
+      answer: '$9\\text{ sq. units}$',
+      trap: 'Integrating along $dx$ from $x = 1$ to $x = 4$ and forgetting the left lobe from $x = 0$ to $x = 1$ between $+2\\sqrt{x}$ and $-2\\sqrt{x}$!'
+    },
+    {
+      title: 'Area Bounded by a Parabola and Modulus Curve ($y = x^2$ & $y = 2|x|$)',
+      problem: 'Find the total area enclosed between the curves $y = x^2$ and $y = 2|x|$.',
+      approach: 'Spot even symmetry ($f(-x) = f(x)$) immediately: compute the first-quadrant area ($x \\ge 0$) where $|x| = x$, then DOUBLE it!',
+      steps: [
+        'Both $y = x^2$ and $y = 2|x|$ are symmetric about the $y$-axis.',
+        'For $x \\ge 0$, solve $x^2 = 2x \\implies x = 0$ and $x = 2$. On $[0, 2]$, the line $y = 2x$ lies ABOVE the parabola $y = x^2$.',
+        'Total area: $A = 2\\int_0^2 (2x - x^2)\\,dx = 2\\left[x^2 - \\frac{x^3}{3}\\right]_0^2 = 2\\left(4 - \\frac{8}{3}\\right) = \\frac{8}{3}\\text{ sq. units}$.'
+      ],
+      answer: '$\\frac{8}{3}\\text{ sq. units}$',
+      trap: 'Forgetting to double for the $x < 0$ half (reporting $\\frac{4}{3}$), or blindly integrating $2x - x^2$ from $-2$ to $+2$ without splitting $|x|$!'
+    }
   ]
 };
 
@@ -1559,7 +1964,7 @@ export const EXTRA_COMPARE_TABLES = {
 
 
 // ===========================================================================
-// 6 STRICTLY MONOCHROME SVG CONCEPT ROADMAPS (Light & Dark OLED Compatible)
+// 18 STRICTLY MONOCHROME SVG CONCEPT ROADMAPS (Light & Dark OLED Compatible)
 // Uses ONLY stroke="currentColor", fill="none", and subtle currentColor opacity
 // ===========================================================================
 
@@ -2126,6 +2531,987 @@ export const CONCEPT_ROADMAPS = {
   <text x="444" y="290" font-size="9.3" fill="currentColor">• Latus Rectum: 2b²/a</text>
   <text x="444" y="308" font-size="9.3" fill="currentColor">• Parametric: (a secθ, b tanθ)</text>
   <text x="444" y="326" font-size="9.3" font-weight="700" fill="currentColor">• Focal Diff: |PS − PS'| = 2a</text>
+</svg>`
+  },
+
+  'chem-alcohols': {
+    title: 'Alcohols, Phenols & Ethers NCERT Reaction & Test Web',
+    caption: 'Complete monochrome map of $1^\\circ/2^\\circ/3^\\circ$ alcohol oxidations & Lucas/Cu-573K tests, Phenol electrophilic traps, and Williamson/HI ether rules.',
+    svg: `<svg viewBox="0 0 640 360" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Alcohols Phenols and Ethers NCERT Reaction Web" style="width:100%;height:auto;display:block;font-family:system-ui,-apple-system,sans-serif;">
+  <defs>
+    <marker id="rm-arr-alc" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M0,1.5 L8.5,5 L0,8.5 z" fill="currentColor"/>
+    </marker>
+  </defs>
+
+  <text x="320" y="18" text-anchor="middle" font-size="11.5" font-weight="800" fill="currentColor" letter-spacing="0.4">ALCOHOLS, PHENOLS &amp; ETHERS — NCERT CONVERSION WEB</text>
+
+  <!-- Left Panel: Alcohols (1°, 2°, 3°) -->
+  <rect x="16" y="30" width="298" height="196" rx="9" fill="none" stroke="currentColor" stroke-width="1.4"/>
+  <rect x="16" y="30" width="298" height="24" rx="9" fill="currentColor" fill-opacity="0.08"/>
+  <text x="165" y="46" text-anchor="middle" font-size="10.2" font-weight="800" fill="currentColor">ALCOHOL PATHWAYS (R–OH)</text>
+
+  <rect x="28" y="66" width="84" height="36" rx="6" fill="currentColor" fill-opacity="0.08" stroke="currentColor" stroke-width="1.5"/>
+  <text x="70" y="82" text-anchor="middle" font-size="10" font-weight="800" fill="currentColor">1° Alcohol</text>
+  <text x="70" y="95" text-anchor="middle" font-size="8.6" fill="currentColor" fill-opacity="0.8">R–CH₂OH</text>
+
+  <line x1="112" y1="76" x2="184" y2="76" stroke="currentColor" stroke-width="1.4" marker-end="url(#rm-arr-alc)"/>
+  <text x="148" y="71" text-anchor="middle" font-size="8.2" font-weight="700" fill="currentColor">PCC / Cu 573K</text>
+  <rect x="188" y="62" width="114" height="24" rx="5" fill="currentColor" fill-opacity="0.05" stroke="currentColor" stroke-width="1.1"/>
+  <text x="245" y="77" text-anchor="middle" font-size="9" font-weight="700" fill="currentColor">R–CHO (Aldehyde)</text>
+
+  <line x1="112" y1="94" x2="184" y2="94" stroke="currentColor" stroke-width="1.3" stroke-dasharray="3,2" marker-end="url(#rm-arr-alc)"/>
+  <text x="148" y="106" text-anchor="middle" font-size="8" fill="currentColor">Jones / KMnO₄</text>
+  <rect x="188" y="90" width="114" height="22" rx="5" fill="currentColor" fill-opacity="0.05" stroke="currentColor" stroke-width="1.1"/>
+  <text x="245" y="104" text-anchor="middle" font-size="9" font-weight="700" fill="currentColor">R–COOH (Acid)</text>
+
+  <rect x="28" y="122" width="84" height="34" rx="6" fill="currentColor" fill-opacity="0.08" stroke="currentColor" stroke-width="1.5"/>
+  <text x="70" y="137" text-anchor="middle" font-size="10" font-weight="800" fill="currentColor">2° Alcohol</text>
+  <text x="70" y="149" text-anchor="middle" font-size="8.4" fill="currentColor" fill-opacity="0.8">Lucas: 5 min</text>
+
+  <line x1="112" y1="139" x2="184" y2="139" stroke="currentColor" stroke-width="1.4" marker-end="url(#rm-arr-alc)"/>
+  <text x="148" y="133" text-anchor="middle" font-size="8.2" font-weight="700" fill="currentColor">PCC / Cu 573K</text>
+  <rect x="188" y="126" width="114" height="26" rx="5" fill="currentColor" fill-opacity="0.05" stroke="currentColor" stroke-width="1.1"/>
+  <text x="245" y="143" text-anchor="middle" font-size="9.2" font-weight="700" fill="currentColor">R₂C=O (Ketone)</text>
+
+  <rect x="28" y="170" width="84" height="42" rx="6" fill="currentColor" fill-opacity="0.08" stroke="currentColor" stroke-width="1.5"/>
+  <text x="70" y="187" text-anchor="middle" font-size="10" font-weight="800" fill="currentColor">3° Alcohol</text>
+  <text x="70" y="200" text-anchor="middle" font-size="8.2" fill="currentColor" fill-opacity="0.8">Lucas: Instant</text>
+
+  <line x1="112" y1="191" x2="184" y2="191" stroke="currentColor" stroke-width="1.4" marker-end="url(#rm-arr-alc)"/>
+  <text x="148" y="185" text-anchor="middle" font-size="8.2" font-weight="700" fill="currentColor">Cu 573K / H⁺,Δ</text>
+  <rect x="188" y="174" width="114" height="34" rx="5" fill="currentColor" fill-opacity="0.09" stroke="currentColor" stroke-width="1.4"/>
+  <text x="245" y="189" text-anchor="middle" font-size="9.2" font-weight="800" fill="currentColor">ALKENE (−H₂O)</text>
+  <text x="245" y="202" text-anchor="middle" font-size="8" fill="currentColor" fill-opacity="0.78">Dehydration, NOT [O]!</text>
+
+  <!-- Right Panel: Phenol Hub -->
+  <rect x="326" y="30" width="298" height="196" rx="9" fill="none" stroke="currentColor" stroke-width="1.4"/>
+  <rect x="326" y="30" width="298" height="24" rx="9" fill="currentColor" fill-opacity="0.08"/>
+  <text x="475" y="46" text-anchor="middle" font-size="10.2" font-weight="800" fill="currentColor">PHENOL HUB (Ph–OH, Neutral FeCl₃ → Violet)</text>
+
+  <!-- Center Phenol Box -->
+  <rect x="424" y="110" width="102" height="40" rx="8" fill="currentColor" fill-opacity="0.1" stroke="currentColor" stroke-width="1.8"/>
+  <text x="475" y="128" text-anchor="middle" font-size="11" font-weight="800" fill="currentColor">PHENOL</text>
+  <text x="475" y="142" text-anchor="middle" font-size="9" fill="currentColor" fill-opacity="0.82">C₆H₅OH</text>
+
+  <!-- 4 Spokes from Phenol -->
+  <line x1="424" y1="116" x2="394" y2="88" stroke="currentColor" stroke-width="1.3" marker-end="url(#rm-arr-alc)"/>
+  <rect x="334" y="62" width="120" height="32" rx="5" fill="currentColor" fill-opacity="0.05" stroke="currentColor" stroke-width="1.1"/>
+  <text x="394" y="75" text-anchor="middle" font-size="8.6" font-weight="700" fill="currentColor">Salicylaldehyde</text>
+  <text x="394" y="88" text-anchor="middle" font-size="8" fill="currentColor" fill-opacity="0.78">CHCl₃/NaOH (R-T)</text>
+
+  <line x1="526" y1="116" x2="554" y2="88" stroke="currentColor" stroke-width="1.3" marker-end="url(#rm-arr-alc)"/>
+  <rect x="496" y="62" width="120" height="32" rx="5" fill="currentColor" fill-opacity="0.05" stroke="currentColor" stroke-width="1.1"/>
+  <text x="556" y="75" text-anchor="middle" font-size="8.6" font-weight="700" fill="currentColor">Salicylic Acid</text>
+  <text x="556" y="88" text-anchor="middle" font-size="8" fill="currentColor" fill-opacity="0.78">NaOH, CO₂, H⁺ (Kolbe)</text>
+
+  <line x1="424" y1="146" x2="394" y2="174" stroke="currentColor" stroke-width="1.3" marker-end="url(#rm-arr-alc)"/>
+  <rect x="334" y="176" width="122" height="40" rx="5" fill="currentColor" fill-opacity="0.05" stroke="currentColor" stroke-width="1.1"/>
+  <text x="395" y="190" text-anchor="middle" font-size="8.4" font-weight="700" fill="currentColor">2,4,6-Tribromophenol</text>
+  <text x="395" y="202" text-anchor="middle" font-size="7.8" fill="currentColor" fill-opacity="0.8">Br₂(aq): white ppt</text>
+  <text x="395" y="212" text-anchor="middle" font-size="7.6" fill="currentColor" fill-opacity="0.72">Br₂/CS₂ → p-bromo only</text>
+
+  <line x1="526" y1="146" x2="554" y2="174" stroke="currentColor" stroke-width="1.3" marker-end="url(#rm-arr-alc)"/>
+  <rect x="494" y="176" width="122" height="40" rx="5" fill="currentColor" fill-opacity="0.05" stroke="currentColor" stroke-width="1.1"/>
+  <text x="555" y="190" text-anchor="middle" font-size="8.6" font-weight="700" fill="currentColor">Benzene / Picric</text>
+  <text x="555" y="202" text-anchor="middle" font-size="7.8" fill="currentColor" fill-opacity="0.8">Zn dust, Δ → C₆H₆</text>
+  <text x="555" y="212" text-anchor="middle" font-size="7.6" fill="currentColor" fill-opacity="0.72">conc. HNO₃ → Picric Acid</text>
+
+  <!-- Bottom Banner: Ethers (Williamson + HI Cleavage) -->
+  <rect x="16" y="238" width="608" height="108" rx="9" fill="currentColor" fill-opacity="0.05" stroke="currentColor" stroke-width="1.5"/>
+  <line x1="320" y1="248" x2="320" y2="336" stroke="currentColor" stroke-width="1.2" stroke-dasharray="4,3"/>
+
+  <text x="168" y="258" text-anchor="middle" font-size="10.2" font-weight="800" fill="currentColor">WILLIAMSON ETHER SYNTHESIS (SN2)</text>
+  <text x="168" y="278" text-anchor="middle" font-size="10.5" font-weight="700" fill="currentColor">R–X (1° ONLY!) + R'–ONa → R–O–R'</text>
+  <text x="168" y="297" text-anchor="middle" font-size="8.8" fill="currentColor" fill-opacity="0.84">To make t-Bu–O–CH₃: use (CH₃)₃C–ONa + CH₃Br</text>
+  <text x="168" y="314" text-anchor="middle" font-size="8.6" font-weight="700" fill="currentColor">Trap: 3° halide + CH₃ONa → E2 Alkene (isobutene)!</text>
+  <text x="168" y="331" text-anchor="middle" font-size="8.2" fill="currentColor" fill-opacity="0.76">Anisole: PhONa + CH₃I (NEVER PhI + CH₃ONa)</text>
+
+  <text x="472" y="258" text-anchor="middle" font-size="10.2" font-weight="800" fill="currentColor">ETHER CLEAVAGE WITH HI (SN2 vs SN1)</text>
+  <text x="472" y="278" text-anchor="middle" font-size="9.5" font-weight="700" fill="currentColor">1°/2° Alkyl (SN2): I⁻ attacks LESS hindered R</text>
+  <text x="472" y="296" text-anchor="middle" font-size="9.5" font-weight="700" fill="currentColor">3° / Benzyl / Allyl (SN1): I⁻ goes to 3°/Benzyl C⁺!</text>
+  <text x="472" y="314" text-anchor="middle" font-size="8.8" fill="currentColor" fill-opacity="0.84">Ex: (CH₃)₃C–O–CH₃ + HI → (CH₃)₃C–I + CH₃OH</text>
+  <text x="472" y="331" text-anchor="middle" font-size="8.4" font-weight="700" fill="currentColor">Ph–O–R + HI → Ph–OH + R–I (Ar–O never breaks!)</text>
+</svg>`
+  },
+
+  'chem-amines': {
+    title: 'Benzenediazonium Salt ($\\text{ArN}_2^+\\text{Cl}^-$) Master Hub & Amine Tests',
+    caption: 'Radial monochrome hub showing all 8 NCERT diazonium conversions from aniline plus 1°/2°/3° amine tests (Hinsberg, Carbylamine, Gabriel, Hofmann).',
+    svg: `<svg viewBox="0 0 640 360" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Diazonium Salt Master Hub and Amine Tests" style="width:100%;height:auto;display:block;font-family:system-ui,-apple-system,sans-serif;">
+  <defs>
+    <marker id="rm-arr-am" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M0,1.5 L8.5,5 L0,8.5 z" fill="currentColor"/>
+    </marker>
+  </defs>
+
+  <text x="320" y="18" text-anchor="middle" font-size="11.5" font-weight="800" fill="currentColor" letter-spacing="0.4">DIAZONIUM SALT (ArN₂⁺Cl⁻) MASTER CONVERSION HUB</text>
+
+  <!-- Left Entry: Aniline -> Diazonium -->
+  <rect x="18" y="114" width="102" height="52" rx="8" fill="currentColor" fill-opacity="0.06" stroke="currentColor" stroke-width="1.5"/>
+  <text x="69" y="136" text-anchor="middle" font-size="10.5" font-weight="800" fill="currentColor">ANILINE</text>
+  <text x="69" y="152" text-anchor="middle" font-size="9.5" fill="currentColor" fill-opacity="0.8">Ph–NH₂</text>
+
+  <line x1="120" y1="140" x2="218" y2="140" stroke="currentColor" stroke-width="1.7" marker-end="url(#rm-arr-am)"/>
+  <text x="169" y="131" text-anchor="middle" font-size="8.6" font-weight="700" fill="currentColor">NaNO₂ + HCl</text>
+  <text x="169" y="153" text-anchor="middle" font-size="8.4" fill="currentColor" fill-opacity="0.8">273–278 K (0–5°C)</text>
+
+  <!-- Central Hub: ArN2+Cl- -->
+  <rect x="222" y="106" width="154" height="68" rx="10" fill="currentColor" fill-opacity="0.11" stroke="currentColor" stroke-width="2.1"/>
+  <text x="299" y="133" text-anchor="middle" font-size="11.5" font-weight="800" fill="currentColor">Ph–N₂⁺Cl⁻</text>
+  <text x="299" y="150" text-anchor="middle" font-size="8.8" fill="currentColor" fill-opacity="0.85">Benzenediazonium</text>
+  <text x="299" y="164" text-anchor="middle" font-size="8.4" fill="currentColor" fill-opacity="0.75">(N₂↑ is ultra-good LG)</text>
+
+  <!-- Top Spoke 1: Sandmeyer -->
+  <path d="M266,106 L220,66" fill="none" stroke="currentColor" stroke-width="1.4" marker-end="url(#rm-arr-am)"/>
+  <rect x="128" y="30" width="168" height="34" rx="6" fill="currentColor" fill-opacity="0.05" stroke="currentColor" stroke-width="1.2"/>
+  <text x="212" y="44" text-anchor="middle" font-size="9" font-weight="800" fill="currentColor">Ph–Cl / Ph–Br / Ph–CN</text>
+  <text x="212" y="57" text-anchor="middle" font-size="8" fill="currentColor" fill-opacity="0.8">Cu₂Cl₂ / Cu₂Br₂ / CuCN (Sandmeyer)</text>
+
+  <!-- Top Spoke 2: Gattermann / KI -->
+  <path d="M332,106 L392,66" fill="none" stroke="currentColor" stroke-width="1.4" marker-end="url(#rm-arr-am)"/>
+  <rect x="314" y="30" width="150" height="34" rx="6" fill="currentColor" fill-opacity="0.05" stroke="currentColor" stroke-width="1.2"/>
+  <text x="389" y="44" text-anchor="middle" font-size="9" font-weight="800" fill="currentColor">Ph–I  |  Ph–F</text>
+  <text x="389" y="57" text-anchor="middle" font-size="8" fill="currentColor" fill-opacity="0.8">aq. KI (warm) | HBF₄, Δ (Balz-Sch.)</text>
+
+  <!-- Right Spoke 1: Benzene -->
+  <line x1="376" y1="122" x2="466" y2="96" stroke="currentColor" stroke-width="1.4" marker-end="url(#rm-arr-am)"/>
+  <rect x="470" y="76" width="154" height="38" rx="6" fill="currentColor" fill-opacity="0.06" stroke="currentColor" stroke-width="1.3"/>
+  <text x="547" y="92" text-anchor="middle" font-size="9.5" font-weight="800" fill="currentColor">BENZENE (Ph–H)</text>
+  <text x="547" y="106" text-anchor="middle" font-size="8.2" fill="currentColor" fill-opacity="0.82">H₃PO₂ + H₂O  or  CH₃CH₂OH</text>
+
+  <!-- Right Spoke 2: Phenol -->
+  <line x1="376" y1="142" x2="466" y2="142" stroke="currentColor" stroke-width="1.4" marker-end="url(#rm-arr-am)"/>
+  <rect x="470" y="124" width="154" height="36" rx="6" fill="currentColor" fill-opacity="0.06" stroke="currentColor" stroke-width="1.3"/>
+  <text x="547" y="139" text-anchor="middle" font-size="9.5" font-weight="800" fill="currentColor">PHENOL (Ph–OH)</text>
+  <text x="547" y="153" text-anchor="middle" font-size="8.2" fill="currentColor" fill-opacity="0.82">Warm H₂O (283 K) → + N₂↑</text>
+
+  <!-- Right Spoke 3: Azo Dye Coupling -->
+  <line x1="376" y1="162" x2="466" y2="192" stroke="currentColor" stroke-width="1.5" marker-end="url(#rm-arr-am)"/>
+  <rect x="470" y="172" width="154" height="50" rx="6" fill="currentColor" fill-opacity="0.09" stroke="currentColor" stroke-width="1.5"/>
+  <text x="547" y="187" text-anchor="middle" font-size="9.2" font-weight="800" fill="currentColor">AZO DYES (N₂ RETAINED!)</text>
+  <text x="547" y="201" text-anchor="middle" font-size="8" fill="currentColor">PhOH (pH 9–10) → Orange dye</text>
+  <text x="547" y="214" text-anchor="middle" font-size="8" fill="currentColor">PhNH₂ (pH 4–5) → Yellow dye</text>
+
+  <!-- Bottom Spoke: Ph-NO2 -->
+  <line x1="299" y1="174" x2="299" y2="210" stroke="currentColor" stroke-width="1.3" stroke-dasharray="3,2" marker-end="url(#rm-arr-am)"/>
+  <rect x="210" y="212" width="178" height="24" rx="5" fill="currentColor" fill-opacity="0.05" stroke="currentColor" stroke-width="1.1"/>
+  <text x="299" y="227" text-anchor="middle" font-size="8.5" font-weight="700" fill="currentColor">HBF₄ → NaNO₂/Cu, Δ → Ph–NO₂</text>
+
+  <!-- Bottom Reference Strip: Distinguishing 1°, 2°, 3° Amines -->
+  <rect x="16" y="250" width="608" height="96" rx="9" fill="currentColor" fill-opacity="0.05" stroke="currentColor" stroke-width="1.4"/>
+  <text x="320" y="269" text-anchor="middle" font-size="10.2" font-weight="800" fill="currentColor">1° vs 2° vs 3° AMINES — JEE DISTINGUISHING &amp; BASICITY CHEAT STRIP</text>
+  <line x1="28" y1="277" x2="612" y2="277" stroke="currentColor" stroke-width="0.8" stroke-opacity="0.3"/>
+
+  <text x="30" y="294" font-size="9" font-weight="700" fill="currentColor">• Hinsberg (PhSO₂Cl):</text>
+  <text x="150" y="294" font-size="8.8" fill="currentColor">1° → KOH-soluble sulphonamide  |  2° → KOH-insoluble  |  3° → No reaction</text>
+
+  <text x="30" y="312" font-size="9" font-weight="700" fill="currentColor">• Carbylamine (CHCl₃/KOH):</text>
+  <text x="176" y="312" font-size="8.8" fill="currentColor">Foul R–NC given ONLY by 1° amines (aliphatic &amp; aromatic). Gabriel → 1° aliphatic ONLY!</text>
+
+  <text x="30" y="330" font-size="9" font-weight="700" fill="currentColor">• Aq. Basicity Order:</text>
+  <text x="148" y="330" font-size="8.8" font-weight="700" fill="currentColor">Methyl = 2° &gt; 1° &gt; 3° &gt; NH₃ (213)  |  Ethyl = 2° &gt; 3° &gt; 1° &gt; NH₃ (231)  |  Gas = 3° &gt; 2° &gt; 1°</text>
+</svg>`
+  },
+
+  'chem-bonding': {
+    title: 'VSEPR Geometry + Hybridization + MOT Bond-Order Decision Map',
+    caption: 'Monochrome dual-panel guide covering Steric Number (SN 2–6) lone-pair shape distortions alongside the $14e^-$ MOT pyramid and paramagnetic traps.',
+    svg: `<svg viewBox="0 0 640 360" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="VSEPR Hybridization and MOT Bond Order Decision Map" style="width:100%;height:auto;display:block;font-family:system-ui,-apple-system,sans-serif;">
+  <defs>
+    <marker id="rm-arr-bond" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="5.5" markerHeight="5.5" orient="auto-start-reverse">
+      <path d="M0,1.5 L8.5,5 L0,8.5 z" fill="currentColor"/>
+    </marker>
+  </defs>
+
+  <text x="320" y="18" text-anchor="middle" font-size="11.5" font-weight="800" fill="currentColor" letter-spacing="0.4">CHEMICAL BONDING: VSEPR SHAPE TREE &amp; MOT PYRAMID</text>
+
+  <!-- Left Panel: VSEPR Steric Number Decision Table -->
+  <rect x="16" y="30" width="368" height="252" rx="9" fill="none" stroke="currentColor" stroke-width="1.4"/>
+  <rect x="16" y="30" width="368" height="24" rx="9" fill="currentColor" fill-opacity="0.08"/>
+  <text x="200" y="46" text-anchor="middle" font-size="10.2" font-weight="800" fill="currentColor">VSEPR: SN = ½(V + M − C + A) → SHAPE BY LONE PAIRS</text>
+
+  <!-- SN Rows -->
+  <rect x="26" y="62" width="348" height="28" rx="5" fill="currentColor" fill-opacity="0.04" stroke="currentColor" stroke-width="1"/>
+  <text x="36" y="80" font-size="9.2" font-weight="800" fill="currentColor">SN 2 (sp)</text>
+  <text x="108" y="80" font-size="8.8" fill="currentColor">0 LP: Linear (180°) — CO₂, BeCl₂, C₂H₂</text>
+
+  <rect x="26" y="96" width="348" height="32" rx="5" fill="currentColor" fill-opacity="0.04" stroke="currentColor" stroke-width="1"/>
+  <text x="36" y="116" font-size="9.2" font-weight="800" fill="currentColor">SN 3 (sp²)</text>
+  <text x="108" y="109" font-size="8.6" fill="currentColor">0 LP: Trigonal Planar (BF₃, NO₃⁻)</text>
+  <text x="108" y="122" font-size="8.6" fill="currentColor">1 LP: Bent / V-shape (SO₂, O₃, SnCl₂)</text>
+
+  <rect x="26" y="134" width="348" height="40" rx="5" fill="currentColor" fill-opacity="0.05" stroke="currentColor" stroke-width="1"/>
+  <text x="36" y="158" font-size="9.2" font-weight="800" fill="currentColor">SN 4 (sp³)</text>
+  <text x="108" y="147" font-size="8.6" fill="currentColor">0 LP: Tetrahedral (109.5° — CH₄, NH₄⁺)</text>
+  <text x="108" y="159" font-size="8.6" fill="currentColor">1 LP: Pyramidal (107° — NH₃, PCl₃, XeO₃)</text>
+  <text x="108" y="171" font-size="8.6" fill="currentColor">2 LP: Bent (104.5° — H₂O, OF₂, ClO₂⁻)</text>
+
+  <rect x="26" y="180" width="348" height="46" rx="5" fill="currentColor" fill-opacity="0.08" stroke="currentColor" stroke-width="1.3"/>
+  <text x="36" y="200" font-size="9.2" font-weight="800" fill="currentColor">SN 5 (sp³d)</text>
+  <text x="36" y="213" font-size="7.6" fill="currentColor" fill-opacity="0.78">LP → Equatorial!</text>
+  <text x="108" y="193" font-size="8.5" fill="currentColor">0 LP: TBP (PCl₅)  |  1 LP: See-Saw (SF₄)</text>
+  <text x="108" y="206" font-size="8.5" fill="currentColor">2 LP: T-shape (ClF₃, BrF₃)</text>
+  <text x="108" y="219" font-size="8.5" font-weight="700" fill="currentColor">3 LP: Linear (XeF₂, I₃⁻, ICl₂⁻)</text>
+
+  <rect x="26" y="232" width="348" height="42" rx="5" fill="currentColor" fill-opacity="0.08" stroke="currentColor" stroke-width="1.3"/>
+  <text x="36" y="250" font-size="9.2" font-weight="800" fill="currentColor">SN 6 (sp³d²)</text>
+  <text x="36" y="263" font-size="7.6" fill="currentColor" fill-opacity="0.78">SN 7: XeF₆ dist. Oh</text>
+  <text x="108" y="245" font-size="8.5" fill="currentColor">0 LP: Octahedral (SF₆)  |  1 LP: Sq. Pyramidal (BrF₅)</text>
+  <text x="108" y="260" font-size="8.5" font-weight="700" fill="currentColor">2 LP: Square Planar (XeF₄, ICl₄⁻ — trans LPs)</text>
+
+  <!-- Right Panel: MOT 14 e- Pyramid -->
+  <rect x="394" y="30" width="230" height="252" rx="9" fill="none" stroke="currentColor" stroke-width="1.4"/>
+  <rect x="394" y="30" width="230" height="24" rx="9" fill="currentColor" fill-opacity="0.08"/>
+  <text x="509" y="46" text-anchor="middle" font-size="10.2" font-weight="800" fill="currentColor">MOT BOND ORDER PYRAMID</text>
+
+  <!-- Peak 14 e- -->
+  <rect x="444" y="64" width="130" height="32" rx="6" fill="currentColor" fill-opacity="0.12" stroke="currentColor" stroke-width="1.8"/>
+  <text x="509" y="78" text-anchor="middle" font-size="10" font-weight="800" fill="currentColor">14 e⁻ → BO = 3.0</text>
+  <text x="509" y="91" text-anchor="middle" font-size="8.2" fill="currentColor">N₂, CO, CN⁻, NO⁺ (Diamag)</text>
+
+  <!-- Sloping pyramid lines -->
+  <line x1="472" y1="96" x2="424" y2="188" stroke="currentColor" stroke-width="1.3" stroke-dasharray="3,2"/>
+  <line x1="546" y1="96" x2="594" y2="188" stroke="currentColor" stroke-width="1.3" stroke-dasharray="3,2"/>
+
+  <!-- Step labels -->
+  <text x="509" y="116" text-anchor="middle" font-size="8.8" font-weight="700" fill="currentColor">13 e⁻ / 15 e⁻  →  BO = 2.5 (Para)</text>
+  <text x="509" y="135" text-anchor="middle" font-size="8.8" font-weight="700" fill="currentColor">12 e⁻ / 16 e⁻  →  BO = 2.0</text>
+  <text x="509" y="154" text-anchor="middle" font-size="8.8" font-weight="700" fill="currentColor">11 e⁻ / 17 e⁻  →  BO = 1.5 (Para)</text>
+  <text x="509" y="173" text-anchor="middle" font-size="8.8" font-weight="700" fill="currentColor">10 e⁻ / 18 e⁻  →  BO = 1.0</text>
+  <text x="509" y="191" text-anchor="middle" font-size="8.4" fill="currentColor" fill-opacity="0.78">8 e⁻ (Be₂) / 20 e⁻ (Ne₂) → BO = 0</text>
+
+  <!-- Paramagnetic Trap Box -->
+  <rect x="406" y="204" width="206" height="66" rx="6" fill="currentColor" fill-opacity="0.07" stroke="currentColor" stroke-width="1.2"/>
+  <text x="509" y="219" text-anchor="middle" font-size="9" font-weight="800" fill="currentColor">EVEN-e⁻ PARAMAGNETIC TRAPS</text>
+  <text x="509" y="234" text-anchor="middle" font-size="8.6" font-weight="700" fill="currentColor">B₂ (10 e⁻) &amp; O₂ (16 e⁻): 2 unpaired e⁻!</text>
+  <text x="509" y="248" text-anchor="middle" font-size="8.1" fill="currentColor" fill-opacity="0.82">s–p mixing (≤14 e⁻): π2p &lt; σ2p_z</text>
+  <text x="509" y="261" text-anchor="middle" font-size="8.1" fill="currentColor" fill-opacity="0.82">O₂⁺ (2.5) &gt; O₂ (2) &gt; O₂⁻ (1.5) &gt; O₂²⁻ (1)</text>
+
+  <!-- Bottom Dipole & Bond Angle Strip -->
+  <rect x="16" y="292" width="608" height="56" rx="8" fill="currentColor" fill-opacity="0.05" stroke="currentColor" stroke-width="1.3"/>
+  <text x="320" y="311" text-anchor="middle" font-size="9.5" font-weight="800" fill="currentColor">HIGH-FREQUENCY JEE TRAPS: DIPOLE MOMENT &amp; BACKBONDING</text>
+  <text x="320" y="328" text-anchor="middle" font-size="8.8" fill="currentColor">μ(NH₃) &gt; μ(NF₃)  |  μ(CH₃Cl) &gt; μ(CH₃F)  |  BF₃ (planar pπ–pπ backbonding)  |  Bond Angle: NO₂⁺ (180°) &gt; NO₂ (134°) &gt; NO₂⁻ (115°)</text>
+  <text x="320" y="342" text-anchor="middle" font-size="8.4" fill="currentColor" fill-opacity="0.78">Fajan’s Rule (Covalent ↑): Small cation, Large anion, High charge, Pseudo-inert d¹⁰ (Cu⁺, Ag⁺) &gt; Noble gas core</text>
+</svg>`
+  },
+
+  'chem-thermo': {
+    title: 'Chemical Thermodynamics: $\\Delta H, \\Delta S, \\Delta G$ & Spontaneity Decision Hub',
+    caption: 'Monochrome Chemistry-convention roadmap linking First Law ($\\Delta U = q + w$), $\\Delta H = \\Delta U + \\Delta n_g RT$, the 4-quadrant $\\Delta G$ matrix, and $\\Delta G^\\circ = -RT\\ln K$.',
+    svg: `<svg viewBox="0 0 640 360" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Chemical Thermodynamics Delta H Delta S Delta G Hub" style="width:100%;height:auto;display:block;font-family:system-ui,-apple-system,sans-serif;">
+  <defs>
+    <marker id="rm-arr-cth" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M0,1.5 L8.5,5 L0,8.5 z" fill="currentColor"/>
+    </marker>
+  </defs>
+
+  <text x="320" y="18" text-anchor="middle" font-size="11.5" font-weight="800" fill="currentColor" letter-spacing="0.4">CHEMICAL THERMODYNAMICS: ΔU ↔ ΔH ↔ ΔG ↔ K_eq HUB</text>
+
+  <!-- Top Row: First Law & Enthalpy Bridge -->
+  <rect x="16" y="30" width="286" height="92" rx="8" fill="currentColor" fill-opacity="0.06" stroke="currentColor" stroke-width="1.4"/>
+  <text x="159" y="48" text-anchor="middle" font-size="10" font-weight="800" fill="currentColor">1. FIRST LAW (IUPAC CHEMISTRY SIGN)</text>
+  <text x="159" y="68" text-anchor="middle" font-size="11.5" font-weight="800" fill="currentColor">ΔU = q + w    (w = −P_ext ΔV)</text>
+  <text x="159" y="86" text-anchor="middle" font-size="8.8" fill="currentColor">Isothermal Rev: w = −2.303 nRT log(V₂/V₁)</text>
+  <text x="159" y="102" text-anchor="middle" font-size="8.5" fill="currentColor" fill-opacity="0.8">Free Expansion (P_ext=0): w = 0, q = 0, ΔU = 0</text>
+  <text x="159" y="115" text-anchor="middle" font-size="8.2" font-weight="700" fill="currentColor">Bomb Calorimeter (const V) measures q_v = ΔU</text>
+
+  <line x1="302" y1="76" x2="336" y2="76" stroke="currentColor" stroke-width="1.6" marker-end="url(#rm-arr-cth)"/>
+
+  <rect x="338" y="30" width="286" height="92" rx="8" fill="currentColor" fill-opacity="0.06" stroke="currentColor" stroke-width="1.4"/>
+  <text x="481" y="48" text-anchor="middle" font-size="10" font-weight="800" fill="currentColor">2. ENTHALPY &amp; HESS’S LAW BRIDGE</text>
+  <text x="481" y="68" text-anchor="middle" font-size="11.5" font-weight="800" fill="currentColor">ΔH = ΔU + Δn_g RT</text>
+  <text x="481" y="86" text-anchor="middle" font-size="8.8" fill="currentColor">Count ONLY gaseous moles in Δn_g (ignore s, l)!</text>
+  <text x="481" y="102" text-anchor="middle" font-size="8.6" fill="currentColor">ΔH_rxn = ΣBE(reactants) − ΣBE(products)</text>
+  <text x="481" y="115" text-anchor="middle" font-size="8.4" font-weight="700" fill="currentColor">ΔH_rxn = ΣΔ_f H°(products) − ΣΔ_f H°(reactants)</text>
+
+  <!-- Bottom Left: 4-Quadrant Gibbs Spontaneity Matrix -->
+  <rect x="16" y="136" width="374" height="156" rx="9" fill="none" stroke="currentColor" stroke-width="1.5"/>
+  <rect x="16" y="136" width="374" height="24" rx="9" fill="currentColor" fill-opacity="0.08"/>
+  <text x="203" y="152" text-anchor="middle" font-size="10" font-weight="800" fill="currentColor">3. SPONTANEITY MATRIX: ΔG = ΔH − TΔS (&lt; 0 SPONTANEOUS)</text>
+
+  <!-- 2x2 Grid -->
+  <rect x="26" y="168" width="172" height="54" rx="6" fill="currentColor" fill-opacity="0.1" stroke="currentColor" stroke-width="1.4"/>
+  <text x="112" y="184" text-anchor="middle" font-size="9.4" font-weight="800" fill="currentColor">ΔH &lt; 0,  ΔS &gt; 0</text>
+  <text x="112" y="199" text-anchor="middle" font-size="9" font-weight="700" fill="currentColor">ALWAYS Spontaneous</text>
+  <text x="112" y="213" text-anchor="middle" font-size="8" fill="currentColor" fill-opacity="0.78">ΔG &lt; 0 at ALL T</text>
+
+  <rect x="208" y="168" width="172" height="54" rx="6" fill="currentColor" fill-opacity="0.04" stroke="currentColor" stroke-width="1.1"/>
+  <text x="294" y="184" text-anchor="middle" font-size="9.4" font-weight="800" fill="currentColor">ΔH &gt; 0,  ΔS &lt; 0</text>
+  <text x="294" y="199" text-anchor="middle" font-size="9" font-weight="700" fill="currentColor">NEVER Spontaneous</text>
+  <text x="294" y="213" text-anchor="middle" font-size="8" fill="currentColor" fill-opacity="0.78">ΔG &gt; 0 at ALL T</text>
+
+  <rect x="26" y="230" width="172" height="54" rx="6" fill="currentColor" fill-opacity="0.06" stroke="currentColor" stroke-width="1.2" stroke-dasharray="4,2"/>
+  <text x="112" y="246" text-anchor="middle" font-size="9.4" font-weight="800" fill="currentColor">ΔH &lt; 0,  ΔS &lt; 0</text>
+  <text x="112" y="261" text-anchor="middle" font-size="9" font-weight="700" fill="currentColor">Spontaneous at LOW T</text>
+  <text x="112" y="275" text-anchor="middle" font-size="8" fill="currentColor" fill-opacity="0.8">Requires T &lt; ΔH / ΔS</text>
+
+  <rect x="208" y="230" width="172" height="54" rx="6" fill="currentColor" fill-opacity="0.06" stroke="currentColor" stroke-width="1.2" stroke-dasharray="4,2"/>
+  <text x="294" y="246" text-anchor="middle" font-size="9.4" font-weight="800" fill="currentColor">ΔH &gt; 0,  ΔS &gt; 0</text>
+  <text x="294" y="261" text-anchor="middle" font-size="9" font-weight="700" fill="currentColor">Spontaneous at HIGH T</text>
+  <text x="294" y="275" text-anchor="middle" font-size="8" fill="currentColor" fill-opacity="0.8">Requires T &gt; ΔH / ΔS</text>
+
+  <!-- Bottom Right: Equilibrium & Entropy Box -->
+  <rect x="402" y="136" width="222" height="156" rx="9" fill="currentColor" fill-opacity="0.07" stroke="currentColor" stroke-width="1.5"/>
+  <text x="513" y="156" text-anchor="middle" font-size="10" font-weight="800" fill="currentColor">4. EQUILIBRIUM &amp; ENTROPY</text>
+  <line x1="414" y1="164" x2="612" y2="164" stroke="currentColor" stroke-width="0.8" stroke-opacity="0.35"/>
+  <text x="513" y="184" text-anchor="middle" font-size="10.2" font-weight="800" fill="currentColor">ΔG = ΔG° + RT ln Q</text>
+  <text x="513" y="204" text-anchor="middle" font-size="10.2" font-weight="800" fill="currentColor">ΔG° = −2.303 RT log K</text>
+  <text x="513" y="224" text-anchor="middle" font-size="8.6" fill="currentColor">At Eq: ΔG = 0 (NOT ΔG° = 0!)</text>
+  <line x1="414" y1="234" x2="612" y2="234" stroke="currentColor" stroke-width="0.8" stroke-opacity="0.3"/>
+  <text x="513" y="252" text-anchor="middle" font-size="8.8" font-weight="700" fill="currentColor">Ideal Gas Entropy Change:</text>
+  <text x="513" y="268" text-anchor="middle" font-size="8.6" fill="currentColor">ΔS = nC_v ln(T₂/T₁) + nR ln(V₂/V₁)</text>
+  <text x="513" y="283" text-anchor="middle" font-size="8.3" fill="currentColor" fill-opacity="0.8">ΔS_total = ΔS_sys + ΔS_surr &gt; 0</text>
+
+  <!-- Footer Trap -->
+  <rect x="16" y="304" width="608" height="44" rx="7" fill="currentColor" fill-opacity="0.05" stroke="currentColor" stroke-width="1.2"/>
+  <text x="320" y="323" text-anchor="middle" font-size="9.2" font-weight="800" fill="currentColor">UNIT TRAP: ΔH is in kJ/mol while ΔS &amp; R (8.314) are in J mol⁻¹ K⁻¹ — ALWAYS convert ΔH × 1000 before dividing by ΔS!</text>
+  <text x="320" y="339" text-anchor="middle" font-size="8.5" fill="currentColor" fill-opacity="0.8">Extensive: U, H, S, G, C, V  |  Intensive: T, P, ρ, E°_cell, C_m, Δ_f H° (per mole)</text>
+</svg>`
+  },
+
+  'phy-electrostatics': {
+    title: 'Electrostatics Master Hub: Field, Potential, Gauss’s Law & Dipole Map',
+    caption: 'Monochrome visual framework linking $\\vec{F}, \\vec{E}, V, U$, solid vs hollow sphere $E(r)/V(r)$ profiles, cube flux symmetry, and dipole formulas.',
+    svg: `<svg viewBox="0 0 640 360" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Electrostatics Field Potential Gauss Dipole Hub" style="width:100%;height:auto;display:block;font-family:system-ui,-apple-system,sans-serif;">
+  <defs>
+    <marker id="rm-arr-elec" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M0,1.5 L8.5,5 L0,8.5 z" fill="currentColor"/>
+    </marker>
+  </defs>
+
+  <text x="320" y="18" text-anchor="middle" font-size="11.5" font-weight="800" fill="currentColor" letter-spacing="0.4">ELECTROSTATICS: FIELD–POTENTIAL–GAUSS–DIPOLE HUB</text>
+
+  <!-- Left Panel: The F-E-V-U Square -->
+  <rect x="16" y="30" width="298" height="186" rx="9" fill="none" stroke="currentColor" stroke-width="1.4"/>
+  <rect x="16" y="30" width="298" height="24" rx="9" fill="currentColor" fill-opacity="0.08"/>
+  <text x="165" y="46" text-anchor="middle" font-size="10.2" font-weight="800" fill="currentColor">CORE VECTOR ↔ SCALAR LINKS</text>
+
+  <!-- 4 Corner Nodes -->
+  <rect x="30" y="66" width="96" height="44" rx="7" fill="currentColor" fill-opacity="0.08" stroke="currentColor" stroke-width="1.6"/>
+  <text x="78" y="84" text-anchor="middle" font-size="10.5" font-weight="800" fill="currentColor">FIELD  E⃗</text>
+  <text x="78" y="99" text-anchor="middle" font-size="8.6" fill="currentColor" fill-opacity="0.8">kQ / r² (Vector)</text>
+
+  <rect x="204" y="66" width="96" height="44" rx="7" fill="currentColor" fill-opacity="0.08" stroke="currentColor" stroke-width="1.6"/>
+  <text x="252" y="84" text-anchor="middle" font-size="10.5" font-weight="800" fill="currentColor">POTENTIAL  V</text>
+  <text x="252" y="99" text-anchor="middle" font-size="8.6" fill="currentColor" fill-opacity="0.8">kQ / r (Scalar)</text>
+
+  <rect x="30" y="156" width="96" height="44" rx="7" fill="currentColor" fill-opacity="0.06" stroke="currentColor" stroke-width="1.4"/>
+  <text x="78" y="174" text-anchor="middle" font-size="10.5" font-weight="800" fill="currentColor">FORCE  F⃗</text>
+  <text x="78" y="189" text-anchor="middle" font-size="8.6" fill="currentColor" fill-opacity="0.8">F⃗ = q E⃗</text>
+
+  <rect x="204" y="156" width="96" height="44" rx="7" fill="currentColor" fill-opacity="0.06" stroke="currentColor" stroke-width="1.4"/>
+  <text x="252" y="174" text-anchor="middle" font-size="10.5" font-weight="800" fill="currentColor">ENERGY  U</text>
+  <text x="252" y="189" text-anchor="middle" font-size="8.6" fill="currentColor" fill-opacity="0.8">U = q V</text>
+
+  <!-- Arrows between F, E, V, U -->
+  <line x1="126" y1="80" x2="202" y2="80" stroke="currentColor" stroke-width="1.3" marker-end="url(#rm-arr-elec)"/>
+  <text x="164" y="75" text-anchor="middle" font-size="8" font-weight="700" fill="currentColor">−∫ E⃗·dr⃗</text>
+  <line x1="202" y1="96" x2="128" y2="96" stroke="currentColor" stroke-width="1.3" marker-end="url(#rm-arr-elec)"/>
+  <text x="164" y="109" text-anchor="middle" font-size="8" font-weight="700" fill="currentColor">E⃗ = −∇V</text>
+
+  <line x1="78" y1="110" x2="78" y2="154" stroke="currentColor" stroke-width="1.3" marker-end="url(#rm-arr-elec)"/>
+  <text x="64" y="136" text-anchor="end" font-size="8.2" font-weight="700" fill="currentColor">× q</text>
+
+  <line x1="252" y1="110" x2="252" y2="154" stroke="currentColor" stroke-width="1.3" marker-end="url(#rm-arr-elec)"/>
+  <text x="266" y="136" font-size="8.2" font-weight="700" fill="currentColor">× q</text>
+
+  <line x1="202" y1="178" x2="128" y2="178" stroke="currentColor" stroke-width="1.3" stroke-dasharray="3,2" marker-end="url(#rm-arr-elec)"/>
+  <text x="165" y="172" text-anchor="middle" font-size="8" fill="currentColor">F = −dU/dr</text>
+
+  <!-- Right Panel: Sphere Graphs (Shell vs Solid Non-Conducting) -->
+  <rect x="326" y="30" width="298" height="186" rx="9" fill="none" stroke="currentColor" stroke-width="1.4"/>
+  <rect x="326" y="30" width="298" height="24" rx="9" fill="currentColor" fill-opacity="0.08"/>
+  <text x="475" y="46" text-anchor="middle" font-size="10.2" font-weight="800" fill="currentColor">SPHERE PROFILES: CONDUCTING vs INSULATING</text>
+
+  <!-- Mini Graph 1: E(r) -->
+  <line x1="346" y1="142" x2="466" y2="142" stroke="currentColor" stroke-width="1.2" marker-end="url(#rm-arr-elec)"/>
+  <line x1="346" y1="142" x2="346" y2="66" stroke="currentColor" stroke-width="1.2" marker-end="url(#rm-arr-elec)"/>
+  <text x="341" y="72" text-anchor="end" font-size="8.5" font-weight="700" fill="currentColor">E</text>
+  <text x="466" y="153" text-anchor="end" font-size="8.2" fill="currentColor">r</text>
+  <line x1="396" y1="78" x2="396" y2="142" stroke="currentColor" stroke-width="0.9" stroke-dasharray="3,2" stroke-opacity="0.55"/>
+  <text x="396" y="153" text-anchor="middle" font-size="8.2" font-weight="700" fill="currentColor">R</text>
+  <!-- Solid sphere linear inside -->
+  <line x1="346" y1="142" x2="396" y2="82" stroke="currentColor" stroke-width="1.8"/>
+  <!-- Shell zero inside (dashed thick) -->
+  <line x1="346" y1="140" x2="395" y2="140" stroke="currentColor" stroke-width="2.4" stroke-dasharray="4,2"/>
+  <!-- Outside 1/r^2 -->
+  <path d="M396,82 Q418,126 460,136" fill="none" stroke="currentColor" stroke-width="1.8"/>
+  <text x="372" y="102" font-size="7.6" fill="currentColor">Solid ∝ r</text>
+  <text x="424" y="96" font-size="7.6" fill="currentColor">∝ 1/r²</text>
+  <text x="406" y="170" text-anchor="middle" font-size="8.2" font-weight="700" fill="currentColor">Shell inside: E = 0</text>
+  <text x="406" y="183" text-anchor="middle" font-size="8" fill="currentColor" fill-opacity="0.8">Solid inside: E = ρr / 3ε₀</text>
+
+  <!-- Mini Graph 2: V(r) -->
+  <line x1="490" y1="142" x2="612" y2="142" stroke="currentColor" stroke-width="1.2" marker-end="url(#rm-arr-elec)"/>
+  <line x1="490" y1="142" x2="490" y2="66" stroke="currentColor" stroke-width="1.2" marker-end="url(#rm-arr-elec)"/>
+  <text x="485" y="72" text-anchor="end" font-size="8.5" font-weight="700" fill="currentColor">V</text>
+  <text x="612" y="153" text-anchor="end" font-size="8.2" fill="currentColor">r</text>
+  <line x1="540" y1="74" x2="540" y2="142" stroke="currentColor" stroke-width="0.9" stroke-dasharray="3,2" stroke-opacity="0.55"/>
+  <text x="540" y="153" text-anchor="middle" font-size="8.2" font-weight="700" fill="currentColor">R</text>
+  <!-- Solid sphere parabola 1.5 V_s -> V_s -->
+  <path d="M490,74 Q518,74 540,96" fill="none" stroke="currentColor" stroke-width="1.8"/>
+  <!-- Shell flat V_s -->
+  <line x1="490" y1="96" x2="540" y2="96" stroke="currentColor" stroke-width="1.6" stroke-dasharray="4,2"/>
+  <!-- Outside 1/r -->
+  <path d="M540,96 Q568,124 606,134" fill="none" stroke="currentColor" stroke-width="1.8"/>
+  <text x="494" y="70" font-size="7.5" font-weight="700" fill="currentColor">1.5 V_s</text>
+  <text x="545" y="92" font-size="7.5" fill="currentColor">V_s</text>
+  <text x="550" y="170" text-anchor="middle" font-size="8.2" font-weight="700" fill="currentColor">Shell inside: V = kQ/R</text>
+  <text x="550" y="183" text-anchor="middle" font-size="8" fill="currentColor" fill-opacity="0.8">Solid center: V = 1.5 kQ/R</text>
+
+  <text x="475" y="204" text-anchor="middle" font-size="8.2" fill="currentColor" fill-opacity="0.78">Ring axis max E at x = ±R/√2  |  Line: λ/(2πε₀r)  |  Sheet: σ/(2ε₀)</text>
+
+  <!-- Bottom Row: Gauss Flux Shortcuts + Electric Dipole -->
+  <rect x="16" y="228" width="298" height="118" rx="9" fill="currentColor" fill-opacity="0.05" stroke="currentColor" stroke-width="1.4"/>
+  <text x="165" y="247" text-anchor="middle" font-size="10" font-weight="800" fill="currentColor">GAUSS’S LAW: ∮ E⃗·dA⃗ = q_in / ε₀</text>
+  <line x1="28" y1="255" x2="302" y2="255" stroke="currentColor" stroke-width="0.8" stroke-opacity="0.3"/>
+  <text x="30" y="273" font-size="8.8" fill="currentColor">• Cube Center: Φ_cube = q/ε₀,  Φ_face = q / (6ε₀)</text>
+  <text x="30" y="291" font-size="8.8" fill="currentColor">• Cube Face-Center: Φ_cube = q / (2ε₀)</text>
+  <text x="30" y="309" font-size="8.8" fill="currentColor">• Cube Edge-Center: Φ_cube = q / (4ε₀)</text>
+  <text x="30" y="328" font-size="8.8" font-weight="700" fill="currentColor">• Cube Corner: Φ_cube = q/(8ε₀),  3 far faces = q/(24ε₀)</text>
+
+  <rect x="326" y="228" width="298" height="118" rx="9" fill="currentColor" fill-opacity="0.05" stroke="currentColor" stroke-width="1.4"/>
+  <text x="475" y="247" text-anchor="middle" font-size="10" font-weight="800" fill="currentColor">ELECTRIC DIPOLE (p⃗ = q d⃗, −q → +q)</text>
+  <line x1="338" y1="255" x2="612" y2="255" stroke="currentColor" stroke-width="0.8" stroke-opacity="0.3"/>
+  <text x="340" y="273" font-size="8.8" font-weight="700" fill="currentColor">• Axial: E = 2kp/r³ (∥ p⃗)   |   Equatorial: E = kp/r³ (−p⃗)</text>
+  <text x="340" y="291" font-size="8.8" fill="currentColor">• General (r, θ): E = (kp/r³)√(1 + 3cos²θ),  V = kp cosθ/r²</text>
+  <text x="340" y="309" font-size="8.8" fill="currentColor">• Torque: τ⃗ = p⃗ × E⃗   |   PE: U = −p⃗ · E⃗</text>
+  <text x="340" y="328" font-size="8.6" font-weight="700" fill="currentColor">• Stable Eq: θ = 0° (U = −pE)  |  Unstable: θ = 180° (+pE)</text>
+</svg>`
+  },
+
+  'phy-wave-optics': {
+    title: 'Wave Optics Decision Tree: YDSE, Single-Slit Diffraction & Polarization',
+    caption: 'Unified monochrome comparison of YDSE interference, thin-slab shifts, Fraunhofer diffraction minima/central width, and Malus/Brewster polarization.',
+    svg: `<svg viewBox="0 0 640 360" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Wave Optics Interference Diffraction and Polarization Decision Tree" style="width:100%;height:auto;display:block;font-family:system-ui,-apple-system,sans-serif;">
+  <defs>
+    <marker id="rm-arr-wopt" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M0,1.5 L8.5,5 L0,8.5 z" fill="currentColor"/>
+    </marker>
+  </defs>
+
+  <!-- Root Node -->
+  <rect x="190" y="10" width="260" height="32" rx="8" fill="currentColor" fill-opacity="0.1" stroke="currentColor" stroke-width="1.8"/>
+  <text x="320" y="30" text-anchor="middle" font-size="11" font-weight="800" fill="currentColor">WAVE OPTICS — 3 HIGH-ROI PILLARS</text>
+
+  <!-- Branch Connectors -->
+  <path d="M320,42 L320,56 M113,56 L527,56 M113,56 L113,70 M320,56 L320,70 M527,56 L527,70" fill="none" stroke="currentColor" stroke-width="1.4"/>
+
+  <!-- Pillar 1: YDSE Interference -->
+  <rect x="16" y="72" width="194" height="222" rx="9" fill="none" stroke="currentColor" stroke-width="1.5"/>
+  <rect x="16" y="72" width="194" height="28" rx="9" fill="currentColor" fill-opacity="0.08"/>
+  <text x="113" y="90" text-anchor="middle" font-size="10.2" font-weight="800" fill="currentColor">1. YDSE INTERFERENCE</text>
+
+  <text x="26" y="116" font-size="8.8" font-weight="700" fill="currentColor">• Fringe Width: β = λD / d</text>
+  <text x="26" y="133" font-size="8.4" fill="currentColor" fill-opacity="0.82">In medium μ: β' = β / μ</text>
+  <line x1="26" y1="142" x2="200" y2="142" stroke="currentColor" stroke-width="0.7" stroke-opacity="0.3"/>
+
+  <text x="26" y="158" font-size="8.6" font-weight="700" fill="currentColor">• Maxima: Δx = nλ  (φ = 2nπ)</text>
+  <text x="26" y="174" font-size="8.6" font-weight="700" fill="currentColor">• Minima: Δx = (n − ½)λ</text>
+  <line x1="26" y1="183" x2="200" y2="183" stroke="currentColor" stroke-width="0.7" stroke-opacity="0.3"/>
+
+  <text x="26" y="199" font-size="8.5" fill="currentColor">• I = I₁ + I₂ + 2√(I₁I₂) cosφ</text>
+  <text x="26" y="215" font-size="8.5" fill="currentColor">• Equal slits: I = 4I₀ cos²(φ/2)</text>
+  <text x="26" y="231" font-size="8.4" font-weight="700" fill="currentColor">• I_max/I_min = (√I₁+√I₂)²/(√I₁−√I₂)²</text>
+  <line x1="26" y1="240" x2="200" y2="240" stroke="currentColor" stroke-width="0.7" stroke-opacity="0.3"/>
+
+  <text x="26" y="256" font-size="8.4" font-weight="800" fill="currentColor">Thin Slab (μ, t) on 1 slit:</text>
+  <text x="26" y="271" font-size="8.3" fill="currentColor">Shift Δy = (μ − 1)t D / d</text>
+  <text x="26" y="285" font-size="8.1" fill="currentColor" fill-opacity="0.8">Shifts TOWARD slab; β unchanged!</text>
+
+  <!-- Pillar 2: Single-Slit Diffraction -->
+  <rect x="223" y="72" width="194" height="222" rx="9" fill="none" stroke="currentColor" stroke-width="1.5"/>
+  <rect x="223" y="72" width="194" height="28" rx="9" fill="currentColor" fill-opacity="0.08"/>
+  <text x="320" y="90" text-anchor="middle" font-size="10.2" font-weight="800" fill="currentColor">2. SINGLE-SLIT DIFFRACTION</text>
+
+  <!-- Mini intensity sketch -->
+  <line x1="242" y1="158" x2="398" y2="158" stroke="currentColor" stroke-width="1"/>
+  <path d="M244,158 Q256,148 268,158 Q280,140 292,158 Q320,96 348,158 Q360,140 372,158 Q384,148 396,158" fill="currentColor" fill-opacity="0.09" stroke="currentColor" stroke-width="1.6"/>
+  <text x="320" y="170" text-anchor="middle" font-size="8" font-weight="700" fill="currentColor">Central Max Width = 2λD / a</text>
+
+  <line x1="233" y1="178" x2="407" y2="178" stroke="currentColor" stroke-width="0.7" stroke-opacity="0.3"/>
+  <text x="233" y="195" font-size="8.6" font-weight="800" fill="currentColor">• MINIMA (Dark!): a sinθ = nλ</text>
+  <text x="233" y="210" font-size="8.2" fill="currentColor" fill-opacity="0.82">(n = 1, 2, 3… — OPPOSITE of YDSE!)</text>
+  <text x="233" y="227" font-size="8.5" fill="currentColor">• Sec. Max: a sinθ = (2n+1)λ/2</text>
+  <line x1="233" y1="237" x2="407" y2="237" stroke="currentColor" stroke-width="0.7" stroke-opacity="0.3"/>
+
+  <text x="233" y="253" font-size="8.4" font-weight="700" fill="currentColor">• Angular Central Width = 2λ/a</text>
+  <text x="233" y="269" font-size="8.4" fill="currentColor">• Secondary Width = λD/a (half!)</text>
+  <text x="233" y="285" font-size="8.2" fill="currentColor" fill-opacity="0.8">• Rayleigh Limit: Δθ = 1.22 λ/D</text>
+
+  <!-- Pillar 3: Polarization -->
+  <rect x="430" y="72" width="194" height="222" rx="9" fill="none" stroke="currentColor" stroke-width="1.5"/>
+  <rect x="430" y="72" width="194" height="28" rx="9" fill="currentColor" fill-opacity="0.08"/>
+  <text x="527" y="90" text-anchor="middle" font-size="10.2" font-weight="800" fill="currentColor">3. POLARIZATION &amp; MALUS</text>
+
+  <!-- Polaroid Chain Diagram -->
+  <rect x="440" y="108" width="44" height="32" rx="5" fill="currentColor" fill-opacity="0.05" stroke="currentColor" stroke-width="1.1"/>
+  <text x="462" y="122" text-anchor="middle" font-size="7.8" font-weight="700" fill="currentColor">Unpol.</text>
+  <text x="462" y="134" text-anchor="middle" font-size="8.2" fill="currentColor">I₀</text>
+  <line x1="484" y1="124" x2="504" y2="124" stroke="currentColor" stroke-width="1.2" marker-end="url(#rm-arr-wopt)"/>
+  <rect x="506" y="108" width="44" height="32" rx="5" fill="currentColor" fill-opacity="0.08" stroke="currentColor" stroke-width="1.3"/>
+  <text x="528" y="122" text-anchor="middle" font-size="7.8" font-weight="800" fill="currentColor">P₁</text>
+  <text x="528" y="134" text-anchor="middle" font-size="8.2" font-weight="700" fill="currentColor">I₀/2</text>
+  <line x1="550" y1="124" x2="570" y2="124" stroke="currentColor" stroke-width="1.2" marker-end="url(#rm-arr-wopt)"/>
+  <rect x="572" y="108" width="44" height="32" rx="5" fill="currentColor" fill-opacity="0.08" stroke="currentColor" stroke-width="1.3"/>
+  <text x="594" y="121" text-anchor="middle" font-size="7.6" font-weight="800" fill="currentColor">P₂ (θ)</text>
+  <text x="594" y="134" text-anchor="middle" font-size="7.6" font-weight="700" fill="currentColor">½I₀cos²θ</text>
+
+  <line x1="440" y1="152" x2="614" y2="152" stroke="currentColor" stroke-width="0.7" stroke-opacity="0.3"/>
+  <text x="440" y="169" font-size="8.6" font-weight="800" fill="currentColor">• Malus’s Law: I = I_pol cos²θ</text>
+  <text x="440" y="185" font-size="8.3" fill="currentColor" fill-opacity="0.82">First polaroid ALWAYS halves I₀!</text>
+  <text x="440" y="201" font-size="8.3" fill="currentColor">3 polaroids (45° middle): I = I₀/8</text>
+  <line x1="440" y1="212" x2="614" y2="212" stroke="currentColor" stroke-width="0.7" stroke-opacity="0.3"/>
+
+  <text x="440" y="229" font-size="8.8" font-weight="800" fill="currentColor">• Brewster’s Law (Reflection):</text>
+  <text x="440" y="246" font-size="9.5" font-weight="800" fill="currentColor">  tan(i_p) = μ   &amp;   i_p + r = 90°</text>
+  <text x="440" y="263" font-size="8.2" fill="currentColor">Reflected ray = 100% polarized</text>
+  <text x="440" y="278" font-size="8.2" fill="currentColor" fill-opacity="0.8">Refracted ray = partially polarized</text>
+
+  <!-- Footer Strip -->
+  <rect x="16" y="306" width="608" height="42" rx="7" fill="currentColor" fill-opacity="0.06" stroke="currentColor" stroke-width="1.2"/>
+  <text x="320" y="324" text-anchor="middle" font-size="9.2" font-weight="800" fill="currentColor">KEY PHASE–PATH LINK:  Δφ = (2π / λ) Δx   |   Coherent sources need CONSTANT Δφ (same frequency)</text>
+  <text x="320" y="339" text-anchor="middle" font-size="8.4" fill="currentColor" fill-opacity="0.8">Trap: Only TRANSVERSE waves (light) can be polarized — longitudinal sound waves CANNOT be polarized!</text>
+</svg>`
+  },
+
+  'phy-modern': {
+    title: 'Modern Physics 4-Quadrant Master Hub (Photoelectric, Bohr, Matter Waves & Nuclei)',
+    caption: 'Highest-ROI chapter in JEE Physics (3–4 Qs/shift): all $1240$-shortcuts, Bohr scaling powers, de Broglie formulas, and nuclear $Q$-value rules.',
+    svg: `<svg viewBox="0 0 640 360" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Modern Physics Photoelectric Bohr de Broglie Nuclear Hub" style="width:100%;height:auto;display:block;font-family:system-ui,-apple-system,sans-serif;">
+  <defs>
+    <marker id="rm-arr-mod" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="5.5" markerHeight="5.5" orient="auto-start-reverse">
+      <path d="M0,1.5 L8.5,5 L0,8.5 z" fill="currentColor"/>
+    </marker>
+  </defs>
+
+  <text x="320" y="18" text-anchor="middle" font-size="11.5" font-weight="800" fill="currentColor" letter-spacing="0.4">MODERN PHYSICS — 4-QUADRANT JEE SCORING ENGINE (3–4 Qs/SHIFT)</text>
+
+  <!-- Quadrant 1: Photoelectric Effect -->
+  <rect x="16" y="28" width="298" height="148" rx="9" fill="currentColor" fill-opacity="0.05" stroke="currentColor" stroke-width="1.5"/>
+  <rect x="16" y="28" width="298" height="24" rx="9" fill="currentColor" fill-opacity="0.09"/>
+  <text x="165" y="44" text-anchor="middle" font-size="10" font-weight="800" fill="currentColor">1. PHOTOELECTRIC EFFECT &amp; PHOTONS</text>
+  <text x="28" y="68" font-size="9.5" font-weight="800" fill="currentColor">E(eV) = 1240 / λ(nm) = 12400 / λ(Å)</text>
+  <text x="28" y="86" font-size="9.2" font-weight="700" fill="currentColor">K_max = eV₀ = hν − φ₀ = hc(1/λ − 1/λ₀)</text>
+  <text x="28" y="104" font-size="8.6" fill="currentColor">• V₀ vs ν graph: Slope = h/e (universal!), y-int = −φ₀/e</text>
+  <text x="28" y="121" font-size="8.6" fill="currentColor">• Radiation Pressure: P = I/c (abs),  2I/c (reflected)</text>
+  <text x="28" y="139" font-size="8.5" font-weight="700" fill="currentColor">• Intensity ↑ → Current ↑ ONLY (K_max &amp; V₀ UNCHANGED!)</text>
+  <text x="28" y="156" font-size="8.3" fill="currentColor" fill-opacity="0.8">• Frequency ↑ (ν &gt; ν₀) → K_max &amp; V₀ increase linearly</text>
+
+  <!-- Quadrant 2: Bohr Model & Spectra -->
+  <rect x="326" y="28" width="298" height="148" rx="9" fill="currentColor" fill-opacity="0.05" stroke="currentColor" stroke-width="1.5"/>
+  <rect x="326" y="28" width="298" height="24" rx="9" fill="currentColor" fill-opacity="0.09"/>
+  <text x="475" y="44" text-anchor="middle" font-size="10" font-weight="800" fill="currentColor">2. BOHR ATOM (H-LIKE, Z) &amp; SPECTRA</text>
+  <text x="338" y="68" font-size="9.2" font-weight="800" fill="currentColor">r_n = 0.529 (n²/Z) Å   |   v_n = 2.18×10⁶ (Z/n) m/s</text>
+  <text x="338" y="86" font-size="9.2" font-weight="800" fill="currentColor">E_n = −13.6 (Z²/n²) eV   |   K = −E,  U = 2E</text>
+  <text x="338" y="104" font-size="8.5" fill="currentColor">• H levels (eV): −13.6 (1), −3.40 (2), −1.51 (3), −0.85 (4)</text>
+  <text x="338" y="121" font-size="8.6" fill="currentColor">• 1/λ = R Z² (1/n₁² − 1/n₂²): Lyman(1,UV), Balmer(2,Vis)</text>
+  <text x="338" y="139" font-size="8.5" font-weight="700" fill="currentColor">• Lines (sample): n(n−1)/2   |   Single atom max: n − 1</text>
+  <text x="338" y="156" font-size="8.3" fill="currentColor" fill-opacity="0.8">• Orbit Time Period T_n ∝ n³/Z²  |  L_n = nh/(2π)</text>
+
+  <!-- Quadrant 3: de Broglie Matter Waves -->
+  <rect x="16" y="186" width="298" height="158" rx="9" fill="currentColor" fill-opacity="0.05" stroke="currentColor" stroke-width="1.5"/>
+  <rect x="16" y="186" width="298" height="24" rx="9" fill="currentColor" fill-opacity="0.09"/>
+  <text x="165" y="202" text-anchor="middle" font-size="10" font-weight="800" fill="currentColor">3. de BROGLIE MATTER WAVES</text>
+  <text x="28" y="226" font-size="9.5" font-weight="800" fill="currentColor">λ = h / p = h / √(2mK) = h / √(2mqV)</text>
+  <text x="28" y="246" font-size="9" font-weight="700" fill="currentColor">• Electron shortcut: λ_e ≈ 12.27 / √V  Å</text>
+  <text x="28" y="264" font-size="8.6" fill="currentColor">• Thermal neutron at T: λ = h / √(3m k_B T)</text>
+  <text x="28" y="282" font-size="8.6" fill="currentColor">• Bohr standing wave: 2π r_n = n λ_n  (n waves in orbit!)</text>
+  <line x1="28" y1="294" x2="302" y2="294" stroke="currentColor" stroke-width="0.7" stroke-opacity="0.3"/>
+  <text x="28" y="311" font-size="8.5" font-weight="700" fill="currentColor">• Ratio Check (p vs α): Same V → λ ∝ 1/√(mq)</text>
+  <text x="28" y="328" font-size="8.5" fill="currentColor">  λ_p / λ_α = √(4×2 / 1×1) = 2√2   |   Same K → λ ∝ 1/√m</text>
+
+  <!-- Quadrant 4: Nuclear Physics -->
+  <rect x="326" y="186" width="298" height="158" rx="9" fill="currentColor" fill-opacity="0.05" stroke="currentColor" stroke-width="1.5"/>
+  <rect x="326" y="186" width="298" height="24" rx="9" fill="currentColor" fill-opacity="0.09"/>
+  <text x="475" y="202" text-anchor="middle" font-size="10" font-weight="800" fill="currentColor">4. NUCLEI, BINDING ENERGY &amp; Q-VALUE</text>
+  <text x="338" y="226" font-size="9.2" font-weight="800" fill="currentColor">R = R₀ A¹/³ (1.2 fm)   |   Density ρ = CONST (indep. of A!)</text>
+  <text x="338" y="246" font-size="9" font-weight="700" fill="currentColor">• BE = Δm × 931.5 MeV  (Peak BE/A ≈ 8.8 MeV at ⁵⁶Fe)</text>
+  <text x="338" y="264" font-size="8.6" font-weight="700" fill="currentColor">• Q = (M_react − M_prod)c² = BE_prod − BE_react</text>
+  <text x="338" y="282" font-size="8.5" fill="currentColor">• Fission (heavy) &amp; Fusion (light): both raise BE/A → Q &gt; 0</text>
+  <line x1="338" y1="294" x2="612" y2="294" stroke="currentColor" stroke-width="0.7" stroke-opacity="0.3"/>
+  <text x="338" y="311" font-size="8.5" font-weight="800" fill="currentColor">• β⁺ Decay Atomic-Mass Trap (2m_e!):</text>
+  <text x="338" y="328" font-size="8.4" fill="currentColor">  Q(β⁺) = [M_atom(X) − M_atom(Y) − 2m_e] c²</text>
+</svg>`
+  },
+
+  'phy-ac': {
+    title: 'Series LCR Phasor, Impedance Triangle, Resonance & EM Waves Hub',
+    caption: 'Monochrome visual roadmap connecting LCR voltage/impedance triangles, power factor $\\cos\\phi$, resonance quality factor $Q$, and EM wave polarization.',
+    svg: `<svg viewBox="0 0 640 360" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Series LCR Phasor Impedance Triangle Resonance and EM Waves Hub" style="width:100%;height:auto;display:block;font-family:system-ui,-apple-system,sans-serif;">
+  <defs>
+    <marker id="rm-arr-ac" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M0,1.5 L8.5,5 L0,8.5 z" fill="currentColor"/>
+    </marker>
+  </defs>
+
+  <text x="320" y="18" text-anchor="middle" font-size="11.5" font-weight="800" fill="currentColor" letter-spacing="0.4">SERIES LCR PHASOR, IMPEDANCE TRIANGLE &amp; EM WAVES</text>
+
+  <!-- Top Left: Phasor & Impedance Triangle -->
+  <rect x="16" y="30" width="298" height="186" rx="9" fill="none" stroke="currentColor" stroke-width="1.4"/>
+  <rect x="16" y="30" width="298" height="24" rx="9" fill="currentColor" fill-opacity="0.08"/>
+  <text x="165" y="46" text-anchor="middle" font-size="10.2" font-weight="800" fill="currentColor">LCR PHASOR &amp; IMPEDANCE TRIANGLE</text>
+
+  <!-- Phasor axes -->
+  <line x1="66" y1="168" x2="210" y2="168" stroke="currentColor" stroke-width="1.8" marker-end="url(#rm-arr-ac)"/>
+  <text x="148" y="182" text-anchor="middle" font-size="9" font-weight="700" fill="currentColor">R  (V_R, in phase with I)</text>
+
+  <line x1="66" y1="168" x2="66" y2="74" stroke="currentColor" stroke-width="1.5" marker-end="url(#rm-arr-ac)"/>
+  <text x="58" y="84" text-anchor="end" font-size="8.6" font-weight="700" fill="currentColor">X_L</text>
+  <text x="58" y="96" text-anchor="end" font-size="7.8" fill="currentColor" fill-opacity="0.78">(+90°)</text>
+
+  <line x1="66" y1="168" x2="66" y2="204" stroke="currentColor" stroke-width="1.2" stroke-dasharray="3,2" marker-end="url(#rm-arr-ac)"/>
+  <text x="58" y="202" text-anchor="end" font-size="8.4" fill="currentColor">X_C</text>
+
+  <!-- Vertical leg & Hypotenuse Z -->
+  <line x1="208" y1="168" x2="208" y2="88" stroke="currentColor" stroke-width="1.4" stroke-dasharray="4,2"/>
+  <text x="216" y="132" font-size="9" font-weight="700" fill="currentColor">X_L − X_C</text>
+
+  <line x1="66" y1="168" x2="208" y2="88" stroke="currentColor" stroke-width="2.1" marker-end="url(#rm-arr-ac)"/>
+  <text x="128" y="118" text-anchor="middle" font-size="9.5" font-weight="800" fill="currentColor" transform="rotate(-29 128 118)">Z = √(R² + (X_L−X_C)²)</text>
+  <text x="100" y="160" font-size="9.5" font-weight="800" fill="currentColor">φ</text>
+
+  <text x="165" y="205" text-anchor="middle" font-size="8.6" font-weight="700" fill="currentColor">cosφ = R / Z   |   P_avg = V_rms I_rms cosφ = I_rms² R</text>
+
+  <!-- Top Right: Resonance Curve & Q-Factor -->
+  <rect x="326" y="30" width="298" height="186" rx="9" fill="none" stroke="currentColor" stroke-width="1.4"/>
+  <rect x="326" y="30" width="298" height="24" rx="9" fill="currentColor" fill-opacity="0.08"/>
+  <text x="475" y="46" text-anchor="middle" font-size="10.2" font-weight="800" fill="currentColor">RESONANCE (X_L = X_C) &amp; QUALITY FACTOR</text>
+
+  <!-- Resonance Curve -->
+  <line x1="354" y1="146" x2="602" y2="146" stroke="currentColor" stroke-width="1.2" marker-end="url(#rm-arr-ac)"/>
+  <line x1="354" y1="146" x2="354" y2="66" stroke="currentColor" stroke-width="1.2" marker-end="url(#rm-arr-ac)"/>
+  <text x="348" y="74" text-anchor="end" font-size="8.6" font-weight="700" fill="currentColor">I_0</text>
+  <text x="602" y="158" text-anchor="end" font-size="8.4" fill="currentColor">ω</text>
+
+  <path d="M362,144 Q432,142 466,76 Q500,142 586,144" fill="currentColor" fill-opacity="0.08" stroke="currentColor" stroke-width="1.9"/>
+  <line x1="466" y1="76" x2="466" y2="146" stroke="currentColor" stroke-width="1.1" stroke-dasharray="3,2"/>
+  <text x="466" y="159" text-anchor="middle" font-size="8.8" font-weight="800" fill="currentColor">ω₀ = 1/√(LC)</text>
+
+  <!-- Half-power bandwidth -->
+  <line x1="440" y1="108" x2="492" y2="108" stroke="currentColor" stroke-width="1.3" marker-start="url(#rm-arr-ac)" marker-end="url(#rm-arr-ac)"/>
+  <text x="530" y="106" font-size="8.2" font-weight="700" fill="currentColor">Δω = R / L</text>
+  <text x="530" y="118" font-size="7.8" fill="currentColor" fill-opacity="0.78">(at I_max / √2)</text>
+
+  <text x="475" y="178" text-anchor="middle" font-size="8.8" font-weight="800" fill="currentColor">At ω₀: Z_min = R,  cosφ = 1,  V_L = V_C</text>
+  <text x="475" y="194" text-anchor="middle" font-size="8.6" fill="currentColor">Q = ω₀L/R = (1/R)√(L/C) = V_L/V_R (Sharpness!)</text>
+  <text x="475" y="208" text-anchor="middle" font-size="8.1" fill="currentColor" fill-opacity="0.8">Pure L or C: cosφ = 0 → Wattless current (P_avg = 0)</text>
+
+  <!-- Bottom Row: RMS Values + EM Waves -->
+  <rect x="16" y="228" width="298" height="118" rx="9" fill="currentColor" fill-opacity="0.05" stroke="currentColor" stroke-width="1.4"/>
+  <text x="165" y="247" text-anchor="middle" font-size="10" font-weight="800" fill="currentColor">RMS &amp; TRANSFORMER TRAPS</text>
+  <line x1="28" y1="255" x2="302" y2="255" stroke="currentColor" stroke-width="0.8" stroke-opacity="0.3"/>
+  <text x="30" y="273" font-size="8.8" font-weight="700" fill="currentColor">• Sinusoid: I_rms = I₀/√2,  I_avg(half) = 2I₀/π</text>
+  <text x="30" y="291" font-size="8.8" font-weight="700" fill="currentColor">• Mixed DC+AC: I_rms = √(I_dc² + I₁²/2 + I₂²/2)</text>
+  <text x="30" y="309" font-size="8.6" fill="currentColor">• Ideal Transformer: V_s/V_p = N_s/N_p = I_p/I_s</text>
+  <text x="30" y="328" font-size="8.3" fill="currentColor" fill-opacity="0.8">• Transformer FAILS on pure DC (dΦ/dt = 0)!</text>
+
+  <rect x="326" y="228" width="298" height="118" rx="9" fill="currentColor" fill-opacity="0.05" stroke="currentColor" stroke-width="1.4"/>
+  <text x="475" y="247" text-anchor="middle" font-size="10" font-weight="800" fill="currentColor">EM WAVES (MAXWELL ESSENTIALS)</text>
+  <line x1="338" y1="255" x2="612" y2="255" stroke="currentColor" stroke-width="0.8" stroke-opacity="0.3"/>
+  <text x="340" y="273" font-size="8.8" font-weight="800" fill="currentColor">• c = 1/√(μ₀ε₀) = E₀/B₀ = ω/k   &amp;   Ê × B̂ = ĉ</text>
+  <text x="340" y="291" font-size="8.6" fill="currentColor">• Energy split 50-50: u_E = u_B = ¼ε₀E₀²; u_avg = ½ε₀E₀²</text>
+  <text x="340" y="309" font-size="8.6" fill="currentColor">• Intensity I = u_avg · c   |   Disp. Current I_d = ε₀ dΦ_E/dt</text>
+  <text x="340" y="328" font-size="8.2" font-weight="700" fill="currentColor">• Spectrum (λ ↓): Radio &gt; Micro &gt; IR &gt; Vis &gt; UV &gt; X &gt; γ</text>
+</svg>`
+  },
+
+  'math-3d': {
+    title: '3D Geometry Master Decision Tree: Skew Lines, Shortest Distance, Foot & Image',
+    caption: 'Step-by-step monochrome flowchart for JEE’s highest-ROI Maths chapter — normalize lines, branch parallel vs skew/intersecting, and find foot/image cleanly.',
+    svg: `<svg viewBox="0 0 640 360" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="3D Geometry Skew Lines Shortest Distance Foot and Image Decision Tree" style="width:100%;height:auto;display:block;font-family:system-ui,-apple-system,sans-serif;">
+  <defs>
+    <marker id="rm-arr-3d" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M0,1.5 L8.5,5 L0,8.5 z" fill="currentColor"/>
+    </marker>
+  </defs>
+
+  <text x="320" y="18" text-anchor="middle" font-size="11.5" font-weight="800" fill="currentColor" letter-spacing="0.4">3D GEOMETRY: LINES, SHORTEST DISTANCE &amp; IMAGE DECISION TREE</text>
+
+  <!-- Step 1: Normalize Lines -->
+  <rect x="116" y="28" width="408" height="44" rx="8" fill="currentColor" fill-opacity="0.09" stroke="currentColor" stroke-width="1.7"/>
+  <text x="320" y="45" text-anchor="middle" font-size="10" font-weight="800" fill="currentColor">STEP 1: NORMALIZE SYMMETRIC FORM FIRST! (Coeff of x, y, z MUST be +1)</text>
+  <text x="320" y="62" text-anchor="middle" font-size="9" fill="currentColor">L₁: r⃗ = a⃗₁ + λb⃗₁   |   L₂: r⃗ = a⃗₂ + μb⃗₂   (Ex: (1−y)/2 → (y−1)/(−2) ⇒ DR = −2!)</text>
+
+  <!-- Decision Node -->
+  <line x1="320" y1="72" x2="320" y2="90" stroke="currentColor" stroke-width="1.5" marker-end="url(#rm-arr-3d)"/>
+  <rect x="206" y="92" width="228" height="30" rx="15" fill="currentColor" fill-opacity="0.12" stroke="currentColor" stroke-width="1.6"/>
+  <text x="320" y="111" text-anchor="middle" font-size="9.8" font-weight="800" fill="currentColor">CHECK: Are b⃗₁ and b⃗₂ PARALLEL (b⃗₁ × b⃗₂ = 0⃗)?</text>
+
+  <!-- Left Branch: YES (Parallel) -->
+  <path d="M206,107 L148,107 L148,136" fill="none" stroke="currentColor" stroke-width="1.4" marker-end="url(#rm-arr-3d)"/>
+  <text x="174" y="101" text-anchor="middle" font-size="8.8" font-weight="800" fill="currentColor">YES</text>
+
+  <rect x="16" y="138" width="266" height="96" rx="9" fill="currentColor" fill-opacity="0.05" stroke="currentColor" stroke-width="1.4"/>
+  <text x="149" y="156" text-anchor="middle" font-size="10" font-weight="800" fill="currentColor">PARALLEL LINES (b⃗₁ = k b⃗₂ = b⃗)</text>
+  <line x1="28" y1="164" x2="270" y2="164" stroke="currentColor" stroke-width="0.7" stroke-opacity="0.3"/>
+  <text x="149" y="185" text-anchor="middle" font-size="10.2" font-weight="800" fill="currentColor">d = | (a⃗₂ − a⃗₁) × b⃗ | / | b⃗ |</text>
+  <text x="149" y="204" text-anchor="middle" font-size="8.4" fill="currentColor" fill-opacity="0.82">If d = 0 → Coincident (same line)</text>
+  <text x="149" y="221" text-anchor="middle" font-size="8.4" font-weight="700" fill="currentColor">Trap: Skew formula gives 0/0 here!</text>
+
+  <!-- Right Branch: NO (Skew or Intersecting) -->
+  <path d="M434,107 L492,107 L492,136" fill="none" stroke="currentColor" stroke-width="1.4" marker-end="url(#rm-arr-3d)"/>
+  <text x="464" y="101" text-anchor="middle" font-size="8.8" font-weight="800" fill="currentColor">NO</text>
+
+  <rect x="302" y="138" width="322" height="96" rx="9" fill="currentColor" fill-opacity="0.06" stroke="currentColor" stroke-width="1.5"/>
+  <text x="463" y="156" text-anchor="middle" font-size="10" font-weight="800" fill="currentColor">SKEW OR INTERSECTING LINES (b⃗₁ ∦ b⃗₂)</text>
+  <line x1="314" y1="164" x2="612" y2="164" stroke="currentColor" stroke-width="0.7" stroke-opacity="0.3"/>
+  <text x="463" y="185" text-anchor="middle" font-size="10.2" font-weight="800" fill="currentColor">d = | (a⃗₂ − a⃗₁) · (b⃗₁ × b⃗₂) | / | b⃗₁ × b⃗₂ |</text>
+  <text x="463" y="204" text-anchor="middle" font-size="8.6" font-weight="700" fill="currentColor">d = 0 (box product = 0) ⇒ COPLANAR / INTERSECTING!</text>
+  <text x="463" y="221" text-anchor="middle" font-size="8.4" fill="currentColor" fill-opacity="0.82">Angle: cosθ = |b⃗₁ · b⃗₂| / (|b⃗₁||b⃗₂|); ⊥ iff b⃗₁·b⃗₂ = 0</text>
+
+  <!-- Bottom Panel: Foot of Perpendicular & Image of Point P in a Line -->
+  <rect x="16" y="248" width="608" height="100" rx="9" fill="currentColor" fill-opacity="0.06" stroke="currentColor" stroke-width="1.5"/>
+  <text x="320" y="267" text-anchor="middle" font-size="10.2" font-weight="800" fill="currentColor">FOOT OF PERPENDICULAR (M) &amp; MIRROR IMAGE (P') OF POINT P IN LINE L</text>
+  <line x1="28" y1="275" x2="612" y2="275" stroke="currentColor" stroke-width="0.8" stroke-opacity="0.3"/>
+
+  <!-- 3-Step Flow Inside Bottom Panel -->
+  <rect x="28" y="284" width="176" height="52" rx="6" fill="currentColor" fill-opacity="0.05" stroke="currentColor" stroke-width="1.2"/>
+  <text x="116" y="301" text-anchor="middle" font-size="9" font-weight="800" fill="currentColor">1. Parametrize Foot M</text>
+  <text x="116" y="317" text-anchor="middle" font-size="8.5" fill="currentColor">M(λ) = a⃗ + λ b⃗</text>
+  <text x="116" y="330" text-anchor="middle" font-size="8" fill="currentColor" fill-opacity="0.78">(x₁+aλ, y₁+bλ, z₁+cλ)</text>
+
+  <line x1="204" y1="310" x2="228" y2="310" stroke="currentColor" stroke-width="1.4" marker-end="url(#rm-arr-3d)"/>
+
+  <rect x="232" y="284" width="176" height="52" rx="6" fill="currentColor" fill-opacity="0.08" stroke="currentColor" stroke-width="1.4"/>
+  <text x="320" y="301" text-anchor="middle" font-size="9" font-weight="800" fill="currentColor">2. Enforce Orthogonality</text>
+  <text x="320" y="317" text-anchor="middle" font-size="9.2" font-weight="700" fill="currentColor">PM⃗ · b⃗ = 0  ⇒  solve λ</text>
+  <text x="320" y="330" text-anchor="middle" font-size="8" fill="currentColor" fill-opacity="0.78">Distance d = |PM⃗|</text>
+
+  <line x1="408" y1="310" x2="432" y2="310" stroke="currentColor" stroke-width="1.4" marker-end="url(#rm-arr-3d)"/>
+
+  <rect x="436" y="284" width="176" height="52" rx="6" fill="currentColor" fill-opacity="0.08" stroke="currentColor" stroke-width="1.4"/>
+  <text x="524" y="301" text-anchor="middle" font-size="9" font-weight="800" fill="currentColor">3. Reflect Across M</text>
+  <text x="524" y="317" text-anchor="middle" font-size="9.5" font-weight="800" fill="currentColor">P' = 2M − P</text>
+  <text x="524" y="330" text-anchor="middle" font-size="8" fill="currentColor" fill-opacity="0.78">(M is midpoint of PP')</text>
+</svg>`
+  },
+
+  'math-vectors': {
+    title: 'Vector Algebra Master Hub: Dot, Cross, Box & Vector Triple Products',
+    caption: 'Monochrome visual framework unifying all 4 vector products, Lagrange’s identity, projection formulas, areas, volumes, and coplanarity checks.',
+    svg: `<svg viewBox="0 0 640 360" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Vector Algebra Dot Cross Box and Vector Triple Products Hub" style="width:100%;height:auto;display:block;font-family:system-ui,-apple-system,sans-serif;">
+  <defs>
+    <marker id="rm-arr-vec" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="5.5" markerHeight="5.5" orient="auto-start-reverse">
+      <path d="M0,1.5 L8.5,5 L0,8.5 z" fill="currentColor"/>
+    </marker>
+  </defs>
+
+  <text x="320" y="18" text-anchor="middle" font-size="11.5" font-weight="800" fill="currentColor" letter-spacing="0.4">VECTOR ALGEBRA: THE 4 ESSENTIAL PRODUCTS &amp; IDENTITIES</text>
+
+  <!-- 2x2 Product Grid -->
+  <!-- Box 1: Dot Product -->
+  <rect x="16" y="30" width="298" height="122" rx="9" fill="currentColor" fill-opacity="0.05" stroke="currentColor" stroke-width="1.5"/>
+  <rect x="16" y="30" width="298" height="24" rx="9" fill="currentColor" fill-opacity="0.09"/>
+  <text x="165" y="46" text-anchor="middle" font-size="10" font-weight="800" fill="currentColor">1. DOT PRODUCT: a⃗ · b⃗ = |a⃗||b⃗| cosθ (SCALAR)</text>
+  <text x="28" y="70" font-size="8.8" font-weight="700" fill="currentColor">• Perpendicular check: a⃗ ⊥ b⃗  ⇔  a⃗ · b⃗ = 0</text>
+  <text x="28" y="88" font-size="8.8" fill="currentColor">• Scalar projection of a⃗ on b⃗ = (a⃗ · b⃗) / |b⃗|</text>
+  <text x="28" y="106" font-size="8.8" fill="currentColor">• Vector projection of a⃗ on b⃗ = [(a⃗ · b⃗)/|b⃗|²] b⃗</text>
+  <text x="28" y="124" font-size="8.5" fill="currentColor" fill-opacity="0.82">• |a⃗ ± b⃗|² = |a⃗|² + |b⃗|² ± 2(a⃗ · b⃗)</text>
+  <text x="28" y="141" font-size="8.4" font-weight="700" fill="currentColor">• Unit vectors: |â + b̂| = 2cos(θ/2), |â − b̂| = 2sin(θ/2)</text>
+
+  <!-- Box 2: Cross Product -->
+  <rect x="326" y="30" width="298" height="122" rx="9" fill="currentColor" fill-opacity="0.05" stroke="currentColor" stroke-width="1.5"/>
+  <rect x="326" y="30" width="298" height="24" rx="9" fill="currentColor" fill-opacity="0.09"/>
+  <text x="475" y="46" text-anchor="middle" font-size="10" font-weight="800" fill="currentColor">2. CROSS PRODUCT: a⃗ × b⃗ = |a⃗||b⃗| sinθ n̂ (VECTOR)</text>
+  <text x="338" y="70" font-size="8.8" font-weight="700" fill="currentColor">• Parallel / Collinear check: a⃗ ∥ b⃗  ⇔  a⃗ × b⃗ = 0⃗</text>
+  <text x="338" y="88" font-size="8.8" fill="currentColor">• Area of △ (adj. sides a⃗, b⃗) = ½ |a⃗ × b⃗|</text>
+  <text x="338" y="106" font-size="8.8" fill="currentColor">• Area of ∥gram = |a⃗ × b⃗| = ½ |d⃗₁ × d⃗₂| (diagonals)</text>
+  <text x="338" y="124" font-size="8.6" font-weight="700" fill="currentColor">• Unit vector ⊥ to BOTH a⃗, b⃗:  n̂ = ± (a⃗ × b⃗) / |a⃗ × b⃗|</text>
+  <text x="338" y="141" font-size="8.4" fill="currentColor" fill-opacity="0.82">• Anti-commutative: b⃗ × a⃗ = −(a⃗ × b⃗)</text>
+
+  <!-- Box 3: Scalar Triple Product (Box Product) -->
+  <rect x="16" y="162" width="298" height="122" rx="9" fill="currentColor" fill-opacity="0.05" stroke="currentColor" stroke-width="1.5"/>
+  <rect x="16" y="162" width="298" height="24" rx="9" fill="currentColor" fill-opacity="0.09"/>
+  <text x="165" y="178" text-anchor="middle" font-size="10" font-weight="800" fill="currentColor">3. SCALAR TRIPLE PRODUCT: [a⃗ b⃗ c⃗] = a⃗ · (b⃗ × c⃗)</text>
+  <text x="28" y="202" font-size="8.8" font-weight="700" fill="currentColor">• Coplanarity: a⃗, b⃗, c⃗ coplanar  ⇔  [a⃗ b⃗ c⃗] = 0</text>
+  <text x="28" y="220" font-size="8.8" fill="currentColor">• Vol. of Parallelepiped = |[a⃗ b⃗ c⃗]|  (3×3 det!)</text>
+  <text x="28" y="238" font-size="8.8" fill="currentColor">• Vol. of Tetrahedron = (1/6) |[a⃗ b⃗ c⃗]|</text>
+  <text x="28" y="256" font-size="8.5" fill="currentColor" fill-opacity="0.85">• Cyclic invariant: [a⃗ b⃗ c⃗] = [b⃗ c⃗ a⃗] = [c⃗ a⃗ b⃗]</text>
+  <text x="28" y="273" font-size="8.4" font-weight="700" fill="currentColor">• [a⃗+b⃗  b⃗+c⃗  c⃗+a⃗] = 2[a⃗ b⃗ c⃗]  |  [a⃗×b⃗  b⃗×c⃗  c⃗×a⃗] = [a⃗ b⃗ c⃗]²</text>
+
+  <!-- Box 4: Vector Triple Product (VTP) -->
+  <rect x="326" y="162" width="298" height="122" rx="9" fill="currentColor" fill-opacity="0.05" stroke="currentColor" stroke-width="1.5"/>
+  <rect x="326" y="162" width="298" height="24" rx="9" fill="currentColor" fill-opacity="0.09"/>
+  <text x="475" y="178" text-anchor="middle" font-size="10" font-weight="800" fill="currentColor">4. VECTOR TRIPLE PRODUCT (VTP — JEE FAVORITE!)</text>
+  <text x="475" y="203" text-anchor="middle" font-size="10" font-weight="800" fill="currentColor">a⃗ × (b⃗ × c⃗) = (a⃗ · c⃗) b⃗ − (a⃗ · b⃗) c⃗</text>
+  <text x="338" y="222" font-size="8.6" fill="currentColor">• Mnemonic: (Outer · Far) Middle − (Outer · Near) Far</text>
+  <text x="338" y="239" font-size="8.6" font-weight="700" fill="currentColor">• Lies in the PLANE of b⃗ &amp; c⃗, and is ⊥ to a⃗!</text>
+  <text x="338" y="256" font-size="8.6" fill="currentColor">• (a⃗ × b⃗) × c⃗ = (a⃗ · c⃗) b⃗ − (b⃗ · c⃗) a⃗  (NOT associative!)</text>
+  <text x="338" y="273" font-size="8.4" fill="currentColor" fill-opacity="0.82">• Solve r⃗ × a⃗ = b⃗: dot with c⃗ or take cross with a⃗</text>
+
+  <!-- Bottom Universal Bridge: Lagrange's Identity -->
+  <rect x="16" y="296" width="608" height="52" rx="8" fill="currentColor" fill-opacity="0.08" stroke="currentColor" stroke-width="1.5"/>
+  <text x="320" y="317" text-anchor="middle" font-size="10.2" font-weight="800" fill="currentColor">LAGRANGE’S IDENTITY (DOT ↔ CROSS BRIDGE):   |a⃗ × b⃗|² + (a⃗ · b⃗)² = |a⃗|² |b⃗|²</text>
+  <text x="320" y="336" text-anchor="middle" font-size="8.6" fill="currentColor">Vector Equation Trick: If a⃗ + b⃗ + c⃗ = 0⃗, then a⃗ × b⃗ = b⃗ × c⃗ = c⃗ × a⃗ (Sine Rule) &amp; |a⃗+b⃗+c⃗|² = 0 gives Σ(a⃗·b⃗)</text>
+</svg>`
+  },
+
+  'math-matrices': {
+    title: 'Matrices & Linear Systems ($AX = B$) Decision Flowchart + Adjoint Power Tower',
+    caption: 'Monochrome flowchart for Cramer’s Rule / consistency of $AX = B$, adjoint determinant powers, Cayley–Hamilton shortcut, and special matrix rules.',
+    svg: `<svg viewBox="0 0 640 360" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Matrices Linear Systems Decision Flowchart and Adjoint Power Tower" style="width:100%;height:auto;display:block;font-family:system-ui,-apple-system,sans-serif;">
+  <defs>
+    <marker id="rm-arr-mat" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M0,1.5 L8.5,5 L0,8.5 z" fill="currentColor"/>
+    </marker>
+  </defs>
+
+  <text x="320" y="18" text-anchor="middle" font-size="11.5" font-weight="800" fill="currentColor" letter-spacing="0.4">MATRICES &amp; DETERMINANTS: AX = B FLOWCHART &amp; ADJOINT IDENTITIES</text>
+
+  <!-- Left Panel: Linear System Consistency Flowchart -->
+  <rect x="16" y="30" width="336" height="248" rx="9" fill="none" stroke="currentColor" stroke-width="1.4"/>
+  <rect x="16" y="30" width="336" height="24" rx="9" fill="currentColor" fill-opacity="0.08"/>
+  <text x="184" y="46" text-anchor="middle" font-size="10" font-weight="800" fill="currentColor">SYSTEM OF EQUATIONS AX = B (COMPUTE Δ = |A|)</text>
+
+  <!-- Root decision -->
+  <rect x="116" y="64" width="136" height="26" rx="13" fill="currentColor" fill-opacity="0.1" stroke="currentColor" stroke-width="1.5"/>
+  <text x="184" y="81" text-anchor="middle" font-size="9.5" font-weight="800" fill="currentColor">Is Δ = |A| ≠ 0 ?</text>
+
+  <!-- Left YES -->
+  <path d="M116,77 L74,77 L74,108" fill="none" stroke="currentColor" stroke-width="1.4" marker-end="url(#rm-arr-mat)"/>
+  <text x="95" y="72" text-anchor="middle" font-size="8.4" font-weight="800" fill="currentColor">YES</text>
+  <rect x="26" y="110" width="114" height="62" rx="7" fill="currentColor" fill-opacity="0.08" stroke="currentColor" stroke-width="1.4"/>
+  <text x="83" y="128" text-anchor="middle" font-size="9.2" font-weight="800" fill="currentColor">UNIQUE SOLN</text>
+  <text x="83" y="144" text-anchor="middle" font-size="8.5" fill="currentColor">X = A⁻¹ B</text>
+  <text x="83" y="159" text-anchor="middle" font-size="8.2" fill="currentColor" fill-opacity="0.8">x = Δ₁/Δ, y = Δ₂/Δ</text>
+
+  <!-- Right NO (Delta = 0) -->
+  <path d="M252,77 L262,77 L262,108" fill="none" stroke="currentColor" stroke-width="1.4" marker-end="url(#rm-arr-mat)"/>
+  <text x="278" y="96" font-size="8.4" font-weight="800" fill="currentColor">NO (Δ=0)</text>
+  <rect x="166" y="110" width="174" height="28" rx="6" fill="currentColor" fill-opacity="0.06" stroke="currentColor" stroke-width="1.3"/>
+  <text x="253" y="128" text-anchor="middle" font-size="8.8" font-weight="800" fill="currentColor">Check (adj A)B or Δ₁, Δ₂, Δ₃</text>
+
+  <!-- Two sub-branches under Delta = 0 -->
+  <line x1="210" y1="138" x2="210" y2="162" stroke="currentColor" stroke-width="1.3" marker-end="url(#rm-arr-mat)"/>
+  <line x1="296" y1="138" x2="296" y2="162" stroke="currentColor" stroke-width="1.3" marker-end="url(#rm-arr-mat)"/>
+
+  <rect x="158" y="164" width="94" height="62" rx="6" fill="currentColor" fill-opacity="0.05" stroke="currentColor" stroke-width="1.2"/>
+  <text x="205" y="180" text-anchor="middle" font-size="8.4" font-weight="800" fill="currentColor">Some Δᵢ ≠ 0</text>
+  <text x="205" y="195" text-anchor="middle" font-size="8.8" font-weight="700" fill="currentColor">NO SOLUTION</text>
+  <text x="205" y="210" text-anchor="middle" font-size="7.8" fill="currentColor" fill-opacity="0.8">(Inconsistent)</text>
+
+  <rect x="258" y="164" width="84" height="62" rx="6" fill="currentColor" fill-opacity="0.07" stroke="currentColor" stroke-width="1.2" stroke-dasharray="3,2"/>
+  <text x="300" y="179" text-anchor="middle" font-size="8.3" font-weight="800" fill="currentColor">All Δᵢ = 0</text>
+  <text x="300" y="194" text-anchor="middle" font-size="8.4" font-weight="700" fill="currentColor">INFINITE*</text>
+  <text x="300" y="207" text-anchor="middle" font-size="7.4" fill="currentColor" fill-opacity="0.8">*Verify parallel</text>
+  <text x="300" y="219" text-anchor="middle" font-size="7.4" fill="currentColor" fill-opacity="0.8">planes trap!</text>
+
+  <rect x="26" y="236" width="314" height="32" rx="6" fill="currentColor" fill-opacity="0.06" stroke="currentColor" stroke-width="1"/>
+  <text x="183" y="250" text-anchor="middle" font-size="8.4" font-weight="800" fill="currentColor">Homogeneous AX = O: Always consistent (X = O trivial)</text>
+  <text x="183" y="262" text-anchor="middle" font-size="8.2" fill="currentColor">Non-trivial (infinite) solutions exist  ⇔  |A| = 0!</text>
+
+  <!-- Right Panel: Adjoint Power Tower & Cayley-Hamilton -->
+  <rect x="362" y="30" width="262" height="248" rx="9" fill="none" stroke="currentColor" stroke-width="1.4"/>
+  <rect x="362" y="30" width="262" height="24" rx="9" fill="currentColor" fill-opacity="0.08"/>
+  <text x="493" y="46" text-anchor="middle" font-size="10" font-weight="800" fill="currentColor">ADJOINT TOWER (ORDER n × n)</text>
+
+  <rect x="374" y="62" width="238" height="30" rx="6" fill="currentColor" fill-opacity="0.06" stroke="currentColor" stroke-width="1.2"/>
+  <text x="493" y="81" text-anchor="middle" font-size="9.5" font-weight="800" fill="currentColor">| k A | = kⁿ |A|    &amp;    adj(kA) = kⁿ⁻¹ adj(A)</text>
+
+  <rect x="374" y="100" width="238" height="30" rx="6" fill="currentColor" fill-opacity="0.08" stroke="currentColor" stroke-width="1.3"/>
+  <text x="493" y="119" text-anchor="middle" font-size="9.5" font-weight="800" fill="currentColor">| adj A | = |A|ⁿ⁻¹    &amp;    A · adj(A) = |A| I</text>
+
+  <rect x="374" y="138" width="238" height="36" rx="6" fill="currentColor" fill-opacity="0.1" stroke="currentColor" stroke-width="1.5"/>
+  <text x="493" y="153" text-anchor="middle" font-size="9.2" font-weight="800" fill="currentColor">| adj(adj A) | = |A|^(n−1)²</text>
+  <text x="493" y="167" text-anchor="middle" font-size="8.5" font-weight="700" fill="currentColor">adj(adj A) = |A|ⁿ⁻² A   (k nested: |A|^(n−1)ᵏ)</text>
+
+  <rect x="374" y="182" width="238" height="34" rx="6" fill="currentColor" fill-opacity="0.05" stroke="currentColor" stroke-width="1.1"/>
+  <text x="493" y="197" text-anchor="middle" font-size="8.8" font-weight="700" fill="currentColor">Reversal Law: (AB)⁻¹ = B⁻¹A⁻¹</text>
+  <text x="493" y="210" text-anchor="middle" font-size="8.4" fill="currentColor">(AB)ᵀ = BᵀAᵀ   |   adj(AB) = adj(B)·adj(A)</text>
+
+  <rect x="374" y="224" width="238" height="44" rx="6" fill="currentColor" fill-opacity="0.08" stroke="currentColor" stroke-width="1.3"/>
+  <text x="493" y="239" text-anchor="middle" font-size="9" font-weight="800" fill="currentColor">CAYLEY–HAMILTON (2×2 SHORTCUT)</text>
+  <text x="493" y="253" text-anchor="middle" font-size="9.2" font-weight="700" fill="currentColor">A² − Tr(A)·A + |A|·I = O</text>
+  <text x="493" y="264" text-anchor="middle" font-size="7.8" fill="currentColor" fill-opacity="0.8">General: A satisfies |A − λI| = 0</text>
+
+  <!-- Bottom Special Matrices Strip -->
+  <rect x="16" y="290" width="608" height="58" rx="8" fill="currentColor" fill-opacity="0.05" stroke="currentColor" stroke-width="1.3"/>
+  <text x="320" y="309" text-anchor="middle" font-size="9.5" font-weight="800" fill="currentColor">SPECIAL MATRICES INSTANT LOOKUP</text>
+  <text x="320" y="326" text-anchor="middle" font-size="8.7" fill="currentColor">Skew-Sym (Aᵀ=−A): |A| = 0 if n ODD, diag = 0  |  Orthogonal (AAᵀ=I): |A| = ±1  |  Idempotent (A²=A): |A| ∈ {0, 1}</text>
+  <text x="320" y="341" text-anchor="middle" font-size="8.4" fill="currentColor" fill-opacity="0.82">Involutory (A²=I): A⁻¹ = A  |  Nilpotent (Aᵏ=O): |A| = 0, Tr(A) = 0  |  Every M = ½(M+Mᵀ) + ½(M−Mᵀ)</text>
+</svg>`
+  },
+
+  'math-def': {
+    title: 'Definite Integration Master Strategy Decision Flowchart',
+    caption: 'Monochrome JEE Main decision pipeline: pick symmetry, King’s/Queen’s property, periodic scaling, Walli’s reduction, Riemann Sum, or Newton–Leibniz in 5 seconds.',
+    svg: `<svg viewBox="0 0 640 360" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Definite Integration Strategy Decision Flowchart" style="width:100%;height:auto;display:block;font-family:system-ui,-apple-system,sans-serif;">
+  <defs>
+    <marker id="rm-arr-def" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M0,1.5 L8.5,5 L0,8.5 z" fill="currentColor"/>
+    </marker>
+  </defs>
+
+  <text x="320" y="18" text-anchor="middle" font-size="11.5" font-weight="800" fill="currentColor" letter-spacing="0.4">DEFINITE INTEGRATION: 5-SECOND PROPERTY DECISION PIPELINE</text>
+
+  <!-- Step 1: Check Limits -->
+  <rect x="200" y="28" width="240" height="32" rx="16" fill="currentColor" fill-opacity="0.11" stroke="currentColor" stroke-width="1.7"/>
+  <text x="320" y="48" text-anchor="middle" font-size="10" font-weight="800" fill="currentColor">STEP 1: INSPECT THE LIMITS [a, b]</text>
+
+  <!-- 3 Main Limit Branches -->
+  <path d="M320,60 L320,74 M113,74 L527,74 M113,74 L113,88 M320,74 L320,88 M527,74 L527,88" fill="none" stroke="currentColor" stroke-width="1.4"/>
+
+  <!-- Card 1: [-a, a] Even/Odd -->
+  <rect x="16" y="90" width="194" height="124" rx="9" fill="currentColor" fill-opacity="0.05" stroke="currentColor" stroke-width="1.5"/>
+  <rect x="16" y="90" width="194" height="24" rx="9" fill="currentColor" fill-opacity="0.09"/>
+  <text x="113" y="106" text-anchor="middle" font-size="9.8" font-weight="800" fill="currentColor">LIMITS [−a, +a] (SYMMETRIC)</text>
+  <text x="26" y="130" font-size="8.8" font-weight="700" fill="currentColor">• Odd f(−x) = −f(x) ⇒ I = 0!</text>
+  <text x="26" y="148" font-size="8.8" font-weight="700" fill="currentColor">• Even f(−x) = f(x) ⇒ 2∫₀ᵃ f(x)dx</text>
+  <text x="26" y="168" font-size="8.4" fill="currentColor">• Neither? Pair f(x) + f(−x)!</text>
+  <text x="26" y="185" font-size="8.2" font-weight="700" fill="currentColor">• Trap: ∫₋ₐᵃ f(x)/(1 + eˣ) dx</text>
+  <text x="26" y="200" font-size="8.1" fill="currentColor" fill-opacity="0.82">  King’s gives ∫₀ᵃ f(x) dx (even f)!</text>
+
+  <!-- Card 2: [a, b] King's Property -->
+  <rect x="223" y="90" width="194" height="124" rx="9" fill="currentColor" fill-opacity="0.09" stroke="currentColor" stroke-width="1.8"/>
+  <rect x="223" y="90" width="194" height="24" rx="9" fill="currentColor" fill-opacity="0.12"/>
+  <text x="320" y="106" text-anchor="middle" font-size="9.8" font-weight="800" fill="currentColor">KING’S PROPERTY (#1 JEE TOOL)</text>
+  <text x="320" y="131" text-anchor="middle" font-size="9.2" font-weight="800" fill="currentColor">I = ∫ₐᵇ f(a + b − x) dx</text>
+  <text x="233" y="150" font-size="8.5" fill="currentColor">Add 2I = ∫ₐᵇ [f(x) + f(a+b−x)] dx</text>
+  <line x1="233" y1="159" x2="407" y2="159" stroke="currentColor" stroke-width="0.7" stroke-opacity="0.3"/>
+  <text x="320" y="175" text-anchor="middle" font-size="8.6" font-weight="800" fill="currentColor">INSTANT COROLLARY:</text>
+  <text x="320" y="191" text-anchor="middle" font-size="8.6" font-weight="700" fill="currentColor">∫ₐᵇ f(x) / [f(x)+f(a+b−x)] dx</text>
+  <text x="320" y="206" text-anchor="middle" font-size="9.2" font-weight="800" fill="currentColor">= (b − a) / 2</text>
+
+  <!-- Card 3: [0, 2a] Queen's & Periodic -->
+  <rect x="430" y="90" width="194" height="124" rx="9" fill="currentColor" fill-opacity="0.05" stroke="currentColor" stroke-width="1.5"/>
+  <rect x="430" y="90" width="194" height="24" rx="9" fill="currentColor" fill-opacity="0.09"/>
+  <text x="527" y="106" text-anchor="middle" font-size="9.8" font-weight="800" fill="currentColor">[0, 2a] QUEEN’S &amp; PERIODIC</text>
+  <text x="440" y="129" font-size="8.5" font-weight="700" fill="currentColor">• ∫₀²ᵃ f = ∫₀ᵃ [f(x) + f(2a−x)] dx</text>
+  <text x="440" y="146" font-size="8.3" fill="currentColor">  f(2a−x) = f(x) ⇒ 2∫₀ᵃ f(x) dx</text>
+  <text x="440" y="162" font-size="8.3" fill="currentColor">  f(2a−x) = −f(x) ⇒ 0!</text>
+  <line x1="440" y1="171" x2="614" y2="171" stroke="currentColor" stroke-width="0.7" stroke-opacity="0.3"/>
+  <text x="440" y="187" font-size="8.5" font-weight="800" fill="currentColor">• Periodic f(x + T) = f(x):</text>
+  <text x="440" y="203" font-size="8.5" font-weight="700" fill="currentColor">  ∫₀ⁿᵀ f(x) dx = n ∫₀ᵀ f(x) dx</text>
+
+  <!-- Bottom 3 Special JEE Templates -->
+  <rect x="16" y="228" width="194" height="120" rx="9" fill="currentColor" fill-opacity="0.05" stroke="currentColor" stroke-width="1.4"/>
+  <text x="113" y="247" text-anchor="middle" font-size="9.5" font-weight="800" fill="currentColor">WALLI’S FORMULA [0, π/2]</text>
+  <line x1="26" y1="254" x2="200" y2="254" stroke="currentColor" stroke-width="0.7" stroke-opacity="0.3"/>
+  <text x="113" y="272" text-anchor="middle" font-size="8.6" font-weight="700" fill="currentColor">∫₀^(π/2) sinᵐx cosⁿx dx</text>
+  <text x="113" y="290" text-anchor="middle" font-size="8.2" fill="currentColor">[(m−1)(m−3)⋯][(n−1)(n−3)⋯]</text>
+  <text x="113" y="304" text-anchor="middle" font-size="8.2" fill="currentColor">÷ [(m+n)(m+n−2)⋯] × K</text>
+  <text x="113" y="324" text-anchor="middle" font-size="8.3" font-weight="800" fill="currentColor">K = π/2 ONLY if BOTH m,n even</text>
+  <text x="113" y="338" text-anchor="middle" font-size="8.1" fill="currentColor" fill-opacity="0.8">(Otherwise K = 1)</text>
+
+  <rect x="223" y="228" width="194" height="120" rx="9" fill="currentColor" fill-opacity="0.05" stroke="currentColor" stroke-width="1.4"/>
+  <text x="320" y="247" text-anchor="middle" font-size="9.5" font-weight="800" fill="currentColor">LIMIT OF A SUM (RIEMANN)</text>
+  <line x1="233" y1="254" x2="407" y2="254" stroke="currentColor" stroke-width="0.7" stroke-opacity="0.3"/>
+  <text x="320" y="273" text-anchor="middle" font-size="8.6" font-weight="700" fill="currentColor">lim(n→∞) (1/n) Σ f(r/n)</text>
+  <text x="320" y="291" text-anchor="middle" font-size="8.8" font-weight="800" fill="currentColor">= ∫_α^β f(x) dx</text>
+  <text x="233" y="311" font-size="8.2" fill="currentColor">• Replace r/n → x,  1/n → dx</text>
+  <text x="233" y="326" font-size="8.2" fill="currentColor">• α = lim(r_min/n), β = lim(r_max/n)</text>
+  <text x="233" y="340" font-size="8.1" fill="currentColor" fill-opacity="0.8">• Split |g(x)| &amp; [x] at critical pts!</text>
+
+  <rect x="430" y="228" width="194" height="120" rx="9" fill="currentColor" fill-opacity="0.06" stroke="currentColor" stroke-width="1.4"/>
+  <text x="527" y="247" text-anchor="middle" font-size="9.5" font-weight="800" fill="currentColor">NEWTON–LEIBNIZ RULE</text>
+  <line x1="440" y1="254" x2="614" y2="254" stroke="currentColor" stroke-width="0.7" stroke-opacity="0.3"/>
+  <text x="527" y="273" text-anchor="middle" font-size="8.6" font-weight="700" fill="currentColor">d/dx ∫_{g(x)}^{h(x)} f(t) dt =</text>
+  <text x="527" y="292" text-anchor="middle" font-size="8.8" font-weight="800" fill="currentColor">f(h(x))·h'(x) − f(g(x))·g'(x)</text>
+  <text x="440" y="313" font-size="8.2" fill="currentColor">• Use inside 0/0 L’Hôpital limits</text>
+  <text x="440" y="328" font-size="8.2" fill="currentColor">• Use to convert integral eq → ODE</text>
+  <text x="440" y="341" font-size="8.1" font-weight="700" fill="currentColor">• Trap: PULL x out of f(x,t) first!</text>
 </svg>`
   }
 };
