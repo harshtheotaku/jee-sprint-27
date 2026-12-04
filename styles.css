@@ -6180,3 +6180,109 @@ textarea:focus-visible,
 .reduce-motion .deck-card:hover {
   transform: none !important;
 }
+
+/* ==================== UX WAVE J: FROSTED TOASTS, COMPACT FORMULA GRID & CUSTOM THEME HARMONY ==================== */
+html {
+  scroll-behavior: smooth;
+}
+.reduce-motion,
+.reduce-motion * {
+  scroll-behavior: auto !important;
+}
+
+@keyframes toastSlideUp {
+  from { opacity: 0; transform: translate(-50%, 10px) scale(0.97); }
+  to { opacity: 1; transform: translate(-50%, 0) scale(1); }
+}
+.toast {
+  left: 50%;
+  right: auto;
+  transform: translateX(-50%);
+  backdrop-filter: blur(18px) saturate(160%);
+  -webkit-backdrop-filter: blur(18px) saturate(160%);
+  border: 1px solid var(--border-strong);
+  border-radius: 999px;
+  padding: 10px 18px;
+  max-width: min(92vw, 460px);
+  box-shadow: var(--shadow-lg);
+}
+.toast:not([hidden]) {
+  animation: toastSlideUp 0.2s cubic-bezier(0.22, 1, 0.36, 1);
+}
+@media (max-width: 860px) {
+  .toast {
+    bottom: 80px !important;
+    left: 50% !important;
+    right: auto !important;
+    width: max-content;
+    max-width: calc(100vw - 28px);
+  }
+}
+
+/* Formula Sheet Quick-Jump Index Strip & Compact 2-Col Cheat Sheet Grid */
+.fs-jump-strip {
+  display: flex;
+  gap: 6px;
+  overflow-x: auto;
+  -webkit-overflow-scrolling: touch;
+  scrollbar-width: none;
+  padding-top: 8px;
+  padding-bottom: 2px;
+}
+.fs-jump-strip::-webkit-scrollbar { display: none; }
+.fs-jump-chip {
+  flex: 0 0 auto;
+  padding: 4px 10px;
+  border-radius: 999px;
+  border: 1px solid var(--border);
+  background: var(--surface-subtle);
+  color: var(--ink-secondary);
+  font-size: 11px;
+  font-weight: 600;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: background 0.14s ease, color 0.14s ease, border-color 0.14s ease;
+}
+.fs-jump-chip:hover {
+  border-color: var(--border-strong);
+  color: var(--ink);
+  background: var(--surface);
+}
+.fs-ncert-list.is-compact {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+}
+.fs-ncert-list.is-compact .fs-ncert-card {
+  padding: 14px 16px;
+}
+.fs-ncert-list.is-compact .fs-ncert-eq {
+  font-size: 14px;
+  padding: 8px 10px;
+}
+@media (max-width: 860px) {
+  .fs-ncert-list.is-compact {
+    grid-template-columns: 1fr;
+  }
+}
+
+/* Custom Theme Harmony on Mobile Bottom Bar & Ambient Hero */
+[data-custom-palette="true"] .hero-banner {
+  background-image:
+    radial-gradient(560px 240px at 94% -12%, var(--brand-soft), transparent 72%),
+    linear-gradient(135deg, var(--surface) 0%, var(--surface-subtle) 100%);
+}
+[data-custom-palette="true"] .mb-tab.active {
+  color: var(--primary);
+  background: var(--brand-soft);
+}
+[data-custom-palette="true"] .countdown-pill:hover {
+  border-color: var(--primary);
+}
+.countdown-pill {
+  transition: border-color 0.16s ease, transform 0.16s ease, background 0.16s ease;
+}
+.countdown-pill:hover {
+  border-color: var(--border-strong);
+  transform: translateY(-1px);
+}

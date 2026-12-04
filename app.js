@@ -470,6 +470,7 @@ let ui = {
   // Formula Sheets (Clean NCERT Focus View)
   fsMode: 'browser',       // 'browser' | 'reader'
   fsActiveSheetId: null,
+  fsCompact: false,
   notesSubject: 'all',
   notesScope: 'all63',     // 'all63' | 'master'
   notesSearch: '',
@@ -3402,6 +3403,7 @@ function renderFormulaFocusReader() {
         <div class="fs-focus-actions">
           ${items.length >= 4 ? `<button class="btn btn-primary btn-sm" id="fsQuizSheetBtn" type="button">⚡ Quiz This Sheet (${Math.min(10, items.length)} Qs)</button>` : ''}
           <button class="btn btn-secondary btn-sm" id="fsReaderBlurBtn">${ui.blurMode ? 'Recall Blur: ON' : 'Recall Blur: OFF'}</button>
+          <button class="btn btn-secondary btn-sm" id="fsCompactBtn" type="button">${ui.fsCompact ? 'View: Compact Grid' : 'View: Spacious'}</button>
           ${sheet.syllabusId ? `<button class="btn btn-secondary btn-sm" onclick="window.__openShortNote('${sheet.syllabusId}')">Short Notes</button>` : ''}
           ${sheet.syllabusId ? `<button class="btn btn-secondary btn-sm" onclick="window.__openChapterDeck('${sheet.syllabusId}', false)">Flashcards</button>` : ''}
           ${sheet.syllabusId ? `<button class="btn btn-secondary btn-sm" id="fsReaderRevBtn">${cs?.lastRevised === todayISO() ? '✓ Revised Today' : '✓ Mark Revised'}</button>` : ''}
@@ -3412,14 +3414,17 @@ function renderFormulaFocusReader() {
             <input type="search" id="fsInSheetSearch" class="field-input" placeholder="${isHi() ? 'इस शीट में सूत्र या अभिक्रिया खोजें...' : 'Filter formulas or reactions inside this sheet...'}" autocomplete="off" />
             <span class="pill-muted" id="fsInSheetCount">${items.length} / ${items.length}</span>
           </div>
+          <div class="fs-jump-strip" aria-label="Jump to formula">
+            ${items.map((it, fi) => `<button type="button" class="fs-jump-chip" data-fs-jump="fsCard-${fi}">${escapeHTML(String(it.label || '').slice(0, 28))}</button>`).join('')}
+          </div>
         ` : ''}
       </div>
 
-      <div class="fs-ncert-list">
-        ${items.map(it => {
+      <div class="fs-ncert-list ${ui.fsCompact ? 'is-compact' : ''}">
+        ${items.map((it, fi) => {
           const starred = !!state.bookmarks[it.key];
           return `
-            <article class="fs-ncert-card">
+            <article class="fs-ncert-card" id="fsCard-${fi}">
               <div class="fs-ncert-top">
                 <span class="fs-ncert-label">${escapeHTML(it.label)}</span>
                 <div class="fs-hover-actions">
@@ -3462,6 +3467,16 @@ function renderFormulaFocusReader() {
     ui.blurMode = !ui.blurMode;
     document.body.classList.toggle('blur-mode', ui.blurMode);
     renderFormulaFocusReader();
+  });
+  document.getElementById('fsCompactBtn')?.addEventListener('click', () => {
+    ui.fsCompact = !ui.fsCompact;
+    renderFormulaFocusReader();
+  });
+  el.querySelectorAll('[data-fs-jump]').forEach(chip => {
+    chip.addEventListener('click', () => {
+      const target = document.getElementById(chip.dataset.fsJump);
+      if (target) target.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    });
   });
   document.getElementById('fsQuizSheetBtn')?.addEventListener('click', () => {
     launchFormulaSheetQuiz(sheet, items);
