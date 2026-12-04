@@ -135,6 +135,13 @@
 
       <!-- Persistent Study / Mock Timer -->
       <div class="timer-widget">
+        <div class="sidebar-goal-wrap" id="sidebarDailyGoal" title="Today's logged study time vs daily goal">
+          <div class="sidebar-goal-row">
+            <span>Today's Goal</span>
+            <strong id="sidebarGoalText">0m / 7h</strong>
+          </div>
+          <div class="sidebar-goal-track"><div class="sidebar-goal-fill" id="sidebarGoalFill" style="width:0%"></div></div>
+        </div>
         <div class="timer-header">
           <span class="timer-title" id="timerModeLabel" data-i18n="focusSprint">Focus Sprint</span>
           <div class="timer-presets">
@@ -202,6 +209,9 @@
             </div>
           </div>
         </div>
+
+        <!-- 10-Second Welcome & Quick-Start Card (auto-hides once plan created or dismissed) -->
+        <div class="welcome-setup-card" id="welcomeSetupBanner" hidden></div>
 
         <!-- Continue Where You Left Off (Smart Recent Activity Strip) -->
         <div class="continue-strip" id="continueStudyStrip" hidden></div>
@@ -559,14 +569,14 @@
               <p class="subtitle" id="pyqBankSubtitle">Verified NTA JEE Main previous year questions tagged with exact shift, date &amp; year — plus optional speed drills.</p>
             </div>
             <div class="header-actions">
-              <div class="segmented" id="pyqBankModeToggle">
-                <button class="seg-btn active" data-bank="verified">Verified NTA PYQs</button>
-                <button class="seg-btn" data-bank="nvt">Integer NVT (100)</button>
-                <button class="seg-btn" data-bank="statements">Statement I/II &amp; A-R</button>
-                <button class="seg-btn" data-bank="match">Match List (60)</button>
-                <button class="seg-btn" data-bank="chains">Organic Chains (40)</button>
-                <button class="seg-btn" data-bank="ncert">NCERT Drills</button>
-                <button class="seg-btn" data-bank="drills">Extra Drills</button>
+              <div class="segmented pyq-mode-rail" id="pyqBankModeToggle">
+                <button class="seg-btn active" data-bank="verified">Verified PYQs <span class="mode-cnt">2.1k</span></button>
+                <button class="seg-btn" data-bank="nvt">Integer NVT <span class="mode-cnt">100</span></button>
+                <button class="seg-btn" data-bank="statements">Statement &amp; A-R <span class="mode-cnt">150</span></button>
+                <button class="seg-btn" data-bank="match">Match List <span class="mode-cnt">60</span></button>
+                <button class="seg-btn" data-bank="chains">Organic Chains <span class="mode-cnt">40</span></button>
+                <button class="seg-btn" data-bank="ncert">NCERT Drills <span class="mode-cnt">110</span></button>
+                <button class="seg-btn" data-bank="drills">Speed Drills</button>
               </div>
               <span class="fc-stats" id="pyqOverallStats">0 solved · 0% acc</span>
             </div>

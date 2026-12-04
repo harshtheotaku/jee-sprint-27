@@ -5589,3 +5589,176 @@ body.blur-mode .fs-ncert-eq:not(.revealed) {
 .sn-section-folded > :not(.card-head):not(.lab-head):not(.sn-compare-head) {
   display: none !important;
 }
+
+/* ==================== UX WAVE C: QUICK-START, DAILY GOAL, TOUCH RAIL & SWIPE ==================== */
+.sidebar-goal-wrap {
+  margin-bottom: 10px;
+  padding-bottom: 10px;
+  border-bottom: 1px solid var(--border);
+}
+.sidebar-goal-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  font-size: 11px;
+  color: var(--ink-secondary);
+  margin-bottom: 5px;
+}
+.sidebar-goal-row strong {
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 11px;
+  color: var(--ink);
+  font-weight: 700;
+}
+.sidebar-goal-track {
+  height: 5px;
+  border-radius: 999px;
+  background: var(--surface-subtle);
+  overflow: hidden;
+  border: 1px solid var(--border);
+}
+.sidebar-goal-fill {
+  height: 100%;
+  background: var(--primary);
+  border-radius: 999px;
+  transition: width 0.25s ease;
+}
+
+.welcome-setup-card {
+  margin: 14px 0 4px;
+  padding: 18px 20px;
+  background: var(--surface);
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow-xs);
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+.welcome-setup-top {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 12px;
+}
+.welcome-setup-top h3 {
+  font-size: 15px;
+  font-weight: 700;
+  color: var(--ink);
+  margin: 0 0 3px;
+}
+.welcome-setup-top p {
+  font-size: 12.5px;
+  color: var(--ink-secondary);
+  margin: 0;
+}
+.welcome-setup-controls {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 14px;
+}
+.welcome-ctrl-group {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  flex-wrap: wrap;
+}
+.welcome-ctrl-label {
+  font-size: 11.5px;
+  font-weight: 600;
+  color: var(--ink-secondary);
+}
+.welcome-pill {
+  padding: 5px 11px;
+  border-radius: 999px;
+  border: 1px solid var(--border);
+  background: var(--surface-subtle);
+  color: var(--ink-secondary);
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background 0.14s ease, color 0.14s ease, border-color 0.14s ease;
+}
+.welcome-pill.active {
+  background: var(--primary);
+  color: var(--primary-ink);
+  border-color: var(--primary);
+}
+.welcome-setup-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+  margin-left: auto;
+}
+@media (max-width: 760px) {
+  .welcome-setup-actions { margin-left: 0; width: 100%; }
+}
+
+/* PYQ Mode Bar Count Badges + Smooth Mobile Touch Rail */
+.mode-cnt {
+  display: inline-block;
+  margin-left: 4px;
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 10px;
+  font-weight: 700;
+  opacity: 0.72;
+}
+.seg-btn.active .mode-cnt {
+  opacity: 0.92;
+}
+@media (max-width: 860px) {
+  .pyq-mode-rail {
+    flex-wrap: nowrap !important;
+    overflow-x: auto;
+    -webkit-overflow-scrolling: touch;
+    scrollbar-width: none;
+    max-width: 100%;
+    scroll-snap-type: x proximity;
+  }
+  .pyq-mode-rail::-webkit-scrollbar { display: none; }
+  .pyq-mode-rail .seg-btn {
+    flex: 0 0 auto;
+    white-space: nowrap;
+    scroll-snap-align: start;
+  }
+}
+
+/* Flashcard Swipe Corner Preview Pills */
+.fc-card { position: relative; }
+.fc-swipe-pill {
+  position: absolute;
+  top: 14px;
+  padding: 5px 12px;
+  border-radius: 999px;
+  font-size: 11.5px;
+  font-weight: 700;
+  letter-spacing: 0.03em;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.14s ease, transform 0.14s ease;
+  z-index: 5;
+}
+.fc-swipe-pill.left {
+  left: 16px;
+  background: #D70015;
+  color: #FFFFFF;
+  transform: translateY(-4px);
+}
+.fc-swipe-pill.right {
+  right: 16px;
+  background: #248A3D;
+  color: #FFFFFF;
+  transform: translateY(-4px);
+}
+.fc-card.swipe-again .fc-swipe-pill.left,
+.fc-card.swipe-good .fc-swipe-pill.right {
+  opacity: 1;
+  transform: translateY(0);
+}
+
+/* Empty State 1-Tap Reset CTA */
+.empty-reset-btn {
+  margin-top: 12px;
+}

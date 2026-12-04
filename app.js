@@ -1130,6 +1130,22 @@ function logStudyActivity({ mins = 0, cards = 0, pyqs = 0, subject = null } = {}
     cur[subject] = (cur[subject] || 0) + mins;
   }
   state.studyLog[today] = cur;
+  updateSidebarDailyGoal();
+}
+
+function updateSidebarDailyGoal() {
+  const txtEl = document.getElementById('sidebarGoalText');
+  const fillEl = document.getElementById('sidebarGoalFill');
+  if (!txtEl || !fillEl) return;
+  const todayMins = (state.studyLog && state.studyLog[todayISO()]?.mins) || 0;
+  const targetHrs = Number(state.planner?.dailyHours || 7);
+  const targetMins = Math.max(60, targetHrs * 60);
+  const pct = Math.min(100, Math.round((todayMins / targetMins) * 100));
+  const hrs = Math.floor(todayMins / 60);
+  const rem = todayMins % 60;
+  const doneStr = hrs ? (rem ? `${hrs}h ${rem}m` : `${hrs}h`) : `${todayMins}m`;
+  txtEl.textContent = `${doneStr} / ${targetHrs}h`;
+  fillEl.style.width = `${pct}%`;
 }
 
 // ==================== FOCUS TIMER ====================
@@ -1343,9 +1359,84 @@ function renderDashboardTodayQueue() {
   });
 }
 
+function renderWelcomeSetupBanner() {
+  const banner = document.getElementById('welcomeSetupBanner');
+  if (!banner) return;
+  const hasTasks = (state.planner?.tasks || []).length > 0;
+  if (state.welcomeDismissed || hasTasks) {
+    banner.hidden = true;
+    return;
+  }
+  const weakSubj = state.planner?.weakSubject || 'chemistry';
+  const dailyHrs = Number(state.planner?.dailyHours || 6);
+  banner.hidden = false;
+  banner.innerHTML = `
+    <div class="welcome-setup-top">
+      <div>
+        <h3>${isHi() ? '10 सेकंड में अपनी JEE तैयारी सेट करें' : 'Personalize your JEE study plan in 10 seconds'}</h3>
+        <p>${isHi() ? 'अपना सबसे कमजोर विषय और दैनिक समय चुनें — हम तुरंत आपका 14-दिन का प्लान बना देंगे।' : 'Pick your weakest subject & daily study hours — we will build your 14-day schedule automatically.'}</p>
+      </div>
+      <button type="button" class="btn btn-ghost btn-sm" id="welcomeDismissBtn" title="Dismiss">${isHi() ? 'छोड़ें' : 'Skip'}</button>
+    </div>
+    <div class="welcome-setup-controls">
+      <div class="welcome-ctrl-group">
+        <span class="welcome-ctrl-label">${isHi() ? 'कमजोर विषय:' : 'Boost Subject:'}</span>
+        ${[
+          { k: 'physics', l: isHi() ? 'भौतिकी' : 'Physics' },
+          { k: 'chemistry', l: isHi() ? 'रसायन' : 'Chemistry' },
+          { k: 'maths', l: isHi() ? 'गणित' : 'Maths' }
+        ].map(s => `<button type="button" class="welcome-pill ${weakSubj === s.k ? 'active' : ''}" data-welcome-subj="${s.k}">${s.l}</button>`).join('')}
+      </div>
+      <div class="welcome-ctrl-group">
+        <span class="welcome-ctrl-label">${isHi() ? 'रोज़ाना:' : 'Daily Goal:'}</span>
+        ${[4, 6, 8, 10].map(h => `<button type="button" class="welcome-pill ${dailyHrs === h ? 'active' : ''}" data-welcome-hrs="${h}">${h}h</button>`).join('')}
+      </div>
+      <div class="welcome-setup-actions">
+        <button type="button" class="btn btn-secondary btn-sm" id="welcomeThemeBtn">${isHi() ? 'थीम चुनें' : 'Customize Theme'}</button>
+        <button type="button" class="btn btn-primary btn-sm" id="welcomeBuildPlanBtn">${isHi() ? '14-दिन प्लान बनाएँ →' : 'Build My 14-Day Plan →'}</button>
+      </div>
+    </div>
+  `;
+
+  banner.querySelectorAll('[data-welcome-subj]').forEach(btn => {
+    btn.addEventListener('click', () => {
+      if (!state.planner) state.planner = { dailyHours: 6, weakSubject: 'chemistry', mode: 'high-roi', tasks: [] };
+      state.planner.weakSubject = btn.dataset.welcomeSubj;
+      saveState();
+      renderWelcomeSetupBanner();
+    });
+  });
+  banner.querySelectorAll('[data-welcome-hrs]').forEach(btn => {
+    btn.addEventListener('click', () => {
+      if (!state.planner) state.planner = { dailyHours: 6, weakSubject: 'chemistry', mode: 'high-roi', tasks: [] };
+      state.planner.dailyHours = Number(btn.dataset.welcomeHrs);
+      saveState();
+      updateSidebarDailyGoal();
+      renderWelcomeSetupBanner();
+    });
+  });
+  document.getElementById('welcomeThemeBtn')?.addEventListener('click', () => openThemeStudio());
+  document.getElementById('welcomeDismissBtn')?.addEventListener('click', () => {
+    state.welcomeDismissed = true;
+    saveState();
+    banner.hidden = true;
+  });
+  document.getElementById('welcomeBuildPlanBtn')?.addEventListener('click', async () => {
+    const btn = document.getElementById('welcomeBuildPlanBtn');
+    if (btn) { btn.disabled = true; btn.textContent = isHi() ? 'बना रहा है…' : 'Building…'; }
+    state.welcomeDismissed = true;
+    await generateAndSavePlan(true);
+    saveState();
+    renderDashboard();
+    showToast(isHi() ? 'आपका 14-दिन का अध्ययन प्लान तैयार है!' : 'Your personalized 14-day study plan is ready!');
+  });
+}
+
 function renderDashboard() {
+  renderWelcomeSetupBanner();
   renderContinueStrip();
   renderDashboardTodayQueue();
+  updateSidebarDailyGoal();
   const overall = computeSubjectStats();
   document.getElementById('kpiReadiness').textContent = `${overall.pct}%`;
   document.getElementById('kpiChaptersDone').textContent = isHi()
@@ -1893,7 +1984,15 @@ function renderShortNotesBrowser() {
 
   const grid = document.getElementById('snChapterGrid');
   if (!list.length) {
-    grid.innerHTML = `<div class="card empty-state">${isHi() ? 'इस फ़िल्टर में कोई शॉर्ट नोट्स नहीं मिले।' : 'No short notes match this filter.'}</div>`;
+    grid.innerHTML = `<div class="card empty-state"><div>${isHi() ? 'इस फ़िल्टर में कोई शॉर्ट नोट्स नहीं मिले।' : 'No short notes match this filter.'}</div><button type="button" class="btn btn-secondary btn-sm empty-reset-btn" id="snResetFiltersBtn">${isHi() ? 'फ़िल्टर रीसेट करें' : 'Reset Filters'}</button></div>`;
+    document.getElementById('snResetFiltersBtn')?.addEventListener('click', () => {
+      ui.snSubject = 'all'; ui.snStatus = 'all'; ui.snTier = 'all'; ui.snSearch = '';
+      document.querySelectorAll('#snSubjectFilter .seg-btn').forEach(b => b.classList.toggle('active', b.dataset.subject === 'all'));
+      const s1 = document.getElementById('snStatusFilter'); if (s1) s1.value = 'all';
+      const s2 = document.getElementById('snTierFilter'); if (s2) s2.value = 'all';
+      const qEl = document.getElementById('snSearch'); if (qEl) qEl.value = '';
+      renderShortNotesBrowser();
+    });
     return;
   }
 
@@ -2483,7 +2582,14 @@ function renderChapterDeckBrowser() {
 
   const grid = document.getElementById('fcChapterGrid');
   if (!decks.length) {
-    grid.innerHTML = `<div class="card empty-state">${isHi() ? 'कोई अध्याय डेक नहीं मिला।' : 'No chapter decks match your filter.'}</div>`;
+    grid.innerHTML = `<div class="card empty-state"><div>${isHi() ? 'कोई अध्याय डेक नहीं मिला।' : 'No chapter decks match your filter.'}</div><button type="button" class="btn btn-secondary btn-sm empty-reset-btn" id="fcResetFiltersBtn">${isHi() ? 'फ़िल्टर रीसेट करें' : 'Reset Filters'}</button></div>`;
+    document.getElementById('fcResetFiltersBtn')?.addEventListener('click', () => {
+      ui.fcSubject = 'all'; ui.fcTag = 'all'; ui.fcSearch = '';
+      document.querySelectorAll('#fcSubjectFilter .seg-btn').forEach(b => b.classList.toggle('active', b.dataset.subject === 'all'));
+      const tEl = document.getElementById('fcTagFilter'); if (tEl) tEl.value = 'all';
+      const qEl = document.getElementById('fcChapterSearch'); if (qEl) qEl.value = '';
+      renderFlashcardsBrowser();
+    });
     return;
   }
 
@@ -2674,6 +2780,8 @@ function renderFlashcardPlayer() {
 
   stage.innerHTML = `
     <div class="fc-card" id="activeFlashcard">
+      <span class="fc-swipe-pill left" aria-hidden="true">← ${t('fcAgain', 'Again')}</span>
+      <span class="fc-swipe-pill right" aria-hidden="true">${t('fcGood', 'Good')} →</span>
       <div>
         <div class="fc-card-meta">
           <div style="display:flex;gap:6px;align-items:center;flex-wrap:wrap;">
@@ -3109,7 +3217,14 @@ function renderNotes() {
   }
 
   if (!chapters.length && !masters.length) {
-    container.innerHTML = `<div class="card empty-state" style="grid-column:1/-1;">${isHi() ? 'कोई सूत्र नहीं मिला।' : 'No formula sheets match your search.'}</div>`;
+    container.innerHTML = `<div class="card empty-state" style="grid-column:1/-1;"><div>${isHi() ? 'कोई सूत्र नहीं मिला।' : 'No formula sheets match your search.'}</div><button type="button" class="btn btn-secondary btn-sm empty-reset-btn" id="fsResetFiltersBtn">${isHi() ? 'फ़िल्टर रीसेट करें' : 'Reset Filters'}</button></div>`;
+    document.getElementById('fsResetFiltersBtn')?.addEventListener('click', () => {
+      ui.notesSubject = 'all'; ui.notesSearch = ''; ui.bookmarkedOnly = false;
+      document.querySelectorAll('#notesSubjectFilter .seg-btn').forEach(b => b.classList.toggle('active', b.dataset.subject === 'all'));
+      const qEl = document.getElementById('notesSearch'); if (qEl) qEl.value = '';
+      const bmEl = document.getElementById('bookmarksOnlyToggle'); if (bmEl) bmEl.checked = false;
+      renderNotes();
+    });
     return;
   }
 
@@ -4420,7 +4535,14 @@ function renderSyllabus() {
   });
 
   if (!rows.length) {
-    tbody.innerHTML = `<tr><td colspan="6" class="empty-state">${isHi() ? 'कोई अध्याय नहीं मिला।' : 'No chapters match this filter.'}</td></tr>`;
+    tbody.innerHTML = `<tr><td colspan="6" class="empty-state"><div>${isHi() ? 'कोई अध्याय नहीं मिला।' : 'No chapters match this filter.'}</div><button type="button" class="btn btn-secondary btn-sm empty-reset-btn" id="sylResetFiltersBtn">${isHi() ? 'फ़िल्टर रीसेट करें' : 'Reset Filters'}</button></td></tr>`;
+    document.getElementById('sylResetFiltersBtn')?.addEventListener('click', () => {
+      ui.sylSubject = 'all'; ui.sylSmart = 'all'; ui.sylSearch = '';
+      document.querySelectorAll('#sylSubjectFilter .seg-btn').forEach(b => b.classList.toggle('active', b.dataset.subject === 'all'));
+      const smEl = document.getElementById('sylSmartFilter'); if (smEl) smEl.value = 'all';
+      const qEl = document.getElementById('sylSearch'); if (qEl) qEl.value = '';
+      renderSyllabus();
+    });
     return;
   }
 
@@ -4613,7 +4735,14 @@ function renderPyqBrowser() {
   });
 
   if (!list.length) {
-    grid.innerHTML = `<div class="card empty-state">${isHi() ? 'कोई अध्याय नहीं मिला।' : 'No chapters match this filter.'}</div>`;
+    grid.innerHTML = `<div class="card empty-state"><div>${isHi() ? 'कोई अध्याय नहीं मिला।' : 'No chapters match this filter.'}</div><button type="button" class="btn btn-secondary btn-sm empty-reset-btn" id="pyqResetFiltersBtn">${isHi() ? 'फ़िल्टर रीसेट करें' : 'Reset Filters'}</button></div>`;
+    document.getElementById('pyqResetFiltersBtn')?.addEventListener('click', () => {
+      ui.pyqSubject = 'all'; ui.pyqTier = 'all'; ui.pyqSearch = '';
+      document.querySelectorAll('#pyqSubjectFilter .seg-btn').forEach(b => b.classList.toggle('active', b.dataset.subject === 'all'));
+      const tEl = document.getElementById('pyqTierFilter'); if (tEl) tEl.value = 'all';
+      const qEl = document.getElementById('pyqChapterSearch'); if (qEl) qEl.value = '';
+      renderPyqChapterBrowser();
+    });
     return;
   }
 
