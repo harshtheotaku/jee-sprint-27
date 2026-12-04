@@ -7168,13 +7168,14 @@ async function startChapterTimedCbt(chapterId) {
 }
 
 // ==================== MODALS ====================
-function openModal(html) {
+function openModal(html, opts = {}) {
   const backdrop = document.getElementById('modalBackdrop');
   const content = document.getElementById('modalContent');
+  content.classList.toggle('modal-wide', !!opts.wide);
   content.innerHTML = html;
   backdrop.hidden = false;
   pushNavHistory(false, 'modal');
-  content.querySelector('input, textarea, select')?.focus();
+  if (!opts.noAutoFocus) content.querySelector('input, textarea, select')?.focus();
 }
 function closeModal(silent = false) {
   const bd = document.getElementById('modalBackdrop');
@@ -7482,6 +7483,7 @@ function showQuickJumpModal() {
     { id: 'fix', title: '↺ Launch "Fix My Mistakes" Auto-CBT', meta: 'Targeted timed test from your wrong Qs & weak chapters', keys: 'fix mistakes error cbt wrong' },
     { id: 'theme', title: 'Theme & Appearance Studio (24 Presets + Custom Colours)', meta: 'Dark/Light presets, live Background/Surface/Text/Accent hex pickers, text size & corners', keys: 'theme dark light color colour custom appearance nord gruvbox mocha midnight' },
     { id: 'constants', title: 'Physical Constants & Universal Values (K)', meta: 'Instant lookup for h, c, G, kB, R, ε₀, μ₀, e, NA, F & conversions', keys: 'constants physical values planck boltzmann rydberg gas constant k' },
+    { id: 'periodic', title: 'Interactive JEE Periodic Table & NCERT Traps (P)', meta: 'All 118 elements · Electronic configs, oxidation states & IE/EA/Radius anomalies', keys: 'periodic table elements chemistry d block f block lanthanoid anomalies p' },
     { id: 'zen', title: 'Toggle Zen Focus Mode ([)', meta: 'Collapse or expand desktop sidebar for distraction-free reading width', keys: 'zen focus sidebar collapse hide full width' }
   ];
 
@@ -7622,6 +7624,7 @@ function showQuickJumpModal() {
       else if (id === 'fix') launchFixMyMistakesCbt();
       else if (id === 'theme') showThemeStudio();
       else if (id === 'constants') showConstantsModal();
+      else if (id === 'periodic') showPeriodicTableModal();
       else if (id === 'zen') toggleZenSidebar();
       return;
     }
@@ -8313,6 +8316,7 @@ function bindEvents() {
         return;
       }
       if ((e.key === 'k' || e.key === 'K') && !cbt) { e.preventDefault(); showConstantsModal(); return; }
+      if ((e.key === 'p' || e.key === 'P') && !cbt && document.getElementById('modalBackdrop')?.hidden) { e.preventDefault(); showPeriodicTableModal(); return; }
       if (e.key === '?' && !cbt) { e.preventDefault(); showShortcutsModal(); return; }
       if (e.key === 'r' || e.key === 'R') {
         const inExam = !!cbt || (ui.view === 'pyq' && (ui.pyqMode === 'runner' || ui.pyqBank === 'nvt'));
@@ -8381,6 +8385,10 @@ function bindEvents() {
   document.getElementById('ambientNoiseBtn')?.addEventListener('click', cycleAmbientNoise);
   document.getElementById('zenSidebarReopenBtn')?.addEventListener('click', toggleZenSidebar);
   document.getElementById('floatingTimerPill')?.addEventListener('click', toggleTimer);
+  document.getElementById('periodicFabBtn')?.addEventListener('click', () => {
+    if (cbt) { showToast('Periodic Table is disabled during live CBT mocks.'); return; }
+    showPeriodicTableModal();
+  });
   document.getElementById('constantsFabBtn')?.addEventListener('click', () => {
     if (cbt) { showToast('Constants sheet is disabled during live CBT mocks.'); return; }
     showConstantsModal();
@@ -8469,6 +8477,138 @@ function showConstantsModal() {
   renderMath(document.getElementById('modalContent'));
 }
 
+let _periodicMod = null;
+async function showPeriodicTableModal() {
+  if (!_periodicMod) {
+    openModal(`<div class="empty-state" style="padding:28px;">Loading 118-element JEE Periodic Table…</div>`, { wide: true, noAutoFocus: true });
+    _periodicMod = await import('./data/periodic_table.js');
+  }
+  const { PERIODIC_ELEMENTS, JEE_PERIODIC_TRENDS } = _periodicMod;
+  let activeZ = 24; // Start on Chromium (famous JEE exception!)
+  let blockFilter = 'all'; // 'all' | 's' | 'p' | 'd' | 'f' | 'trap'
+  let searchQ = '';
+
+  const renderPt = () => {
+    const q = searchQ.trim().toLowerCase();
+    const matches = (el) => {
+      if (blockFilter === 'trap' && !el.isTrap) return false;
+      if (['s', 'p', 'd', 'f'].includes(blockFilter) && el.block !== blockFilter) return false;
+      if (q && !`${el.z} ${el.sym} ${el.name} ${el.cfg} ${el.jee}`.toLowerCase().includes(q)) return false;
+      return true;
+    };
+    const sel = PERIODIC_ELEMENTS.find(e => e.z === activeZ) || PERIODIC_ELEMENTS[0];
+    const mainRows = [];
+    for (let p = 1; p <= 7; p++) {
+      for (let g = 1; g <= 18; g++) {
+        const el = PERIODIC_ELEMENTS.find(e => e.period === p && e.group === g);
+        if (el) {
+          const hit = matches(el);
+          mainRows.push(`<button type="button" class="pt-tile blk-${el.block} ${el.z === sel.z ? 'selected' : ''} ${el.isTrap ? 'is-trap' : ''} ${hit ? '' : 'dim'}" data-pt-z="${el.z}" title="${el.z} ${el.name} (${el.mass})">
+            <span class="pt-z">${el.z}</span>
+            <strong class="pt-sym">${el.sym}</strong>
+            <span class="pt-nm">${el.name.slice(0, 6)}</span>
+          </button>`);
+        } else {
+          mainRows.push(`<span class="pt-gap" aria-hidden="true"></span>`);
+        }
+      }
+    }
+    const lanth = PERIODIC_ELEMENTS.filter(e => e.z >= 58 && e.z <= 71);
+    const actin = PERIODIC_ELEMENTS.filter(e => e.z >= 90 && e.z <= 103);
+    const fRow = (lbl, list) => `
+      <div class="pt-f-row">
+        <span class="pt-f-lbl">${lbl}</span>
+        ${list.map(el => {
+          const hit = matches(el);
+          return `<button type="button" class="pt-tile blk-f ${el.z === sel.z ? 'selected' : ''} ${el.isTrap ? 'is-trap' : ''} ${hit ? '' : 'dim'}" data-pt-z="${el.z}" title="${el.z} ${el.name}">
+            <span class="pt-z">${el.z}</span>
+            <strong class="pt-sym">${el.sym}</strong>
+            <span class="pt-nm">${el.name.slice(0, 6)}</span>
+          </button>`;
+        }).join('')}
+      </div>
+    `;
+
+    const root = document.getElementById('ptModalRoot');
+    const inner = `
+      <div id="ptModalRoot" class="pt-shell">
+        <div class="pt-top-bar">
+          <div>
+            <h2 style="margin:0 0 2px;">${isHi() ? 'JEE इंटरैक्टिव आवर्त सारणी (118 तत्व + NCERT अपवाद)' : 'Interactive JEE Periodic Table (118 Elements + NCERT Traps)'}</h2>
+            <p class="subtitle" style="margin:0;">Tap any element for config, oxidation states &amp; JEE exceptions · Press <kbd>P</kbd> anytime.</p>
+          </div>
+          <button type="button" class="btn btn-ghost btn-sm" id="ptCloseBtn">✕</button>
+        </div>
+
+        <div class="pt-inspector">
+          <div class="pt-insp-badge">
+            <span class="pt-insp-z">Z = ${sel.z}</span>
+            <strong class="pt-insp-sym">${sel.sym}</strong>
+            <span class="pt-insp-mass">${sel.mass} u</span>
+          </div>
+          <div class="pt-insp-info">
+            <div style="display:flex;align-items:center;gap:7px;flex-wrap:wrap;margin-bottom:4px;">
+              <strong style="font-size:16px;">${escapeHTML(sel.name)}</strong>
+              <span class="tag tier2">${sel.block}-block · Grp ${sel.group || 'f'} · Per ${sel.period}</span>
+              ${sel.isTrap ? `<span class="tag tier1">★ JEE Exception</span>` : ''}
+            </div>
+            <div class="pt-insp-meta">
+              <span><strong>Config:</strong> ${escapeHTML(sel.cfg)}</span>
+              <span><strong>Oxidation:</strong> ${escapeHTML(sel.ox)}</span>
+              <span><strong>EN:</strong> ${escapeHTML(sel.en)}</span>
+            </div>
+            <div class="pt-insp-jee">${escapeHTML(sel.jee)}</div>
+          </div>
+        </div>
+
+        <div class="pt-controls">
+          <div class="segmented" id="ptBlockSeg">
+            <button type="button" class="seg-btn ${blockFilter === 'all' ? 'active' : ''}" data-pt-blk="all">All (118)</button>
+            <button type="button" class="seg-btn ${blockFilter === 'trap' ? 'active' : ''}" data-pt-blk="trap">★ JEE Exceptions</button>
+            <button type="button" class="seg-btn ${blockFilter === 's' ? 'active' : ''}" data-pt-blk="s">s-block</button>
+            <button type="button" class="seg-btn ${blockFilter === 'p' ? 'active' : ''}" data-pt-blk="p">p-block</button>
+            <button type="button" class="seg-btn ${blockFilter === 'd' ? 'active' : ''}" data-pt-blk="d">d-block</button>
+            <button type="button" class="seg-btn ${blockFilter === 'f' ? 'active' : ''}" data-pt-blk="f">f-block</button>
+          </div>
+          <input type="search" id="ptSearchInp" class="field-input" style="height:34px;font-size:12.5px;min-width:190px;" value="${escapeHTML(searchQ)}" placeholder="Search Cr, 24, lanthanoid..." />
+        </div>
+
+        <div class="pt-scroll-wrap">
+          <div class="pt-grid">${mainRows.join('')}</div>
+          <div class="pt-f-wrap">
+            ${fRow('4f · Ln', lanth)}
+            ${fRow('5f · An', actin)}
+          </div>
+        </div>
+
+        <div class="pt-trends-grid">
+          ${JEE_PERIODIC_TRENDS.map(tr => `<div class="pt-trend-chip"><strong>${escapeHTML(tr.label)}:</strong> ${escapeHTML(tr.text)}</div>`).join('')}
+        </div>
+      </div>
+    `;
+    if (root) root.outerHTML = inner;
+    else openModal(inner, { wide: true, noAutoFocus: true });
+
+    const host = document.getElementById('ptModalRoot');
+    host?.querySelector('#ptCloseBtn')?.addEventListener('click', () => closeModal());
+    host?.querySelectorAll('[data-pt-z]').forEach(btn => {
+      btn.addEventListener('click', () => { activeZ = Number(btn.dataset.ptZ); renderPt(); });
+    });
+    host?.querySelectorAll('[data-pt-blk]').forEach(btn => {
+      btn.addEventListener('click', () => { blockFilter = btn.dataset.ptBlk; renderPt(); });
+    });
+    const sInp = host?.querySelector('#ptSearchInp');
+    sInp?.addEventListener('input', (e) => {
+      searchQ = e.target.value;
+      const pos = sInp.selectionStart;
+      renderPt();
+      const nextInp = document.getElementById('ptSearchInp');
+      if (nextInp) { nextInp.focus(); try { nextInp.setSelectionRange(pos, pos); } catch {} }
+    });
+  };
+  renderPt();
+}
+
 function showShortcutsModal() {
   const rows = [
     ['Quick Jump (Chapters, Labs, Tools)', '⌘K / Ctrl+K'],
@@ -8476,10 +8616,11 @@ function showShortcutsModal() {
     ['Quick Flip Dark / Light Mode', 'D'],
     ['Zen Focus Mode (Collapse Sidebar)', '['],
     ['Physical Constants Reference', 'K'],
+    ['Interactive JEE Periodic Table', 'P'],
     ['Exam-Hall Rough Sheet (CBT / PYQ / NVT)', 'R'],
     ['CBT: Pick Option A–D', 'A–D / 1–4'],
     ['CBT: Save & Next / Mark Review', 'Enter / M'],
-    ['PYQ Runner: Answer / Prev & Next / Save', 'A–D / ← → / B'],
+    ['PYQ Runner: Select / Submit / Save', 'A–D / Enter / B'],
     ['Flashcards: Flip / Rate 1–4', 'Space / 1–4'],
     ['Flashcards: Star / Undo', 'S / Z'],
     ['Exam-Eve Cram: Reveal / Lock / Again', 'Space / G / A'],

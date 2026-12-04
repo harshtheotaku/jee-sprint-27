@@ -6635,3 +6635,178 @@ html {
 .pyq-num-pill.exam-ans.active {
   box-shadow: 0 0 0 2px var(--surface), 0 0 0 4px var(--primary);
 }
+
+/* ==================== UX WAVE Q: INTERACTIVE JEE PERIODIC TABLE MODAL ==================== */
+.modal.modal-wide {
+  max-width: min(96vw, 1040px);
+  padding: 20px 22px;
+  max-height: 92vh;
+  overflow-y: auto;
+}
+.pt-shell {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+.pt-top-bar {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 10px;
+}
+.pt-inspector {
+  display: flex;
+  align-items: stretch;
+  gap: 14px;
+  padding: 12px 14px;
+  border-radius: 14px;
+  background: var(--surface-subtle);
+  border: 1px solid var(--border-strong);
+  flex-wrap: wrap;
+}
+.pt-insp-badge {
+  flex: 0 0 82px;
+  border-radius: 12px;
+  background: var(--primary);
+  color: var(--primary-ink);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: 8px 6px;
+  font-family: 'JetBrains Mono', monospace;
+}
+.pt-insp-z { font-size: 10px; opacity: 0.78; font-weight: 700; }
+.pt-insp-sym { font-size: 28px; line-height: 1.05; font-weight: 800; }
+.pt-insp-mass { font-size: 10px; opacity: 0.78; }
+.pt-insp-info {
+  flex: 1;
+  min-width: 220px;
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+.pt-insp-meta {
+  display: flex;
+  gap: 14px;
+  flex-wrap: wrap;
+  font-size: 12px;
+  color: var(--ink-secondary);
+  font-family: 'JetBrains Mono', monospace;
+}
+.pt-insp-meta strong { color: var(--ink); font-family: inherit; }
+.pt-insp-jee {
+  font-size: 12.5px;
+  color: var(--ink);
+  line-height: 1.48;
+}
+.pt-controls {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+.pt-scroll-wrap {
+  overflow-x: auto;
+  -webkit-overflow-scrolling: touch;
+  padding-bottom: 4px;
+}
+.pt-grid {
+  display: grid;
+  grid-template-columns: repeat(18, minmax(46px, 1fr));
+  gap: 4px;
+  min-width: 860px;
+}
+.pt-tile {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: 4px 2px;
+  min-height: 46px;
+  border-radius: 8px;
+  border: 1px solid var(--border);
+  background: var(--surface);
+  color: var(--ink);
+  cursor: pointer;
+  transition: transform 0.1s ease, border-color 0.12s ease, opacity 0.14s ease, background 0.12s ease;
+}
+.pt-tile:hover {
+  border-color: var(--primary);
+  transform: translateY(-1px);
+  z-index: 2;
+}
+.pt-tile.selected {
+  background: var(--primary);
+  color: var(--primary-ink);
+  border-color: var(--primary);
+}
+.pt-tile.is-trap::after {
+  content: '★';
+  position: absolute;
+  top: 2px;
+  right: 3px;
+  font-size: 8px;
+  opacity: 0.78;
+}
+.pt-tile.dim { opacity: 0.2; }
+.pt-tile.blk-s { background: var(--surface-subtle); }
+.pt-tile.blk-d { border-color: var(--border-strong); }
+.pt-tile.blk-f { border-style: dashed; }
+.pt-tile.selected.blk-s,
+.pt-tile.selected.blk-d,
+.pt-tile.selected.blk-f {
+  background: var(--primary);
+  border-style: solid;
+}
+.pt-z {
+  position: absolute;
+  top: 2px;
+  left: 4px;
+  font-size: 8.5px;
+  font-family: 'JetBrains Mono', monospace;
+  opacity: 0.65;
+}
+.pt-sym { font-size: 13.5px; font-weight: 700; line-height: 1.1; margin-top: 4px; }
+.pt-nm { font-size: 8px; opacity: 0.68; overflow: hidden; text-overflow: ellipsis; max-width: 100%; }
+.pt-f-wrap {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  margin-top: 8px;
+  min-width: 860px;
+}
+.pt-f-row {
+  display: grid;
+  grid-template-columns: 96px repeat(14, minmax(46px, 1fr));
+  gap: 4px;
+  align-items: center;
+}
+.pt-f-lbl {
+  font-size: 10.5px;
+  font-weight: 700;
+  color: var(--ink-secondary);
+  font-family: 'JetBrains Mono', monospace;
+  text-align: right;
+  padding-right: 6px;
+}
+.pt-trends-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+}
+.pt-trend-chip {
+  padding: 8px 11px;
+  border-radius: 10px;
+  background: var(--surface-subtle);
+  border: 1px solid var(--border);
+  font-size: 11.5px;
+  color: var(--ink-secondary);
+  line-height: 1.45;
+}
+.pt-trend-chip strong { color: var(--ink); }
+@media (max-width: 680px) {
+  .pt-trends-grid { grid-template-columns: 1fr; }
+}
