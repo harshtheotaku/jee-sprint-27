@@ -1,12 +1,13 @@
 // JEE Sprint '27 — Offline-First PWA Service Worker
 // Network-first for app shell & ES modules (fresh deploys show instantly when online,
 // full offline fallback when disconnected); cache-first for KaTeX & fonts.
-const CACHE_NAME = 'jee-sprint-27-v9';
+const CACHE_NAME = 'jee-sprint-27-v10';
 const CORE_ASSETS = [
   './',
   './index.html',
   './styles.css',
   './app.js',
+  './theme_studio.js',
   './sync.js',
   './planner.js',
   './manifest.json',

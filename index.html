@@ -143,8 +143,11 @@
       </div>
 
       <div class="sidebar-footer sidebar-footer-2">
-        <button class="icon-action" id="themeToggleBtn" title="Toggle Dark / Light Theme">
-          <svg class="ico-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M4.93 4.93l1.41 1.41m11.32 11.32 1.41 1.41M2 12h2m16 0h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"/></svg>
+        <button class="icon-action" id="themeToggleBtn" type="button" title="Customise Theme &amp; Appearance">
+          <span class="theme-swatch-pair" aria-hidden="true">
+            <i class="theme-swatch-dot" id="themeSwatchBg"></i>
+            <i class="theme-swatch-dot acc" id="themeSwatchAcc"></i>
+          </span>
           <span data-i18n="theme">Theme</span>
         </button>
         <button class="icon-action sync-action" id="cloudSyncBtn" type="button" title="Automatic Cloud Sync">

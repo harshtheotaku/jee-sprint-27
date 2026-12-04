@@ -1,6 +1,7 @@
 import { SYLLABUS_DATA } from './data/syllabus.js';
 import { UI_TEXT, CHAPTER_HI, FORMULA_SHEETS_HI, PORTALS_HI } from './data/i18n.js';
 import { loadChapterPyqs } from './data/pyq/engine.js';
+import { DEFAULT_THEME_CONFIG, applyThemeConfig, openThemeStudioModal } from './theme_studio.js';
 import {
   initAutoSync,
   scheduleCloudPush,
@@ -419,6 +420,7 @@ const ERROR_TYPES = [
 function defaultState() {
   return {
     theme: 'light',
+    themeConfig: { ...DEFAULT_THEME_CONFIG },
     lang: 'en',        // 'en' | 'hi'
     targetDate: '2027-01-22',
     syllabus: {},
@@ -775,8 +777,37 @@ function getChapterState(id) {
 }
 
 // ==================== NAVIGATION & THEME ====================
+function getNormalizedThemeConfig() {
+  const mode = state.themeConfig?.mode || (state.theme === 'dark' ? 'dark' : 'light');
+  return {
+    ...DEFAULT_THEME_CONFIG,
+    mode,
+    presetId: state.themeConfig?.presetId || (mode === 'dark' ? 'dark-titanium' : 'light-paper'),
+    ...(state.themeConfig || {})
+  };
+}
+
 function applyTheme() {
-  document.documentElement.setAttribute('data-theme', state.theme);
+  const cfg = getNormalizedThemeConfig();
+  state.theme = cfg.mode;
+  state.themeConfig = cfg;
+  applyThemeConfig(cfg, state.theme);
+}
+
+function showThemeStudio() {
+  closeMobileSidebar(true);
+  openThemeStudioModal({
+    getConfig: () => getNormalizedThemeConfig(),
+    onUpdate: (nextCfg) => {
+      state.themeConfig = nextCfg;
+      state.theme = nextCfg.mode;
+      applyTheme();
+      saveState();
+    },
+    openModal,
+    closeModal,
+    isHi: isHi()
+  });
 }
 
 function updateCountdown() {
@@ -6278,7 +6309,8 @@ function showQuickJumpModal() {
     { id: 'nvt', title: 'NTA Section-B Integer (NVT) Sprint (100 Qs)', meta: 'Exact integer answers (+4/−1) with keypad & Rough Sheet across all 63 chapters', keys: 'nvt integer numerical section b sprint' },
     { id: 'chains', title: '40 Multi-Step Organic Synthesis Chains (A → B → C → D)', meta: '136 interactive NCERT conversion steps', keys: 'organic synthesis chains conversion' },
     { id: 'ncert', title: '110 NCERT Organic Reagent & Inorganic Colour Drills', meta: '60 Organic + 50 Inorganic rapid-fire traps', keys: 'ncert reagent inorganic colour test' },
-    { id: 'fix', title: '↺ Launch "Fix My Mistakes" Auto-CBT', meta: 'Targeted timed test from your wrong Qs & weak chapters', keys: 'fix mistakes error cbt wrong' }
+    { id: 'fix', title: '↺ Launch "Fix My Mistakes" Auto-CBT', meta: 'Targeted timed test from your wrong Qs & weak chapters', keys: 'fix mistakes error cbt wrong' },
+    { id: 'theme', title: 'Theme & Appearance Studio (24 Presets + Custom Colours)', meta: 'Dark/Light presets, live Background/Surface/Text/Accent hex pickers, text size & corners', keys: 'theme dark light color colour custom appearance nord gruvbox mocha midnight' }
   ];
 
   const renderResults = (query) => {
@@ -6367,6 +6399,7 @@ function showQuickJumpModal() {
       else if (id === 'chains') { ui.pyqMode = 'browser'; ui.pyqBank = 'chains'; switchView('pyq'); }
       else if (id === 'ncert') openNcertDrills('organic');
       else if (id === 'fix') launchFixMyMistakesCbt();
+      else if (id === 'theme') showThemeStudio();
       return;
     }
     const sn = e.target.closest('[data-qj-sn]');
@@ -6575,8 +6608,7 @@ function bindEvents() {
   document.getElementById('mobileQuickJumpBtn')?.addEventListener('click', showQuickJumpModal);
   document.getElementById('mobileSyncBtn')?.addEventListener('click', () => showCloudSyncModal());
   document.getElementById('mobileThemeBtn')?.addEventListener('click', () => {
-    state.theme = state.theme === 'light' ? 'dark' : 'light';
-    saveState(); applyTheme();
+    showThemeStudio();
   });
   // Swipe left on open mobile sidebar to collapse smoothly
   let sbTouchStartX = 0;
@@ -6596,8 +6628,7 @@ function bindEvents() {
     }
   });
   document.getElementById('themeToggleBtn').addEventListener('click', () => {
-    state.theme = state.theme === 'light' ? 'dark' : 'light';
-    saveState(); applyTheme();
+    showThemeStudio();
   });
   document.getElementById('cloudSyncBtn')?.addEventListener('click', () => { closeMobileSidebar(); showCloudSyncModal(); });
   document.getElementById('heroSyncBtn')?.addEventListener('click', () => showCloudSyncModal());
