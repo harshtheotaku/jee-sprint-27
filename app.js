@@ -464,6 +464,8 @@ let ui = {
   snFontSize: 'md',        // 'sm' | 'md' | 'lg'
   snBlur: false,
   cbtFont: 'md',           // 'sm' | 'md' | 'lg'
+  pypFilter: 'all',        // 'all' | '2026' | '2025' | '2024' | 'hard' | 'unattempted'
+  pypSearch: '',
 
   // Formula Sheets (Clean NCERT Focus View)
   fsMode: 'browser',       // 'browser' | 'reader'
@@ -1415,7 +1417,7 @@ function renderWelcomeSetupBanner() {
       renderWelcomeSetupBanner();
     });
   });
-  document.getElementById('welcomeThemeBtn')?.addEventListener('click', () => openThemeStudio());
+  document.getElementById('welcomeThemeBtn')?.addEventListener('click', () => showThemeStudio());
   document.getElementById('welcomeDismissBtn')?.addEventListener('click', () => {
     state.welcomeDismissed = true;
     saveState();
@@ -3731,18 +3733,53 @@ function renderCbtHub() {
     tbody.innerHTML = `<tr><td colspan="4" class="empty-state">Loading actual 75-question NTA JEE Main shift papers…</td></tr>`;
     return;
   }
-  tbody.innerHTML = REAL_SHIFT_PAPERS.map(p => {
+  const attemptedSet = new Set(state.mockReports.map(r => r.testId));
+  const attemptedCount = REAL_SHIFT_PAPERS.filter(p => attemptedSet.has(p.id)).length;
+  const metaEl = document.getElementById('pypArchiveMeta');
+  if (metaEl) {
+    metaEl.textContent = attemptedCount
+      ? `${attemptedCount}/${REAL_SHIFT_PAPERS.length} completed`
+      : `${REAL_SHIFT_PAPERS.length} real shifts`;
+  }
+  const q = (ui.pypSearch || '').trim().toLowerCase();
+  const filtered = REAL_SHIFT_PAPERS.filter(p => {
+    if (ui.pypFilter === '2026' || ui.pypFilter === '2025' || ui.pypFilter === '2024') {
+      if (String(p.year) !== ui.pypFilter) return false;
+    } else if (ui.pypFilter === 'hard') {
+      if (!/hard/i.test(p.difficulty || '')) return false;
+    } else if (ui.pypFilter === 'unattempted') {
+      if (attemptedSet.has(p.id)) return false;
+    }
+    if (q) {
+      const hay = `${p.shiftLabel} ${p.session} ${p.year} ${p.difficulty}`.toLowerCase();
+      if (!hay.includes(q)) return false;
+    }
+    return true;
+  });
+
+  if (!filtered.length) {
+    tbody.innerHTML = `<tr><td colspan="4" class="empty-state"><div>No shift papers match this filter.</div><button type="button" class="btn btn-secondary btn-sm empty-reset-btn" id="pypResetBtn">Reset Shift Filter</button></td></tr>`;
+    document.getElementById('pypResetBtn')?.addEventListener('click', () => {
+      ui.pypFilter = 'all'; ui.pypSearch = '';
+      document.querySelectorAll('#pypFilterTabs .seg-btn').forEach(b => b.classList.toggle('active', b.dataset.pypFilter === 'all'));
+      const s = document.getElementById('pypShiftSearch'); if (s) s.value = '';
+      renderCbtHub();
+    });
+    return;
+  }
+
+  tbody.innerHTML = filtered.map(p => {
     const past = state.mockReports.filter(r => r.testId === p.id);
     const best = past.length ? Math.max(...past.map(r => r.rawScore)) : null;
     return `
     <tr>
       <td>
-        <span class="chap-name">${escapeHTML(p.shiftLabel)}</span>
-        <span class="chap-sub">${escapeHTML(p.session)} · ${p.year} · 75 Qs · 3 Hours${best !== null ? ` · Best: ${best}/300` : ''}</span>
+        <span class="chap-name">${escapeHTML(p.shiftLabel)}${best !== null ? ` <span class="tag tier1" style="margin-left:6px;font-size:10.5px;">✓ Best ${best}/300</span>` : ''}</span>
+        <span class="chap-sub">${escapeHTML(p.session)} · ${p.year} · 75 Qs · 3 Hours</span>
       </td>
-      <td><span class="tag ${p.difficulty === 'Hard' ? 'tier1' : 'tier2'}">${escapeHTML(p.difficulty)}</span></td>
-      <td style="font-family:'JetBrains Mono',monospace;font-weight:600;">~${escapeHTML(String(p.target99Score))} / 300</td>
-      <td>
+      <td data-label="Difficulty"><span class="tag ${p.difficulty === 'Hard' ? 'tier1' : 'tier2'}">${escapeHTML(p.difficulty)}</span></td>
+      <td data-label="99 %ile Mark" style="font-family:'JetBrains Mono',monospace;font-weight:600;">~${escapeHTML(String(p.target99Score))} / 300</td>
+      <td data-label="Actions">
         <div style="display:flex;gap:8px;flex-wrap:wrap;">
           <button class="btn btn-primary btn-sm" data-start-real-shift="${escapeHTML(p.id)}">Play CBT (3h · 75 Qs)</button>
           <a class="btn btn-secondary btn-sm" href="https://www.nta.ac.in/Quiz" target="_blank" rel="noopener noreferrer" title="Open Official NTA CBT Portal (Select JEE-Main)">Open NTA Portal ↗</a>
@@ -4564,8 +4601,8 @@ function renderSyllabus() {
             <button class="link-btn" style="font-size:11.5px;" onclick="window.__openChapterDeck('${ch.id}', false)">${t('navFlashcards', 'Flashcards')}</button>
           </span>
         </td>
-        <td><span class="tag tier${ch.weight}">${tierLabel}</span></td>
-        <td>
+        <td data-label="ROI Tier"><span class="tag tier${ch.weight}">${tierLabel}</span></td>
+        <td data-label="Status">
           <select class="status-select ${cs.status}" data-syl-status="${ch.id}">
             <option value="not-started" ${cs.status === 'not-started' ? 'selected' : ''}>${t('stNotStarted', 'Not Started')}</option>
             <option value="revising" ${cs.status === 'revising' ? 'selected' : ''}>${t('stRevising', 'Revising')}</option>
@@ -4573,18 +4610,18 @@ function renderSyllabus() {
             <option value="mastered" ${cs.status === 'mastered' ? 'selected' : ''}>${t('stMastered', 'Mastered')}</option>
           </select>
         </td>
-        <td>
+        <td data-label="Confidence">
           <div class="conf-pills">
             ${[1, 2, 3, 4, 5].map(n => `<button class="conf-btn ${cs.confidence === n ? 'active' : ''}" data-syl-conf="${ch.id}" data-val="${n}">${n}</button>`).join('')}
           </div>
         </td>
-        <td>
+        <td data-label="PYQs">
           <label style="display:inline-flex;align-items:center;gap:6px;cursor:pointer;">
             <input type="checkbox" data-syl-pyq="${ch.id}" ${cs.pyqDone ? 'checked' : ''} />
             <span style="font-size:12px;color:var(--ink-secondary);">${cs.pyqDone ? t('pyqDone', 'Done') : t('pyqPending', 'Pending')}</span>
           </label>
         </td>
-        <td>
+        <td data-label="Last Revised">
           <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
             ${cs.lastRevised
               ? `<span class="${isStale ? 'stale-badge' : ''}" style="font-size:12px;">${daysAgo === 0 ? (isHi() ? 'आज' : 'Today') : `${daysAgo}d`} ${isStale ? '!' : ''}</span>`
@@ -6605,13 +6642,14 @@ async function showWeightageMatrixModal() {
 function showQuickJumpModal() {
   openModal(`
     <h2 style="margin-bottom:4px;">${isHi() ? 'क्विक जंप — कोई भी अध्याय या टूल खोजें' : 'Quick Jump — Chapters, Labs & Tools'}</h2>
-    <p class="subtitle" style="margin-bottom:12px;">${isHi() ? 'अध्याय, लैब या अभ्यास टूल का नाम टाइप करें।' : 'Jump straight to any of 63 chapters, 26 live Concept Labs, Exam-Eve Cram, Chains, or Statements.'}</p>
-    <input type="search" id="qjSearchInput" class="field-input" style="width:100%;" placeholder="${isHi() ? 'उदा. Electrochemistry, Exam-Eve, Chains, Matrices...' : 'e.g. Electrochemistry, Exam-Eve, Chains, Blind-Spot, Optics...'}" autocomplete="off" />
+    <p class="subtitle" style="margin-bottom:12px;">${isHi() ? 'अध्याय, लैब या अभ्यास टूल का नाम टाइप करें (↑ ↓ Enter)।' : 'Jump straight to any of 63 chapters, 63 live Concept Labs, Exam-Eve Cram, Chains, Constants, or Theme Studio (↑ ↓ Enter).'}</p>
+    <input type="search" id="qjSearchInput" class="field-input" style="width:100%;" placeholder="${isHi() ? 'उदा. Electrochemistry, Exam-Eve, Chains, Constants, Theme...' : 'e.g. Electrochemistry, Exam-Eve, Chains, Constants, Theme...'}" autocomplete="off" />
     <div id="qjResultsList" class="qj-list"></div>
   `);
 
   const input = document.getElementById('qjSearchInput');
   const listEl = document.getElementById('qjResultsList');
+  let activeIdx = 0;
 
   const jumpToFormulaSheet = async (sheetId) => {
     closeModal(true);
@@ -6628,8 +6666,18 @@ function showQuickJumpModal() {
     { id: 'chains', title: '40 Multi-Step Organic Synthesis Chains (A → B → C → D)', meta: '136 interactive NCERT conversion steps', keys: 'organic synthesis chains conversion' },
     { id: 'ncert', title: '110 NCERT Organic Reagent & Inorganic Colour Drills', meta: '60 Organic + 50 Inorganic rapid-fire traps', keys: 'ncert reagent inorganic colour test' },
     { id: 'fix', title: '↺ Launch "Fix My Mistakes" Auto-CBT', meta: 'Targeted timed test from your wrong Qs & weak chapters', keys: 'fix mistakes error cbt wrong' },
-    { id: 'theme', title: 'Theme & Appearance Studio (24 Presets + Custom Colours)', meta: 'Dark/Light presets, live Background/Surface/Text/Accent hex pickers, text size & corners', keys: 'theme dark light color colour custom appearance nord gruvbox mocha midnight' }
+    { id: 'theme', title: 'Theme & Appearance Studio (24 Presets + Custom Colours)', meta: 'Dark/Light presets, live Background/Surface/Text/Accent hex pickers, text size & corners', keys: 'theme dark light color colour custom appearance nord gruvbox mocha midnight' },
+    { id: 'constants', title: 'Physical Constants & Universal Values (K)', meta: 'Instant lookup for h, c, G, kB, R, ε₀, μ₀, e, NA, F & conversions', keys: 'constants physical values planck boltzmann rydberg gas constant k' },
+    { id: 'zen', title: 'Toggle Zen Focus Mode ([)', meta: 'Collapse or expand desktop sidebar for distraction-free reading width', keys: 'zen focus sidebar collapse hide full width' }
   ];
+
+  const syncActiveRow = () => {
+    const rowEls = [...listEl.querySelectorAll('.qj-row')];
+    if (!rowEls.length) return;
+    activeIdx = Math.max(0, Math.min(activeIdx, rowEls.length - 1));
+    rowEls.forEach((r, i) => r.classList.toggle('qj-active', i === activeIdx));
+    rowEls[activeIdx]?.scrollIntoView({ block: 'nearest' });
+  };
 
   const renderResults = (query) => {
     const q = query.trim().toLowerCase();
@@ -6643,20 +6691,46 @@ function showQuickJumpModal() {
     }).slice(0, q ? 20 : 10);
 
     const rows = [];
-    matchedTools.slice(0, q ? 5 : 3).forEach(tl => {
-      rows.push(`
-        <div class="qj-row">
-          <div style="min-width:0;">
-            <div class="qj-row-title">${escapeHTML(tl.title)}</div>
-            <div class="qj-row-meta">${escapeHTML(tl.meta)}</div>
+    const recents = !q && Array.isArray(state.recentItems) ? state.recentItems.slice(0, 3) : [];
+    if (recents.length) {
+      rows.push(`<div class="qj-section-lbl">${isHi() ? 'हाल ही में देखे गए' : 'Recently Visited'}</div>`);
+      recents.forEach(item => {
+        const attr = item.kind === 'sn' ? `data-qj-sn="${item.id}"`
+          : item.kind === 'fs' ? `data-qj-fs="${item.id}"`
+          : item.kind === 'fc' ? `data-qj-fc="${item.id}"`
+          : `data-qj-pyq="${item.id}"`;
+        rows.push(`
+          <div class="qj-row">
+            <div style="min-width:0;">
+              <div class="qj-row-title">${escapeHTML(item.title)}</div>
+              <div class="qj-row-meta">${escapeHTML(item.badge || 'Recent')}</div>
+            </div>
+            <div class="qj-row-actions">
+              <button class="btn btn-primary btn-sm" ${attr}>Resume →</button>
+            </div>
           </div>
-          <div class="qj-row-actions">
-            <button class="btn btn-primary btn-sm" data-qj-tool="${tl.id}">Launch →</button>
+        `);
+      });
+    }
+
+    if (matchedTools.length) {
+      rows.push(`<div class="qj-section-lbl">${isHi() ? 'तुरंत टूल' : 'Quick Tools'}</div>`);
+      matchedTools.slice(0, q ? 5 : 4).forEach(tl => {
+        rows.push(`
+          <div class="qj-row">
+            <div style="min-width:0;">
+              <div class="qj-row-title">${escapeHTML(tl.title)}</div>
+              <div class="qj-row-meta">${escapeHTML(tl.meta)}</div>
+            </div>
+            <div class="qj-row-actions">
+              <button class="btn btn-primary btn-sm" data-qj-tool="${tl.id}">Launch →</button>
+            </div>
           </div>
-        </div>
-      `);
-    });
-    if (q) {
+        `);
+      });
+    }
+    if (q && matchedPacks.length) {
+      rows.push(`<div class="qj-section-lbl">${isHi() ? 'मास्टर फॉर्मूला पैक' : 'Master Formula Packs'}</div>`);
       matchedPacks.forEach(p => {
         rows.push(`
           <div class="qj-row">
@@ -6671,36 +6745,51 @@ function showQuickJumpModal() {
         `);
       });
     }
-    matchedChaps.forEach(ch => {
-      const hasLab = CONCEPT_LAB_CHAPTERS.has(ch.id);
-      rows.push(`
-        <div class="qj-row">
-          <div style="min-width:0;">
-            <div class="qj-row-title">${escapeHTML(chName(ch.id, ch.name))}${hasLab ? ' <span class="tag tier1" style="font-size:10px;padding:1px 6px;margin-left:4px;">LIVE LAB</span>' : ''}</div>
-            <div class="qj-row-meta">${subjLabel(ch.subject)} · Tier ${ch.weight} · ${ch.avgQs} Qs/shift</div>
+    if (matchedChaps.length) {
+      rows.push(`<div class="qj-section-lbl">${isHi() ? 'अध्याय (63)' : 'Chapters (63)'}</div>`);
+      matchedChaps.forEach(ch => {
+        const hasLab = CONCEPT_LAB_CHAPTERS.has(ch.id);
+        rows.push(`
+          <div class="qj-row">
+            <div style="min-width:0;">
+              <div class="qj-row-title">${escapeHTML(chName(ch.id, ch.name))}${hasLab ? ' <span class="tag tier1" style="font-size:10px;padding:1px 6px;margin-left:4px;">LIVE LAB</span>' : ''}</div>
+              <div class="qj-row-meta">${subjLabel(ch.subject)} · Tier ${ch.weight} · ${ch.avgQs} Qs/shift</div>
+            </div>
+            <div class="qj-row-actions">
+              <button class="btn btn-secondary btn-sm" data-qj-sn="${ch.id}">Notes</button>
+              <button class="btn btn-secondary btn-sm" data-qj-fs="chfs-${ch.id}">Formulas</button>
+              <button class="btn btn-secondary btn-sm" data-qj-fc="${ch.id}">Cards</button>
+              <button class="btn btn-ghost btn-sm" data-qj-pyq="${ch.id}">PYQs</button>
+            </div>
           </div>
-          <div class="qj-row-actions">
-            <button class="btn btn-secondary btn-sm" data-qj-sn="${ch.id}">Notes</button>
-            <button class="btn btn-secondary btn-sm" data-qj-fs="chfs-${ch.id}">Formulas</button>
-            <button class="btn btn-secondary btn-sm" data-qj-fc="${ch.id}">Cards</button>
-            <button class="btn btn-ghost btn-sm" data-qj-pyq="${ch.id}">PYQs</button>
-          </div>
-        </div>
-      `);
-    });
+        `);
+      });
+    }
 
     listEl.innerHTML = rows.length
       ? rows.join('')
       : `<div class="empty-state" style="padding:20px;">${isHi() ? 'कोई अध्याय नहीं मिला।' : 'No matching chapters found.'}</div>`;
+    activeIdx = 0;
+    syncActiveRow();
   };
 
   renderResults('');
   input.focus();
   input.addEventListener('input', (e) => renderResults(e.target.value));
   input.addEventListener('keydown', (e) => {
-    if (e.key === 'Enter') {
-      const firstBtn = listEl.querySelector('button');
-      if (firstBtn) { e.preventDefault(); firstBtn.click(); }
+    const rowEls = [...listEl.querySelectorAll('.qj-row')];
+    if (e.key === 'ArrowDown') {
+      e.preventDefault();
+      activeIdx = Math.min(rowEls.length - 1, activeIdx + 1);
+      syncActiveRow();
+    } else if (e.key === 'ArrowUp') {
+      e.preventDefault();
+      activeIdx = Math.max(0, activeIdx - 1);
+      syncActiveRow();
+    } else if (e.key === 'Enter') {
+      const targetRow = rowEls[activeIdx] || rowEls[0];
+      const btn = targetRow?.querySelector('button');
+      if (btn) { e.preventDefault(); btn.click(); }
     }
   });
   listEl.addEventListener('click', (e) => {
@@ -6718,6 +6807,8 @@ function showQuickJumpModal() {
       else if (id === 'ncert') openNcertDrills('organic');
       else if (id === 'fix') launchFixMyMistakesCbt();
       else if (id === 'theme') showThemeStudio();
+      else if (id === 'constants') showConstantsModal();
+      else if (id === 'zen') toggleZenSidebar();
       return;
     }
     const sn = e.target.closest('[data-qj-sn]');
@@ -7159,6 +7250,18 @@ function bindEvents() {
   // Mocks & Mistakes
   document.querySelectorAll('#mocksSubtabs .seg-btn').forEach(btn => {
     btn.addEventListener('click', () => { ui.mocksSubtab = btn.dataset.subtab; renderMocksView(); });
+  });
+  document.querySelectorAll('#pypFilterTabs .seg-btn').forEach(btn => {
+    btn.addEventListener('click', () => {
+      document.querySelectorAll('#pypFilterTabs .seg-btn').forEach(b => b.classList.remove('active'));
+      btn.classList.add('active');
+      ui.pypFilter = btn.dataset.pypFilter;
+      renderCbtHub();
+    });
+  });
+  document.getElementById('pypShiftSearch')?.addEventListener('input', (e) => {
+    ui.pypSearch = e.target.value;
+    renderCbtHub();
   });
   document.getElementById('addMockBtn')?.addEventListener('click', showAddMockModal);
   document.getElementById('addMistakeBtn')?.addEventListener('click', showAddMistakeModal);

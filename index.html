@@ -683,13 +683,30 @@
 
         <div class="subtab-panel active" id="panel-cbt-hub">
           <div class="card table-card" style="margin-bottom:18px;">
-            <div class="table-card-head">
-              <div>
-                <h2 data-i18n="mkPypTitle">Actual NTA JEE Main Shift Papers (3 Hours · 75 Questions)</h2>
-                <p>Play the exact 75-question real shift paper in NTA CBT mode (+4 / −1 · 180 min) or open the official NTA portal.</p>
+            <div class="table-card-head pyp-head-stack">
+              <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:10px;flex-wrap:wrap;width:100%;">
+                <div>
+                  <h2 data-i18n="mkPypTitle">Actual NTA JEE Main Shift Papers (3 Hours · 75 Questions)</h2>
+                  <p>Play the exact 75-question real shift paper in NTA CBT mode (+4 / −1 · 180 min) or open the official NTA portal.</p>
+                </div>
+                <span class="pill-muted" id="pypArchiveMeta">28 real shifts</span>
+              </div>
+              <div class="pyp-filter-bar">
+                <div class="segmented pyq-mode-rail" id="pypFilterTabs">
+                  <button class="seg-btn active" data-pyp-filter="all">All</button>
+                  <button class="seg-btn" data-pyp-filter="2026">2026</button>
+                  <button class="seg-btn" data-pyp-filter="2025">2025</button>
+                  <button class="seg-btn" data-pyp-filter="2024">2024</button>
+                  <button class="seg-btn" data-pyp-filter="hard">Hard</button>
+                  <button class="seg-btn" data-pyp-filter="unattempted">Unattempted</button>
+                </div>
+                <div class="search-wrap" style="min-width:190px;">
+                  <svg class="search-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>
+                  <input type="search" id="pypShiftSearch" class="search-input" placeholder="Search shift date (e.g. 22 Jan)..." />
+                </div>
               </div>
             </div>
-            <table class="syllabus-table">
+            <table class="syllabus-table mobile-card-table">
               <thead>
                 <tr>
                   <th>Paper / Shift</th>
@@ -859,7 +876,7 @@
         </div>
 
         <div class="card table-card">
-          <table class="syllabus-table">
+          <table class="syllabus-table mobile-card-table">
             <thead>
               <tr>
                 <th data-i18n="sylColChapter">Chapter</th>
