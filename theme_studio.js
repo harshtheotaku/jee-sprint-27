@@ -328,7 +328,11 @@ export function openThemeStudioModal({ getConfig, onUpdate, openModal, closeModa
         </div>
 
         <div class="ts-footer">
-          <button type="button" class="btn btn-ghost btn-sm" id="tsResetBtn">${isHi ? 'थीम रीसेट करें' : 'Reset theme'}</button>
+          <div style="display:flex;gap:6px;align-items:center;flex-wrap:wrap;">
+            <button type="button" class="btn btn-ghost btn-sm" id="tsResetBtn">${isHi ? 'थीम रीसेट करें' : 'Reset'}</button>
+            <button type="button" class="btn btn-ghost btn-sm" id="tsCopyCodeBtn" title="Copy shareable palette code">${isHi ? 'कोड कॉपी' : 'Copy Code'}</button>
+            <button type="button" class="btn btn-ghost btn-sm" id="tsPasteCodeBtn" title="Import a shared palette code">${isHi ? 'पेस्ट करें' : 'Import'}</button>
+          </div>
           <button type="button" class="btn btn-primary btn-sm" id="tsDoneBtn">${isHi ? 'हो गया' : 'Done'}</button>
         </div>
       </div>
@@ -351,6 +355,39 @@ export function openThemeStudioModal({ getConfig, onUpdate, openModal, closeModa
         ...DEFAULT_THEME_CONFIG,
         mode: m,
         presetId: m === 'dark' ? 'dark-titanium' : 'light-paper'
+      });
+      renderStudio();
+    });
+    root.querySelector('#tsCopyCodeBtn')?.addEventListener('click', () => {
+      const cur = getConfig();
+      const pal = resolvePalette(cur);
+      const code = `${cur.mode === 'dark' ? 'dark' : 'light'}|${pal.bg}|${pal.surface}|${pal.text}|${pal.accent}`;
+      navigator.clipboard?.writeText(code).catch(() => {});
+      const btn = root.querySelector('#tsCopyCodeBtn');
+      if (btn) {
+        const prev = btn.textContent;
+        btn.textContent = isHi ? 'कॉपी ✓' : 'Copied ✓';
+        setTimeout(() => { btn.textContent = prev; }, 1400);
+      }
+    });
+    root.querySelector('#tsPasteCodeBtn')?.addEventListener('click', () => {
+      const raw = prompt(isHi ? 'पैलेट कोड पेस्ट करें (उदा. dark|#0A1020|#131C33|#E5ECF8|#7CA8FF):' : 'Paste palette code (e.g. dark|#0A1020|#131C33|#E5ECF8|#7CA8FF):');
+      if (!raw) return;
+      const parts = raw.trim().split('|').map(s => s.trim());
+      if (parts.length !== 5 || !['dark', 'light'].includes(parts[0].toLowerCase())) return;
+      const m = parts[0].toLowerCase();
+      const ck = m === 'dark' ? 'customDark' : 'customLight';
+      const cur = getConfig();
+      onUpdate({
+        ...cur,
+        mode: m,
+        presetId: 'custom',
+        [ck]: {
+          bg: normalizeHex(parts[1], cur[ck]?.bg || '#000000'),
+          surface: normalizeHex(parts[2], cur[ck]?.surface || '#141416'),
+          text: normalizeHex(parts[3], cur[ck]?.text || '#F4F4F6'),
+          accent: normalizeHex(parts[4], cur[ck]?.accent || '#F4F4F6')
+        }
       });
       renderStudio();
     });

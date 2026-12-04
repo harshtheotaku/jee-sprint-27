@@ -1518,6 +1518,32 @@ function renderDashboard() {
     const daysLeft = Math.max(0, daysBetween(todayISO(), state.targetDate));
     greetEl.textContent = `${sal} · JEE MAIN 2027 · ${daysLeft} ${isHi() ? 'दिन शेष' : 'DAYS LEFT'}`;
   }
+  const streakPill = document.getElementById('heroStreakPill');
+  if (streakPill) {
+    const todayMins = (state.studyLog && state.studyLog[todayISO()]?.mins) || 0;
+    let streak = 0;
+    const d = new Date(todayISO() + 'T00:00:00Z');
+    for (let i = 0; i < 90; i++) {
+      const iso = d.toISOString().slice(0, 10);
+      const entry = state.studyLog?.[iso];
+      if (entry && ((entry.mins || 0) > 0 || (entry.cards || 0) > 0 || (entry.pyqs || 0) > 0)) {
+        streak++;
+        d.setUTCDate(d.getUTCDate() - 1);
+      } else if (i === 0) {
+        d.setUTCDate(d.getUTCDate() - 1);
+      } else {
+        break;
+      }
+    }
+    if (streak > 0 || todayMins > 0) {
+      streakPill.hidden = false;
+      streakPill.textContent = streak > 0
+        ? (todayMins > 0 ? `${streak}d Streak · ${todayMins}m today` : `${streak}d Streak`)
+        : `${todayMins}m today`;
+    } else {
+      streakPill.hidden = true;
+    }
+  }
   const overall = computeSubjectStats();
   document.getElementById('kpiReadiness').textContent = `${overall.pct}%`;
   document.getElementById('kpiChaptersDone').textContent = isHi()
@@ -7851,6 +7877,16 @@ function bindEvents() {
   document.getElementById('shortcutsFabBtn')?.addEventListener('click', showShortcutsModal);
   document.getElementById('scrollTopBtn')?.addEventListener('click', () => {
     window.scrollTo({ top: 0, behavior: 'smooth' });
+  });
+
+  window.addEventListener('offline', () => {
+    const lbl = document.getElementById('sidebarSyncLabel');
+    if (lbl) lbl.textContent = isHi() ? 'ऑफ़लाइन' : 'Offline';
+    showToast(isHi() ? 'ऑफ़लाइन मोड — आपका सारा डेटा लोकल सेव होता रहेगा।' : 'Offline mode — all notes, PYQs & progress keep saving locally.');
+  });
+  window.addEventListener('online', () => {
+    updateSyncIndicators();
+    showToast(isHi() ? 'वापस ऑनलाइन!' : 'Back online — sync ready.');
   });
 
   let _scrollRaf = null;
