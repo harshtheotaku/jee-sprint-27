@@ -4415,9 +4415,10 @@ body.blur-mode .fs-ncert-eq:not(.revealed) {
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: 3px;
-  padding: 0 4px;
-  max-width: 185px;
+  gap: 4px;
+  padding: 0 12px;
+  flex-shrink: 0;
+  white-space: nowrap;
   text-align: center;
 }
 .chain-arrow-reagent {
@@ -4571,4 +4572,31 @@ body.blur-mode .fs-ncert-eq:not(.revealed) {
   .eve-card { padding: 18px 16px; }
   .exam-eve-topbar { padding: 10px 14px; }
   .exam-eve-body { padding: 14px 12px 28px; }
+}
+
+
+/* ============================================================================
+   VISUAL QA POLISH: STRICT [hidden] & MOBILE SEGMENTED WRAP
+   ============================================================================ */
+[hidden] {
+  display: none !important;
+}
+#pyqBankModeToggle {
+  flex-wrap: wrap;
+  max-width: 100%;
+}
+@media (max-width: 860px) {
+  .header-actions {
+    width: 100%;
+  }
+  .header-actions .segmented {
+    flex-wrap: wrap;
+    max-width: 100%;
+  }
+  .header-actions .segmented .seg-btn {
+    flex: 1 1 auto;
+    text-align: center;
+    font-size: 12px;
+    padding: 6px 10px;
+  }
 }

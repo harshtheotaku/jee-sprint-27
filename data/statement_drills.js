@@ -17,7 +17,7 @@ const AR_OPTIONS = [
 
 export const STATEMENT_DRILLS = [
   // ============================================================================
-  // PHYSICS (60 Questions: 38 Statement I/II + 22 Assertion-Reason)
+  // PHYSICS (60 Questions: 39 Statement I/II + 21 Assertion-Reason)
   // ============================================================================
   {
     id: 'stmt-phy-01',
@@ -681,7 +681,7 @@ export const STATEMENT_DRILLS = [
   },
 
   // ============================================================================
-  // CHEMISTRY (65 Questions: 41 Statement I/II + 24 Assertion-Reason)
+  // CHEMISTRY (65 Questions: 40 Statement I/II + 25 Assertion-Reason)
   // ============================================================================
   {
     id: 'stmt-chem-01',
