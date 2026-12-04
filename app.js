@@ -665,13 +665,15 @@ function openMobileSidebar() {
   }
   if (btn) btn.setAttribute('aria-expanded', 'true');
   document.body.style.overflow = 'hidden';
+  pushNavHistory(false, 'sidebar');
 }
 
-function closeMobileSidebar() {
+function closeMobileSidebar(silent = false) {
   const sb = document.getElementById('appSidebar');
   const bd = document.getElementById('sidebarBackdrop');
   const btn = document.getElementById('mobileMenuBtn');
   if (!sb) return;
+  const wasOpen = sb.classList.contains('open');
   sb.classList.remove('open');
   if (bd) {
     bd.classList.remove('open');
@@ -682,6 +684,7 @@ function closeMobileSidebar() {
   }
   if (btn) btn.setAttribute('aria-expanded', 'false');
   if (!cbt) document.body.style.overflow = '';
+  if (wasOpen && !silent) pushNavHistory(true);
 }
 
 function updateMobileTitle(viewName) {
@@ -700,11 +703,167 @@ function updateMobileTitle(viewName) {
   el.textContent = map[viewName] || 'JEE Sprint \'27';
 }
 
+// ==================== SPA BROWSER HISTORY ROUTER (FIXES BACK BUTTON / SWIPE-BACK) ====================
+let _navPopping = false;
+let _lastNavSig = '';
+
+function getActiveOverlayName() {
+  const rs = document.getElementById('roughSheetOverlay');
+  if (rs && !rs.hidden) return 'rough';
+  const mb = document.getElementById('modalBackdrop');
+  if (mb && !mb.hidden) return 'modal';
+  const eve = document.getElementById('examEveOverlay');
+  if (eve && !eve.hidden) return 'eve';
+  if (cbt) return 'cbt';
+  const sb = document.getElementById('appSidebar');
+  if (sb && sb.classList.contains('open')) return 'sidebar';
+  return null;
+}
+
+function getNavSnapshot(overlayOverride = undefined) {
+  return {
+    view: ui.view,
+    snMode: ui.snMode,
+    snCh: ui.snActiveChapterId || null,
+    fcMode: ui.fcMode,
+    fcCh: ui.fcActiveChapterId || null,
+    pyqMode: ui.pyqMode,
+    pyqBank: ui.pyqBank,
+    pyqCh: ui.pyqActiveChapterId || null,
+    fsMode: ui.fsMode,
+    fsId: ui.fsActiveSheetId || null,
+    mocksSubtab: ui.mocksSubtab,
+    overlay: overlayOverride !== undefined ? overlayOverride : getActiveOverlayName()
+  };
+}
+
+function navSnapshotToHash(snap) {
+  let h = `#${snap.view || 'dashboard'}`;
+  if (snap.view === 'shortnotes' && snap.snMode === 'reader' && snap.snCh) h += `/${snap.snCh}`;
+  else if (snap.view === 'flashcards' && snap.fcMode === 'player' && snap.fcCh) h += `/${snap.fcCh}`;
+  else if (snap.view === 'pyq') {
+    if (snap.pyqMode === 'runner' && snap.pyqCh) h += `/runner/${snap.pyqCh}`;
+    else if (snap.pyqBank && snap.pyqBank !== 'verified') h += `/${snap.pyqBank}`;
+  } else if (snap.view === 'notes' && snap.fsMode === 'reader' && snap.fsId) h += `/${snap.fsId}`;
+  else if (snap.view === 'mocks' && snap.mocksSubtab && snap.mocksSubtab !== 'cbt-hub') h += `/${snap.mocksSubtab}`;
+  if (snap.overlay) h += `/_${snap.overlay}`;
+  return h;
+}
+
+function pushNavHistory(replace = false, overlayOverride = undefined) {
+  if (_navPopping || typeof window === 'undefined' || !window.history) return;
+  const snap = getNavSnapshot(overlayOverride);
+  const sig = JSON.stringify(snap);
+  if (!replace && sig === _lastNavSig) return;
+  _lastNavSig = sig;
+  const hash = navSnapshotToHash(snap);
+  try {
+    if (replace) window.history.replaceState(snap, '', hash);
+    else window.history.pushState(snap, '', hash);
+  } catch { /* ignore SecurityError on file:// */ }
+}
+
+function applyInitialHashRoute() {
+  const raw = (window.location.hash || '').replace(/^#/, '').split('/_')[0];
+  if (!raw) return;
+  const parts = raw.split('/').filter(Boolean);
+  const validViews = new Set(['dashboard', 'planner', 'shortnotes', 'flashcards', 'pyq', 'notes', 'mocks', 'syllabus']);
+  if (!parts.length || !validViews.has(parts[0])) return;
+  ui.view = parts[0];
+  if (parts[0] === 'shortnotes' && parts[1]) {
+    ui.snMode = 'reader'; ui.snActiveChapterId = parts[1];
+  } else if (parts[0] === 'flashcards' && parts[1]) {
+    ui.fcMode = 'player'; ui.fcActiveChapterId = parts[1];
+  } else if (parts[0] === 'pyq' && parts[1]) {
+    if (parts[1] === 'runner' && parts[2]) { ui.pyqMode = 'runner'; ui.pyqActiveChapterId = parts[2]; }
+    else if (['verified', 'statements', 'chains', 'ncert', 'drills'].includes(parts[1])) { ui.pyqBank = parts[1]; }
+  } else if (parts[0] === 'notes' && parts[1]) {
+    ui.fsMode = 'reader'; ui.fsActiveSheetId = parts[1];
+  } else if (parts[0] === 'mocks' && parts[1]) {
+    if (['cbt-hub', 'auto-report', 'rank-predictor', 'mock-log', 'mistake-log'].includes(parts[1])) ui.mocksSubtab = parts[1];
+  }
+}
+
+async function handlePopState(e) {
+  const target = (e.state && e.state.view) ? e.state : {
+    view: 'dashboard', snMode: 'browser', snCh: null, fcMode: 'browser', fcCh: null,
+    pyqMode: 'browser', pyqBank: 'verified', pyqCh: null, fsMode: 'browser', fsId: null,
+    mocksSubtab: 'cbt-hub', overlay: null
+  };
+
+  // 1. Guard active CBT exam against accidental back swipe
+  if (cbt && target.overlay !== 'cbt') {
+    const leave = confirm(isHi() ? 'बिना सबमिट किए टेस्ट से बाहर निकलें?' : 'Exit CBT test without submitting?');
+    if (!leave) {
+      pushNavHistory(false, 'cbt');
+      return;
+    }
+    clearInterval(cbt.timerInterval);
+    cbt = null;
+    closeRoughSheet(true);
+    document.getElementById('cbtOverlay').hidden = true;
+    document.body.style.overflow = '';
+  }
+
+  _navPopping = true;
+  try {
+    // 2. Dismiss open overlays if target state does not have them
+    const rs = document.getElementById('roughSheetOverlay');
+    if (rs && !rs.hidden && target.overlay !== 'rough') closeRoughSheet(true);
+
+    const mb = document.getElementById('modalBackdrop');
+    if (mb && !mb.hidden && target.overlay !== 'modal') closeModal(true);
+
+    const eve = document.getElementById('examEveOverlay');
+    if (eve && !eve.hidden && target.overlay !== 'eve') closeExamEveMode(true);
+
+    const sb = document.getElementById('appSidebar');
+    if (sb && sb.classList.contains('open') && target.overlay !== 'sidebar') closeMobileSidebar(true);
+
+    // 3. Restore view & sub-mode cleanly
+    const prevView = ui.view;
+    if (target.view !== 'flashcards' || target.fcMode !== 'player') stopFlashcardAudio();
+    if ((target.view !== 'shortnotes' || target.snMode !== 'reader') && CONCEPT_LABS_MOD?.unmountConceptLab) {
+      CONCEPT_LABS_MOD.unmountConceptLab();
+    }
+
+    ui.view = target.view || 'dashboard';
+    ui.snMode = target.snMode || 'browser';
+    ui.snActiveChapterId = target.snCh || ui.snActiveChapterId;
+    ui.fcMode = target.fcMode || 'browser';
+    ui.fcActiveChapterId = target.fcCh || ui.fcActiveChapterId;
+    ui.pyqMode = target.pyqMode || 'browser';
+    ui.pyqBank = target.pyqBank || 'verified';
+    ui.pyqActiveChapterId = target.pyqCh || ui.pyqActiveChapterId;
+    ui.fsMode = target.fsMode || 'browser';
+    ui.fsActiveSheetId = target.fsId || ui.fsActiveSheetId;
+    ui.mocksSubtab = target.mocksSubtab || 'cbt-hub';
+
+    updateMobileTitle(ui.view);
+    document.querySelectorAll('.nav-item').forEach(btn => {
+      btn.classList.toggle('active', btn.dataset.view === ui.view);
+    });
+    document.querySelectorAll('.view').forEach(sec => {
+      sec.classList.toggle('active', sec.id === `view-${ui.view}`);
+    });
+    if (prevView !== ui.view) window.scrollTo({ top: 0, behavior: 'instant' });
+
+    if (ui.view === 'pyq' && ui.pyqMode === 'runner' && ui.pyqActiveChapterId && !ui.pyqLoadedList.length) {
+      await openChapterPyq(ui.pyqActiveChapterId, ui.pyqYearFilter);
+    } else {
+      await renderCurrentView();
+    }
+    _lastNavSig = JSON.stringify(getNavSnapshot());
+  } finally {
+    _navPopping = false;
+  }
+}
+
 function switchView(viewName) {
   if (viewName !== 'flashcards') stopFlashcardAudio();
   if (viewName !== 'shortnotes' && CONCEPT_LABS_MOD?.unmountConceptLab) CONCEPT_LABS_MOD.unmountConceptLab();
   ui.view = viewName;
-  closeMobileSidebar();
+  closeMobileSidebar(true);
   updateMobileTitle(viewName);
   document.querySelectorAll('.nav-item').forEach(btn => {
     btn.classList.toggle('active', btn.dataset.view === viewName);
@@ -713,6 +872,7 @@ function switchView(viewName) {
     sec.classList.toggle('active', sec.id === `view-${viewName}`);
   });
   window.scrollTo({ top: 0, behavior: 'instant' });
+  pushNavHistory();
   renderCurrentView();
 }
 
@@ -1389,6 +1549,7 @@ function getChapterVideo(note) {
   return { url: `https://www.youtube.com/results?search_query=${q}`, duration: '', title: note.en?.title || '' };
 }
 function renderShortNotesView() {
+  pushNavHistory();
   const browser = document.getElementById('snBrowserView');
   const reader = document.getElementById('snReaderView');
   if (ui.snMode === 'browser') {
@@ -1841,6 +2002,7 @@ function renderShortNoteReader() {
 
 // ==================== CHAPTER-WISE FLASHCARDS ====================
 function renderFlashcardsView() {
+  pushNavHistory();
   const browserEl = document.getElementById('fcBrowserView');
   const playerEl = document.getElementById('fcPlayerView');
   if (ui.fcMode === 'browser') {
@@ -2513,6 +2675,7 @@ function getAllFormulaSheetsList() {
 }
 
 function renderNotes() {
+  pushNavHistory();
   const browserView = document.getElementById('fsBrowserView');
   const readerView = document.getElementById('fsReaderView');
   if (!browserView || !readerView) return;
@@ -2746,6 +2909,7 @@ function getLocalizedMock(test) {
 }
 
 async function renderMocksView() {
+  pushNavHistory();
   document.querySelectorAll('#mocksSubtabs .seg-btn').forEach(b => {
     b.classList.toggle('active', b.dataset.subtab === ui.mocksSubtab);
   });
@@ -3026,6 +3190,7 @@ function launchCbtSession(test) {
   document.getElementById('cbtTestTitle').textContent = test.title;
   document.getElementById('cbtOverlay').hidden = false;
   document.body.style.overflow = 'hidden';
+  pushNavHistory(false, 'cbt');
   updateCbtTimerDisplay();
   cbt.timerInterval = setInterval(() => {
     cbt.remainingSecs--;
@@ -3241,9 +3406,10 @@ function exitCbtMock() {
   if (!confirm(isHi() ? 'बिना सबमिट किए बाहर निकलें?' : 'Exit mock without submitting?')) return;
   clearInterval(cbt.timerInterval);
   cbt = null;
-  closeRoughSheet();
+  closeRoughSheet(true);
   document.getElementById('cbtOverlay').hidden = true;
   document.body.style.overflow = '';
+  pushNavHistory(true);
 }
 
 function isNumericalMatch(u, c) {
@@ -3840,6 +4006,7 @@ function renderSyllabus() {
 
 // ==================== CHAPTERWISE PYQ QUIZ (100+ / CHAPTER) ====================
 function renderPyqView() {
+  pushNavHistory();
   const browser = document.getElementById('pyqBrowserView');
   const runner = document.getElementById('pyqRunnerView');
   if (ui.pyqMode === 'browser') {
@@ -3854,6 +4021,7 @@ function renderPyqView() {
 }
 
 function renderPyqBrowser() {
+  pushNavHistory();
   const progEntries = Object.values(state.pyqProgress || {});
   const totSolved = progEntries.length;
   const totCorrect = progEntries.filter(p => p.status === 'correct').length;
@@ -4561,6 +4729,7 @@ async function openExamEveMode() {
   if (!overlay || !body) return;
   overlay.hidden = false;
   document.body.style.overflow = 'hidden';
+  pushNavHistory(false, 'eve');
   if (!_loaded.examEve) {
     renderLoadingBox(body, 'Loading Top-100 Must-Not-Forget Exam-Eve Pack…');
     await ensureExamEve();
@@ -4579,11 +4748,13 @@ async function openExamEveMode() {
   renderExamEveBody();
 }
 
-function closeExamEveMode() {
+function closeExamEveMode(silent = false) {
   const overlay = document.getElementById('examEveOverlay');
+  const wasOpen = overlay && !overlay.hidden;
   if (overlay) overlay.hidden = true;
   if (ui.eveTimer) { clearInterval(ui.eveTimer); ui.eveTimer = null; }
   if (!cbt) document.body.style.overflow = '';
+  if (wasOpen && !silent) pushNavHistory(true);
 }
 
 function renderExamEveBody() {
@@ -5155,6 +5326,7 @@ async function startChapterTimedCbt(chapterId) {
   document.getElementById('cbtTestTitle').textContent = syntheticTest.title;
   document.getElementById('cbtOverlay').hidden = false;
   document.body.style.overflow = 'hidden';
+  pushNavHistory(false, 'cbt');
   updateCbtTimerDisplay();
   cbt.timerInterval = setInterval(() => {
     cbt.remainingSecs--;
@@ -5170,9 +5342,15 @@ function openModal(html) {
   const content = document.getElementById('modalContent');
   content.innerHTML = html;
   backdrop.hidden = false;
+  pushNavHistory(false, 'modal');
   content.querySelector('input, textarea, select')?.focus();
 }
-function closeModal() { document.getElementById('modalBackdrop').hidden = true; }
+function closeModal(silent = false) {
+  const bd = document.getElementById('modalBackdrop');
+  const wasOpen = bd && !bd.hidden;
+  if (bd) bd.hidden = true;
+  if (wasOpen && !silent) pushNavHistory(true);
+}
 
 function showOmrCompanionModal(defaultPaperName = 'Official NTA Mock / PYP') {
   openModal(`
@@ -6058,12 +6236,15 @@ function openRoughSheet() {
   const overlay = document.getElementById('roughSheetOverlay');
   if (!overlay) return;
   overlay.hidden = false;
+  pushNavHistory(false, 'rough');
   requestAnimationFrame(resizeRoughCanvas);
 }
 
-function closeRoughSheet() {
+function closeRoughSheet(silent = false) {
   const overlay = document.getElementById('roughSheetOverlay');
+  const wasOpen = overlay && !overlay.hidden;
   if (overlay) overlay.hidden = true;
+  if (wasOpen && !silent) pushNavHistory(true);
 }
 
 function toggleRoughSheet() {
@@ -6134,7 +6315,16 @@ function registerOfflinePwa() {
 function init() {
   applyTheme();
   applyLanguage();
+  applyInitialHashRoute();
   bindEvents();
+  window.addEventListener('popstate', handlePopState);
+  document.querySelectorAll('.nav-item').forEach(btn => {
+    btn.classList.toggle('active', btn.dataset.view === ui.view);
+  });
+  document.querySelectorAll('.view').forEach(sec => {
+    sec.classList.toggle('active', sec.id === `view-${ui.view}`);
+  });
+  pushNavHistory(true);
   renderCurrentView();
   updateSyncIndicators();
   registerOfflinePwa();
