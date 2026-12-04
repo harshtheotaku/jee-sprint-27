@@ -41,6 +41,12 @@ let EXTRA_COMPARE_TABLES = {};
 let CONCEPT_ROADMAPS = {};
 let NCERT_ORGANIC_DRILLS = [];
 let NCERT_INORGANIC_DRILLS = [];
+let STATEMENT_DRILLS = [];
+let CONCEPT_LABS_MOD = null;
+const CONCEPT_LAB_CHAPTERS = new Set([
+  'phy-kinematics', 'phy-ray-optics', 'phy-shm', 'phy-ac',
+  'phy-wave-optics', 'phy-modern', 'math-conics', 'math-def'
+]);
 
 const _loaded = {
   shortNotes: false,
@@ -54,6 +60,8 @@ const _loaded = {
   realPyqs: false,
   vaultPro: false,
   ncertDrills: false,
+  statementDrills: false,
+  conceptLabs: false,
   planner: false,
   hiFont: false
 };
@@ -235,6 +243,29 @@ async function ensureNcertDrills() {
   return _inflight.ncertDrills;
 }
 
+async function ensureStatementDrills() {
+  if (_loaded.statementDrills) return;
+  if (!_inflight.statementDrills) {
+    _inflight.statementDrills = import('./data/statement_drills.js').then(m => {
+      STATEMENT_DRILLS = m.STATEMENT_DRILLS || [];
+      _loaded.statementDrills = true;
+    }).catch(() => { _loaded.statementDrills = true; }).finally(() => { delete _inflight.statementDrills; });
+  }
+  return _inflight.statementDrills;
+}
+
+async function ensureConceptLabs() {
+  if (_loaded.conceptLabs && CONCEPT_LABS_MOD) return CONCEPT_LABS_MOD;
+  if (!_inflight.conceptLabs) {
+    _inflight.conceptLabs = import('./concept_labs.js').then(m => {
+      CONCEPT_LABS_MOD = m;
+      _loaded.conceptLabs = true;
+      return m;
+    }).catch(() => { _loaded.conceptLabs = true; return null; }).finally(() => { delete _inflight.conceptLabs; });
+  }
+  return _inflight.conceptLabs;
+}
+
 // Safely escape text, render markdown ![alt](url) diagrams as framed images, and preserve newlines
 function renderRichText(raw) {
   if (!raw) return '';
@@ -284,7 +315,8 @@ function defaultState() {
     pyqProgress: {},   // { [qId]: { chapterId, status: 'correct'|'wrong', userAnswer } }
     pyqBookmarks: {},  // { [qId]: true }
     dailySprintDoneDate: null,
-    ncertDrillProgress: {} // { [drillId]: 'correct' | 'wrong' }
+    ncertDrillProgress: {}, // { [drillId]: 'correct' | 'wrong' }
+    statementProgress: {}   // { [stmtId]: 'correct' | 'wrong' }
   };
 }
 
@@ -353,6 +385,18 @@ let ui = {
   ncertIndex: 0,
   ncertSelected: null,
   ncertStreak: 0,
+
+  // NTA Statement I/II & Assertion-Reason Sniper
+  stmtSubject: 'all',      // 'all' | 'physics' | 'chemistry' | 'maths'
+  stmtFormat: 'all',       // 'all' | 'statement' | 'assertion-reason'
+  stmtOnlyUnmastered: false,
+  stmtIndex: 0,
+  stmtSelected: null,
+  stmtStreak: 0,
+
+  // Hands-Free Flashcard Audio Recall
+  fcAudioOn: false,
+  rpTargetPct: 99.0,
 
   // Syllabus
   sylSubject: 'all',
@@ -609,6 +653,8 @@ function updateMobileTitle(viewName) {
 }
 
 function switchView(viewName) {
+  if (viewName !== 'flashcards') stopFlashcardAudio();
+  if (viewName !== 'shortnotes' && CONCEPT_LABS_MOD?.unmountConceptLab) CONCEPT_LABS_MOD.unmountConceptLab();
   ui.view = viewName;
   closeMobileSidebar();
   updateMobileTitle(viewName);
@@ -841,15 +887,20 @@ function renderDashboard() {
   // Practice Studio status pills
   const sprintPill = document.getElementById('dailySprintStatusPill');
   if (sprintPill) {
-    sprintPill.textContent = state.dailySprintDoneDate === todayISO() ? '✓ Done Today' : 'Ready';
+    sprintPill.textContent = state.dailySprintDoneDate === todayISO()
+      ? (isHi() ? '✓ आज पूर्ण' : '✓ Done Today')
+      : (isHi() ? 'तैयार' : 'Ready');
   }
   const drillProg = state.ncertDrillProgress || {};
   const orgDone = Object.entries(drillProg).filter(([k, v]) => k.startsWith('org-') && v === 'correct').length;
   const inorgDone = Object.entries(drillProg).filter(([k, v]) => k.startsWith('inorg-') && v === 'correct').length;
+  const stmtDone = Object.values(state.statementProgress || {}).filter(v => v === 'correct').length;
   const orgPill = document.getElementById('orgDrillStatPill');
   const inorgPill = document.getElementById('inorgDrillStatPill');
-  if (orgPill) orgPill.textContent = orgDone ? `${orgDone}/60 mastered` : 'NCERT';
-  if (inorgPill) inorgPill.textContent = inorgDone ? `${inorgDone}/50 mastered` : 'NCERT';
+  const stmtPill = document.getElementById('stmtDrillStatPill');
+  if (orgPill) orgPill.textContent = orgDone ? `${orgDone}/60 ${isHi() ? 'मजबूत' : 'mastered'}` : 'NCERT';
+  if (inorgPill) inorgPill.textContent = inorgDone ? `${inorgDone}/50 ${isHi() ? 'मजबूत' : 'mastered'}` : 'NCERT';
+  if (stmtPill) stmtPill.textContent = stmtDone ? `${stmtDone}/150 ${isHi() ? 'मजबूत' : 'mastered'}` : 'PCM';
 
   const subjects = ['physics', 'chemistry', 'maths'];
   document.getElementById('subjectBars').innerHTML = subjects.map(key => {
@@ -1424,6 +1475,9 @@ function renderShortNoteReader() {
   const chapterCards = getAllCards().filter(c => c.chapterId === note.chapterId);
   const checkCards = chapterCards.slice(0, 3);
 
+  if (CONCEPT_LABS_MOD?.unmountConceptLab) CONCEPT_LABS_MOD.unmountConceptLab();
+  const hasLab = CONCEPT_LAB_CHAPTERS.has(note.chapterId);
+
   const el = document.getElementById('snReaderContent');
   el.className = `sn-font-${ui.snFontSize} ${ui.snBlur ? 'sn-blur-active' : ''}`;
   el.innerHTML = `
@@ -1466,10 +1520,11 @@ function renderShortNoteReader() {
     <div class="sn-sticky-toc">
       <div class="sn-toc-links">
         <a class="sn-toc-pill" href="#snSecTopics">${isHi() ? 'कॉन्सेप्ट्स' : 'Concepts'} (${topics.length})</a>
+        ${hasLab ? `<a class="sn-toc-pill" href="#snSecLab">${isHi() ? 'इंटरैक्टिव लैब' : 'Interactive Lab'}</a>` : ''}
         ${compare ? `<a class="sn-toc-pill" href="#snSecCompare">${isHi() ? 'तुलना टेबल' : 'Compare Table'}</a>` : ''}
         <a class="sn-toc-pill" href="#snSecFormulas">${isHi() ? 'सूत्र' : 'Formulas'} (${(loc.formulas || []).length})</a>
         <a class="sn-toc-pill" href="#snSecTricks">${isHi() ? 'ट्रिक्स & PYQ' : 'Tricks & Traps'}</a>
-        ${workedExamples.length ? `<a class="sn-toc-pill" href="#snSecWorked">Examples (${workedExamples.length})</a>` : ''}
+        ${workedExamples.length ? `<a class="sn-toc-pill" href="#snSecWorked">${isHi() ? 'हल उदाहरण' : 'Examples'} (${workedExamples.length})</a>` : ''}
         ${checkCards.length ? `<a class="sn-toc-pill" href="#snSecCheck">${isHi() ? 'स्व-परीक्षण' : '3-Card Check'}</a>` : ''}
       </div>
       <div style="display:flex;gap:6px;align-items:center;">
@@ -1481,6 +1536,8 @@ function renderShortNoteReader() {
         </button>
       </div>
     </div>
+
+    ${hasLab ? `<div class="concept-lab-card" id="snSecLab"><div class="empty-state" style="padding:20px;">Loading Interactive Monochrome Concept Lab…</div></div>` : ''}
 
     ${diagHtml ? `<div class="sn-diagrams-row">${diagHtml}</div>` : ''}
 
@@ -1628,7 +1685,18 @@ function renderShortNoteReader() {
 
   renderMath(el);
 
+  if (hasLab) {
+    const labHost = document.getElementById('snSecLab');
+    const activeChap = note.chapterId;
+    ensureConceptLabs().then(mod => {
+      if (mod?.mountConceptLab && ui.snActiveChapterId === activeChap && ui.snMode === 'reader' && document.body.contains(labHost)) {
+        mod.mountConceptLab(activeChap, labHost);
+      }
+    });
+  }
+
   document.getElementById('snBackBtn')?.addEventListener('click', () => {
+    if (CONCEPT_LABS_MOD?.unmountConceptLab) CONCEPT_LABS_MOD.unmountConceptLab();
     ui.snMode = 'browser';
     renderShortNotesView();
   });
@@ -2130,6 +2198,107 @@ function renderFlashcardPlayer() {
   stage.querySelectorAll('.rate-btn').forEach(btn => {
     btn.addEventListener('click', () => gradeCurrentCard(Number(btn.dataset.grade)));
   });
+
+  const audioBtn = document.getElementById('fcAudioToggleBtn');
+  if (audioBtn) {
+    audioBtn.classList.toggle('audio-active', !!ui.fcAudioOn);
+    audioBtn.textContent = ui.fcAudioOn
+      ? (isHi() ? '⏹ सुनना बंद' : '⏹ Stop Audio')
+      : (isHi() ? '🔊 सुनकर दोहराएँ' : '🔊 Listen');
+  }
+}
+
+let _fcAudioTimer = null;
+function latexToSpeech(str) {
+  return String(str || '')
+    .replace(/\$\$/g, ' ')
+    .replace(/\$/g, ' ')
+    .replace(/\\xrightarrow\{([^}]*)\}/g, ' reacts with $1 to give ')
+    .replace(/\\frac\{([^}]*)\}\{([^}]*)\}/g, '$1 over $2')
+    .replace(/\\sqrt\{([^}]*)\}/g, 'square root of $1')
+    .replace(/\\text\{([^}]*)\}/g, '$1')
+    .replace(/\\mathrm\{([^}]*)\}/g, '$1')
+    .replace(/\\Delta/g, 'delta ')
+    .replace(/\\varepsilon_0|\\epsilon_0/g, 'epsilon naught ')
+    .replace(/\\mu_0/g, 'mu naught ')
+    .replace(/\\pi/g, 'pi ')
+    .replace(/\\theta/g, 'theta ')
+    .replace(/\\omega/g, 'omega ')
+    .replace(/\\lambda/g, 'lambda ')
+    .replace(/\\rightarrow|\\to|\\implies/g, ' gives ')
+    .replace(/\\rightleftharpoons/g, ' in equilibrium with ')
+    .replace(/\\times/g, ' times ')
+    .replace(/\\approx/g, ' approximately ')
+    .replace(/\^2\b|\^\{2\}/g, ' squared')
+    .replace(/\^3\b|\^\{3\}/g, ' cubed')
+    .replace(/\^\{([^}]*)\}/g, ' to the power $1')
+    .replace(/[_^{}\\]/g, ' ')
+    .replace(/\s+/g, ' ')
+    .trim();
+}
+
+function stopFlashcardAudio() {
+  clearTimeout(_fcAudioTimer);
+  _fcAudioTimer = null;
+  ui.fcAudioOn = false;
+  if ('speechSynthesis' in window) window.speechSynthesis.cancel();
+  const audioBtn = document.getElementById('fcAudioToggleBtn');
+  if (audioBtn) {
+    audioBtn.classList.remove('audio-active');
+    audioBtn.textContent = isHi() ? '🔊 सुनकर दोहराएँ' : '🔊 Listen';
+  }
+}
+
+function speakFlashcardCycle() {
+  if (!ui.fcAudioOn || ui.view !== 'flashcards' || ui.fcMode !== 'player') return;
+  if (!('speechSynthesis' in window)) {
+    showToast('Speech synthesis is not supported in this browser.');
+    stopFlashcardAudio();
+    return;
+  }
+  const queue = getActiveDeckQueue();
+  const card = queue.find(c => c.id === ui.fcCurrentId) || queue[0];
+  if (!card) { stopFlashcardAudio(); return; }
+  ui.fcCurrentId = card.id;
+  ui.fcFlipped = false;
+  renderFlashcardPlayer();
+
+  window.speechSynthesis.cancel();
+  const frontUtter = new SpeechSynthesisUtterance(latexToSpeech(card.front));
+  frontUtter.lang = isHi() ? 'hi-IN' : 'en-IN';
+  frontUtter.rate = 1.02;
+  frontUtter.onend = () => {
+    if (!ui.fcAudioOn) return;
+    _fcAudioTimer = setTimeout(() => {
+      if (!ui.fcAudioOn) return;
+      ui.fcFlipped = true;
+      renderFlashcardPlayer();
+      const backUtter = new SpeechSynthesisUtterance(latexToSpeech(card.back));
+      backUtter.lang = isHi() ? 'hi-IN' : 'en-IN';
+      backUtter.rate = 1.02;
+      backUtter.onend = () => {
+        if (!ui.fcAudioOn) return;
+        _fcAudioTimer = setTimeout(() => {
+          if (!ui.fcAudioOn) return;
+          stepCard(1);
+          speakFlashcardCycle();
+        }, 2000);
+      };
+      window.speechSynthesis.speak(backUtter);
+    }, 3000);
+  };
+  window.speechSynthesis.speak(frontUtter);
+}
+
+function toggleFlashcardAudio() {
+  if (ui.fcAudioOn) {
+    stopFlashcardAudio();
+    showToast(isHi() ? 'ऑडियो रिवीजन बंद किया गया' : 'Hands-free audio paused');
+  } else {
+    ui.fcAudioOn = true;
+    showToast(isHi() ? 'ऑडियो रिवीजन शुरू — प्रश्न → 3 सेकंड रुकें → उत्तर' : 'Hands-free audio started — Front → 3s recall → Back');
+    speakFlashcardCycle();
+  }
 }
 
 function toggleStarCurrentCard() {
@@ -2629,6 +2798,85 @@ function renderRankPredictor() {
         </div>
       </div>
     </div>
+
+    ${(() => {
+      const targetPct = ui.rpTargetPct || 99.0;
+      let targetMarks = 300;
+      for (let m = 0; m <= 300; m++) {
+        if (PLANNER_MOD.predictPercentileAndRank(m, ui.rpDiff).percentile >= targetPct) {
+          targetMarks = m;
+          break;
+        }
+      }
+      const gapMarks = Math.max(0, targetMarks - total);
+      const qsNeeded = Math.ceil(gapMarks / 4);
+      const weakestKey = ui.rpChem <= ui.rpPhy && ui.rpChem <= ui.rpMath ? 'chemistry'
+        : ui.rpPhy <= ui.rpMath ? 'physics' : 'maths';
+
+      // Score unmastered chapters by expected JEE marks ROI + weakness bias
+      const gapClosers = SYLLABUS_DATA
+        .map(ch => {
+          const cs = getChapterState(ch.id);
+          if (cs.status === 'mastered' && (cs.confidence || 3) >= 4) return null;
+          const estMarks = ch.weight === 1 ? 8 : ch.weight === 2 ? 4 : 4;
+          const urgency = (ch.weight === 1 ? 45 : ch.weight === 2 ? 22 : 8)
+            + (ch.subject === weakestKey ? 24 : 0)
+            + (6 - (cs.confidence || 3)) * 10
+            + (cs.status === 'not-started' ? 14 : 6);
+          return { ...ch, cs, estMarks, urgency };
+        })
+        .filter(Boolean)
+        .sort((a, b) => b.urgency - a.urgency)
+        .slice(0, 8);
+
+      const estCovered = gapClosers.reduce((s, c) => s + c.estMarks, 0);
+      const targets = [97.0, 98.5, 99.0, 99.5, 99.9];
+
+      return `
+        <div class="card rp-gap-planner">
+          <div class="card-head" style="flex-wrap:wrap;gap:8px;">
+            <div>
+              <h2>${isHi() ? 'लक्ष्य परसेंटाइल रिवर्स गैप प्लानर' : 'Target-Percentile Reverse Gap Planner'}</h2>
+              <p class="subtitle">${isHi() ? 'अपना लक्ष्य चुनें — सबसे तेज़ अंक बढ़ाने वाले टॉप 8 अध्याय देखें।' : 'Pick your target percentile to compute the exact mark gap and the fastest high-ROI unmastered chapters to close it.'}</p>
+            </div>
+            <button type="button" class="btn btn-primary btn-sm" id="rpQueueGapChaptersBtn" ${gapClosers.length ? '' : 'disabled'}>
+              ${isHi() ? '+ प्लानर में जोड़ें' : '+ Queue Gap-Closers into Planner'}
+            </button>
+          </div>
+          <div class="rp-gap-targets" id="rpTargetPills">
+            ${targets.map(tp => `<button type="button" class="btn btn-sm ${targetPct === tp ? 'btn-primary' : 'btn-secondary'}" data-rp-target="${tp}">${tp}%ile</button>`).join('')}
+          </div>
+          <div class="rp-gap-summary">
+            <div class="rp-gap-stat">
+              <div class="rp-gap-stat-lbl">${isHi() ? 'आवश्यक स्कोर' : `Marks for ${targetPct}%ile`}</div>
+              <div class="rp-gap-stat-val">${targetMarks} / 300</div>
+            </div>
+            <div class="rp-gap-stat">
+              <div class="rp-gap-stat-lbl">${isHi() ? 'अंकों का अंतर' : 'Exact Mark Gap'}</div>
+              <div class="rp-gap-stat-val">${gapMarks === 0 ? '✓ Achieved' : `+${gapMarks} marks (${qsNeeded} Qs)`}</div>
+            </div>
+            <div class="rp-gap-stat">
+              <div class="rp-gap-stat-lbl">${isHi() ? 'इन 8 अध्यायों से संभावित लाभ' : 'Potential Gain (Top 8 Ch)'}</div>
+              <div class="rp-gap-stat-val">+${estCovered} marks</div>
+            </div>
+          </div>
+          <div class="rp-gap-chapter-list">
+            ${gapClosers.map(c => `
+              <div class="rp-gap-row">
+                <div class="rp-gap-row-left">
+                  <div class="rp-gap-row-title">${escapeHTML(chName(c.id, c.name))}</div>
+                  <div class="rp-gap-row-meta">${subjLabel(c.subject)} · Tier ${c.weight} · Est. +${c.estMarks} marks · Conf ${c.cs.confidence || 3}/5</div>
+                </div>
+                <div style="display:flex;gap:5px;flex-shrink:0;">
+                  <button type="button" class="btn btn-secondary btn-sm" onclick="window.__openShortNote('${c.id}')">${isHi() ? 'पढ़ें' : 'Notes'}</button>
+                  <button type="button" class="btn btn-ghost btn-sm" onclick="window.__openChapterPyq('${c.id}', 'all')">PYQs</button>
+                </div>
+              </div>
+            `).join('') || `<div class="empty-state span-2">Every high-ROI chapter is already mastered! Keep taking full 75-Q NTA shifts.</div>`}
+          </div>
+        </div>
+      `;
+    })()}
   `;
 
   ['Phy', 'Chem', 'Math'].forEach(k => {
@@ -2643,6 +2891,52 @@ function renderRankPredictor() {
       ui.rpDiff = btn.dataset.rpDiff;
       renderRankPredictor();
     });
+  });
+  el.querySelectorAll('[data-rp-target]').forEach(btn => {
+    btn.addEventListener('click', () => {
+      ui.rpTargetPct = Number(btn.dataset.rpTarget);
+      renderRankPredictor();
+    });
+  });
+  document.getElementById('rpQueueGapChaptersBtn')?.addEventListener('click', () => {
+    if (!state.planner) state.planner = { dailyHours: 7, weakSubject: 'chemistry', mode: 'high-roi', tasks: [] };
+    if (!Array.isArray(state.planner.tasks)) state.planner.tasks = [];
+    const today = todayISO();
+    const weakestKey = ui.rpChem <= ui.rpPhy && ui.rpChem <= ui.rpMath ? 'chemistry'
+      : ui.rpPhy <= ui.rpMath ? 'physics' : 'maths';
+    const top4 = SYLLABUS_DATA
+      .map(ch => {
+        const cs = getChapterState(ch.id);
+        if (cs.status === 'mastered' && (cs.confidence || 3) >= 4) return null;
+        const urgency = (ch.weight === 1 ? 45 : ch.weight === 2 ? 22 : 8) + (ch.subject === weakestKey ? 24 : 0) + (6 - (cs.confidence || 3)) * 10;
+        return { ...ch, cs, urgency };
+      })
+      .filter(Boolean)
+      .sort((a, b) => b.urgency - a.urgency)
+      .slice(0, 4);
+    let added = 0;
+    top4.forEach((ch, idx) => {
+      const d = new Date(today + 'T00:00:00Z');
+      d.setUTCDate(d.getUTCDate() + Math.floor(idx / 2));
+      const iso = d.toISOString().slice(0, 10);
+      if (state.planner.tasks.some(tk => tk.date === iso && tk.chapterId === ch.id && !tk.done)) return;
+      state.planner.tasks.unshift({
+        id: `pt-gap-${Date.now()}-${idx}`,
+        date: iso,
+        chapterId: ch.id,
+        subject: ch.subject,
+        title: chName(ch.id, ch.name),
+        action: `Gap-Closer (${ui.rpTargetPct || 99}%ile) · Notes + 15 PYQs`,
+        mins: 90,
+        tier: ch.weight,
+        done: false,
+        custom: true
+      });
+      added++;
+    });
+    saveState();
+    updatePlannerBadge();
+    showToast(added ? `Queued ${added} Gap-Closer chapters into your Study Planner!` : 'Gap-Closer chapters are already in your Planner!');
   });
 }
 
@@ -3290,6 +3584,7 @@ function renderAutoAnalysis() {
 function renderMockHistory() {
   const sorted = [...state.mocks].sort((a, b) => a.date.localeCompare(b.date));
   renderMockSVGChart(document.getElementById('mocksDetailChart'), sorted);
+  renderSubjectLeakSVGChart(document.getElementById('mocksSubjectLeakChart'), sorted);
   const tbody = document.getElementById('mocksTbody');
   if (!sorted.length) {
     tbody.innerHTML = `<tr><td colspan="9" class="empty-state">${isHi() ? 'अभी कोई मॉक दर्ज नहीं है।' : 'No mocks logged yet.'}</td></tr>`;
@@ -3309,6 +3604,68 @@ function renderMockHistory() {
       <td><div style="display:flex;gap:4px;">${m.reportId ? `<button class="btn btn-secondary btn-sm" data-view-report="${m.reportId}">${isHi() ? 'रिपोर्ट' : 'Report'}</button>` : ''}<button class="btn btn-ghost btn-sm" data-del-mock="${m.id}">✕</button></div></td>
     </tr>`;
   }).join('');
+}
+
+function renderSubjectLeakSVGChart(container, sortedMocks) {
+  if (!container) return;
+  const pill = document.getElementById('mocksLeakSummaryPill');
+  if (!sortedMocks.length) {
+    if (pill) pill.textContent = isHi() ? '1+ मॉक दर्ज करें' : 'Log 1+ mock';
+    container.innerHTML = `<div class="empty-state" style="padding:26px 12px;">${isHi() ? 'विषयवार प्रगति और नेगेटिव मार्क्स ट्रेंड देखने के लिए CBT मॉक दें।' : 'Complete a CBT mock or log a score to unlock your P / C / M trajectory & negative-mark leak chart.'}</div>`;
+    return;
+  }
+
+  const reportsById = {};
+  (state.mockReports || []).forEach(r => { reportsById[r.id] = r; });
+  const totalNegLeak = sortedMocks.reduce((sum, m) => sum + (reportsById[m.reportId]?.totalWrong || 0), 0);
+  const avgPhy = Math.round(sortedMocks.reduce((s, m) => s + (m.phy || 0), 0) / sortedMocks.length);
+  const avgChem = Math.round(sortedMocks.reduce((s, m) => s + (m.chem || 0), 0) / sortedMocks.length);
+  const avgMath = Math.round(sortedMocks.reduce((s, m) => s + (m.math || 0), 0) / sortedMocks.length);
+  if (pill) pill.textContent = `Avg P:${avgPhy} · C:${avgChem} · M:${avgMath}${totalNegLeak ? ` · −${totalNegLeak} neg leak` : ''}`;
+
+  const W = 680, H = 205, padL = 38, padR = 20, padT = 22, padB = 34;
+  const plotW = W - padL - padR;
+  const plotH = H - padT - padB;
+  const xAt = (i) => sortedMocks.length === 1 ? padL + plotW / 2 : padL + (i / (sortedMocks.length - 1)) * plotW;
+  const yAt = (v) => padT + plotH - (Math.max(0, Math.min(100, v)) / 100) * plotH;
+
+  const mkPath = (key) => sortedMocks.map((m, i) => `${i === 0 ? 'M' : 'L'}${xAt(i).toFixed(1)},${yAt(m[key] || 0).toFixed(1)}`).join(' ');
+  const gridLines = [0, 25, 50, 75, 100].map(v => `
+    <line x1="${padL}" y1="${yAt(v)}" x2="${W - padR}" y2="${yAt(v)}" stroke="currentColor" stroke-opacity="0.1" />
+    <text x="${padL - 8}" y="${yAt(v) + 4}" text-anchor="end" font-size="10" fill="currentColor" fill-opacity="0.5">${v}</text>
+  `).join('');
+
+  const leakBars = sortedMocks.map((m, i) => {
+    const rep = reportsById[m.reportId];
+    const wrong = rep?.totalWrong || 0;
+    const barH = Math.min(plotH * 0.45, wrong * 3.2);
+    const x = xAt(i);
+    return `
+      ${wrong ? `<rect x="${(x - 7).toFixed(1)}" y="${(padT + plotH - barH).toFixed(1)}" width="14" height="${barH.toFixed(1)}" rx="3" fill="var(--danger)" fill-opacity="0.22" />` : ''}
+      <text x="${x.toFixed(1)}" y="${H - 12}" text-anchor="middle" font-size="10" fill="currentColor" fill-opacity="0.55">${escapeHTML((m.date || '').slice(5))}</text>
+    `;
+  }).join('');
+
+  container.innerHTML = `
+    <svg viewBox="0 0 ${W} ${H}" style="width:100%;height:auto;display:block;color:var(--ink);">
+      ${gridLines}
+      ${leakBars}
+      <path d="${mkPath('phy')}" fill="none" stroke="currentColor" stroke-width="2.4" />
+      <path d="${mkPath('chem')}" fill="none" stroke="currentColor" stroke-width="2" stroke-dasharray="6 4" stroke-opacity="0.72" />
+      <path d="${mkPath('math')}" fill="none" stroke="currentColor" stroke-width="1.8" stroke-dasharray="2 3" stroke-opacity="0.52" />
+      ${sortedMocks.map((m, i) => `
+        <circle cx="${xAt(i)}" cy="${yAt(m.phy || 0)}" r="3.4" fill="currentColor" />
+        <circle cx="${xAt(i)}" cy="${yAt(m.chem || 0)}" r="3" fill="var(--surface)" stroke="currentColor" stroke-width="1.8" />
+        <rect x="${xAt(i) - 2.6}" y="${yAt(m.math || 0) - 2.6}" width="5.2" height="5.2" fill="currentColor" fill-opacity="0.6" />
+      `).join('')}
+      <g transform="translate(${padL}, 12)" font-size="10.5" fill="currentColor">
+        <line x1="0" y1="-3" x2="16" y2="-3" stroke="currentColor" stroke-width="2.4"/><text x="22" y="1">Physics (Avg ${avgPhy})</text>
+        <line x1="140" y1="-3" x2="156" y2="-3" stroke="currentColor" stroke-width="2" stroke-dasharray="5 3" stroke-opacity="0.72"/><text x="162" y="1">Chemistry (Avg ${avgChem})</text>
+        <line x1="295" y1="-3" x2="311" y2="-3" stroke="currentColor" stroke-width="1.8" stroke-dasharray="2 3" stroke-opacity="0.55"/><text x="317" y="1">Maths (Avg ${avgMath})</text>
+        <rect x="442" y="-8" width="10" height="9" rx="2" fill="var(--danger)" fill-opacity="0.3"/><text x="457" y="1">−1 Leak Bars</text>
+      </g>
+    </svg>
+  `;
 }
 
 function renderMistakeNotebook() {
@@ -3463,23 +3820,42 @@ function renderPyqBrowser() {
 
   const grid = document.getElementById('pyqChapterGrid');
   const ncertStage = document.getElementById('ncertDrillStage');
+  const stmtStage = document.getElementById('statementDrillStage');
   const pyqToolbar = document.querySelector('#pyqBrowserView .toolbar');
   const bankSub = document.getElementById('pyqBankSubtitle');
 
   if (ui.pyqBank === 'ncert') {
     if (grid) grid.hidden = true;
     if (pyqToolbar) pyqToolbar.hidden = true;
+    if (stmtStage) stmtStage.hidden = true;
     if (ncertStage) ncertStage.hidden = false;
     if (bankSub) {
-      bankSub.textContent = '110 rapid-fire NCERT Organic Reagent Conversions & Inorganic Colour/Exception Traps with instant NCERT references.';
+      bankSub.textContent = isHi()
+        ? '110 NCERT ऑर्गेनिक अभिकर्मक और इनऑर्गेनिक रंग/अपवाद अभ्यास — तुरंत NCERT व्याख्या सहित।'
+        : '110 rapid-fire NCERT Organic Reagent Conversions & Inorganic Colour/Exception Traps with instant NCERT references.';
     }
     renderNcertDrillTrainer();
+    return;
+  }
+
+  if (ui.pyqBank === 'statements') {
+    if (grid) grid.hidden = true;
+    if (pyqToolbar) pyqToolbar.hidden = true;
+    if (ncertStage) ncertStage.hidden = true;
+    if (stmtStage) stmtStage.hidden = false;
+    if (bankSub) {
+      bankSub.textContent = isHi()
+        ? '150 NTA नए पैटर्न के कथन I/II और अभिकथन-कारण (Assertion-Reason) प्रश्न — भौतिकी, रसायन और गणित NCERT लाइन-दर-लाइन।'
+        : '150 NTA 2024–2026 pattern Statement I/II & Assertion-Reason conceptual traps across Physics, Chemistry & Maths.';
+    }
+    renderStatementDrillTrainer();
     return;
   }
 
   if (grid) grid.hidden = false;
   if (pyqToolbar) pyqToolbar.hidden = false;
   if (ncertStage) ncertStage.hidden = true;
+  if (stmtStage) stmtStage.hidden = true;
 
   const byChapter = {};
   for (const p of progEntries) {
@@ -3716,6 +4092,7 @@ function wireNcertDrillControls(filtered, currentItem = null) {
       ui.ncertSelected = choice;
       const ok = choice === currentItem.answer;
       if (!state.ncertDrillProgress || typeof state.ncertDrillProgress !== 'object') state.ncertDrillProgress = {};
+      if (!state.statementProgress || typeof state.statementProgress !== 'object') state.statementProgress = {};
       state.ncertDrillProgress[currentItem.id] = ok ? 'correct' : 'wrong';
       ui.ncertStreak = ok ? ui.ncertStreak + 1 : 0;
       logStudyActivity({ mins: 1, pyqs: 1, subject: 'chemistry' });
@@ -3731,6 +4108,193 @@ function wireNcertDrillControls(filtered, currentItem = null) {
     ui.ncertIndex = (ui.ncertIndex + 1) % filtered.length;
     ui.ncertSelected = null;
     renderNcertDrillTrainer();
+  });
+}
+
+async function openStatementDrills(subject = 'all') {
+  ui.pyqMode = 'browser';
+  ui.pyqBank = 'statements';
+  ui.stmtSubject = subject;
+  ui.stmtFormat = 'all';
+  ui.stmtOnlyUnmastered = false;
+  ui.stmtIndex = 0;
+  ui.stmtSelected = null;
+  switchView('pyq');
+}
+
+async function renderStatementDrillTrainer() {
+  const stage = document.getElementById('statementDrillStage');
+  if (!stage) return;
+  if (!_loaded.statementDrills) {
+    renderLoadingBox(stage, 'Loading 150 NTA Statement I/II & Assertion-Reason Drills…');
+    await ensureStatementDrills();
+  }
+  if (!STATEMENT_DRILLS.length) {
+    stage.innerHTML = `<div class="card empty-state">Statement I/II &amp; Assertion-Reason bank is loading — please refresh shortly.</div>`;
+    return;
+  }
+
+  const prog = state.statementProgress || {};
+  const filtered = STATEMENT_DRILLS.filter(d => {
+    if (ui.stmtSubject !== 'all' && d.subject !== ui.stmtSubject) return false;
+    if (ui.stmtFormat !== 'all' && d.format !== ui.stmtFormat) return false;
+    if (ui.stmtOnlyUnmastered && prog[d.id] === 'correct') return false;
+    return true;
+  });
+
+  if (ui.stmtIndex >= filtered.length) ui.stmtIndex = Math.max(0, filtered.length - 1);
+  const item = filtered[ui.stmtIndex];
+  const mastered = STATEMENT_DRILLS.filter(d => prog[d.id] === 'correct').length;
+  const wrongCnt = STATEMENT_DRILLS.filter(d => prog[d.id] === 'wrong').length;
+  const letters = ['A', 'B', 'C', 'D'];
+
+  const topBar = `
+    <div class="ncert-drill-bar">
+      <div class="segmented" id="stmtSubjTabs">
+        <button class="seg-btn ${ui.stmtSubject === 'all' ? 'active' : ''}" data-ssubj="all">${t('all', 'All')} (${STATEMENT_DRILLS.length})</button>
+        <button class="seg-btn ${ui.stmtSubject === 'physics' ? 'active' : ''}" data-ssubj="physics">${subjLabel('physics')}</button>
+        <button class="seg-btn ${ui.stmtSubject === 'chemistry' ? 'active' : ''}" data-ssubj="chemistry">${subjLabel('chemistry')}</button>
+        <button class="seg-btn ${ui.stmtSubject === 'maths' ? 'active' : ''}" data-ssubj="maths">${subjLabel('maths')}</button>
+      </div>
+      <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;">
+        <select id="stmtFormatSelect" class="select-input">
+          <option value="all" ${ui.stmtFormat === 'all' ? 'selected' : ''}>All Formats</option>
+          <option value="statement" ${ui.stmtFormat === 'statement' ? 'selected' : ''}>Statement I &amp; II</option>
+          <option value="assertion-reason" ${ui.stmtFormat === 'assertion-reason' ? 'selected' : ''}>Assertion &amp; Reason</option>
+        </select>
+        <button class="btn btn-secondary btn-sm ${ui.stmtOnlyUnmastered ? 'active' : ''}" id="stmtUnmasteredBtn" type="button">
+          ${ui.stmtOnlyUnmastered ? 'Showing: Unmastered' : 'Filter: Unmastered'}
+        </button>
+        <button class="btn btn-ghost btn-sm" id="stmtShuffleBtn" type="button">⇄ Shuffle</button>
+        <span class="fc-stats">${mastered}/${STATEMENT_DRILLS.length} mastered · Streak ${ui.stmtStreak}${wrongCnt ? ` · ${wrongCnt} retry` : ''}</span>
+      </div>
+    </div>
+  `;
+
+  if (!item) {
+    stage.innerHTML = `<div class="ncert-drill-shell">${topBar}<div class="card empty-state" style="padding:36px 20px;">All questions in this filter are mastered! Switch filter or shuffle to revise again.</div></div>`;
+    wireStmtControls(filtered);
+    return;
+  }
+
+  const picked = ui.stmtSelected;
+  const revealed = picked !== null;
+  const isRight = revealed && picked === item.answer;
+  const isAR = item.format === 'assertion-reason';
+
+  stage.innerHTML = `
+    <div class="ncert-drill-shell">
+      ${topBar}
+      <div class="ncert-drill-card">
+        <div class="ncert-drill-meta">
+          <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;">
+            <span class="tag ${item.subject}">${subjLabel(item.subject)}</span>
+            <span class="tag tier1">${isAR ? 'Assertion & Reason' : 'Statement I & II'}</span>
+            <span class="pill-muted">${escapeHTML(chName(item.chapterId))}</span>
+            ${prog[item.id] === 'correct' ? `<span class="tag tier1">✓ Mastered</span>` : prog[item.id] === 'wrong' ? `<span class="tag" style="color:var(--danger);border-color:var(--danger);">Needs Retry</span>` : ''}
+          </div>
+          <span class="pill-muted" style="font-family:'JetBrains Mono',monospace;">Q ${ui.stmtIndex + 1} / ${filtered.length}</span>
+        </div>
+
+        <div class="stmt-pair">
+          <div class="stmt-box">
+            <span class="stmt-label">${isAR ? 'Assertion (A)' : 'Statement I'}</span>
+            <div class="stmt-text">${renderRichText(item.statement1)}</div>
+          </div>
+          <div class="stmt-box">
+            <span class="stmt-label">${isAR ? 'Reason (R)' : 'Statement II'}</span>
+            <div class="stmt-text">${renderRichText(item.statement2)}</div>
+          </div>
+        </div>
+
+        <div class="ncert-opt-grid">
+          ${item.options.map((opt, idx) => {
+            let cls = '';
+            if (revealed) {
+              if (idx === item.answer) cls = 'correct';
+              else if (idx === picked) cls = 'wrong';
+            }
+            return `
+              <button type="button" class="ncert-opt-btn ${cls}" data-stmt-opt="${idx}" ${revealed ? 'disabled' : ''}>
+                <span class="ncert-opt-badge">${letters[idx]}</span>
+                <span>${escapeHTML(opt)}</span>
+              </button>
+            `;
+          }).join('')}
+        </div>
+
+        ${revealed ? `
+          <div class="ncert-note-box">
+            <strong>${isRight ? (isHi() ? '✓ बिल्कुल सही (+4)' : '✓ Correct (+4)') : `${isHi() ? '✕ सही उत्तर' : '✕ Correct answer'}: (${letters[item.answer]})`}</strong><br/>
+            ${renderRichText(item.ncertNote)}
+          </div>
+        ` : ''}
+
+        <div class="ncert-drill-foot">
+          <div style="display:flex;gap:8px;flex-wrap:wrap;">
+            <button class="btn btn-secondary btn-sm" id="stmtPrevBtn" type="button" ${ui.stmtIndex <= 0 ? 'disabled' : ''}>← Prev</button>
+            <button class="btn btn-primary btn-sm" id="stmtNextBtn" type="button">Next Question →</button>
+          </div>
+          <button class="btn btn-ghost btn-sm" onclick="window.__openShortNote('${item.chapterId}')">${isHi() ? 'अध्याय नोट्स खोलें →' : 'Open Chapter Notes →'}</button>
+        </div>
+      </div>
+    </div>
+  `;
+
+  renderMath(stage);
+  wireStmtControls(filtered, item);
+}
+
+function wireStmtControls(filtered, currentItem = null) {
+  const stage = document.getElementById('statementDrillStage');
+  if (!stage) return;
+  stage.querySelectorAll('#stmtSubjTabs .seg-btn').forEach(b => {
+    b.addEventListener('click', () => {
+      ui.stmtSubject = b.dataset.ssubj;
+      ui.stmtIndex = 0;
+      ui.stmtSelected = null;
+      renderStatementDrillTrainer();
+    });
+  });
+  document.getElementById('stmtFormatSelect')?.addEventListener('change', (e) => {
+    ui.stmtFormat = e.target.value;
+    ui.stmtIndex = 0;
+    ui.stmtSelected = null;
+    renderStatementDrillTrainer();
+  });
+  document.getElementById('stmtUnmasteredBtn')?.addEventListener('click', () => {
+    ui.stmtOnlyUnmastered = !ui.stmtOnlyUnmastered;
+    ui.stmtIndex = 0;
+    ui.stmtSelected = null;
+    renderStatementDrillTrainer();
+  });
+  document.getElementById('stmtShuffleBtn')?.addEventListener('click', () => {
+    ui.stmtIndex = filtered.length ? Math.floor(Math.random() * filtered.length) : 0;
+    ui.stmtSelected = null;
+    renderStatementDrillTrainer();
+  });
+  stage.querySelectorAll('[data-stmt-opt]').forEach(btn => {
+    btn.addEventListener('click', () => {
+      if (!currentItem || ui.stmtSelected !== null) return;
+      const choice = Number(btn.dataset.stmtOpt);
+      ui.stmtSelected = choice;
+      const ok = choice === currentItem.answer;
+      if (!state.statementProgress || typeof state.statementProgress !== 'object') state.statementProgress = {};
+      state.statementProgress[currentItem.id] = ok ? 'correct' : 'wrong';
+      ui.stmtStreak = ok ? ui.stmtStreak + 1 : 0;
+      logStudyActivity({ mins: 1, pyqs: 1, subject: currentItem.subject });
+      saveState();
+      renderStatementDrillTrainer();
+    });
+  });
+  document.getElementById('stmtPrevBtn')?.addEventListener('click', () => {
+    if (ui.stmtIndex > 0) { ui.stmtIndex--; ui.stmtSelected = null; renderStatementDrillTrainer(); }
+  });
+  document.getElementById('stmtNextBtn')?.addEventListener('click', () => {
+    if (!filtered.length) return;
+    ui.stmtIndex = (ui.stmtIndex + 1) % filtered.length;
+    ui.stmtSelected = null;
+    renderStatementDrillTrainer();
   });
 }
 
@@ -4710,7 +5274,8 @@ function bindEvents() {
     const btn = e.target.closest('[data-open-deck]');
     if (btn) openChapterDeck(btn.dataset.openDeck, btn.dataset.cram === '1');
   });
-  document.getElementById('fcBackToDecksBtn').addEventListener('click', () => { ui.fcMode = 'browser'; renderFlashcardsView(); });
+  document.getElementById('fcBackToDecksBtn').addEventListener('click', () => { stopFlashcardAudio(); ui.fcMode = 'browser'; renderFlashcardsView(); });
+  document.getElementById('fcAudioToggleBtn')?.addEventListener('click', toggleFlashcardAudio);
   document.getElementById('cramModeBtn').addEventListener('click', () => { ui.fcCramMode = !ui.fcCramMode; ui.fcCurrentId = null; ui.fcFlipped = false; renderFlashcardPlayer(); });
   document.getElementById('shuffleDeckBtn').addEventListener('click', () => {
     const ids = getActiveDeckAllCards().map(c => c.id);
@@ -4841,6 +5406,7 @@ function bindEvents() {
   document.getElementById('launchDailySprintBtn')?.addEventListener('click', () => launchDailyAdaptiveSprint());
   document.getElementById('launchOrgDrillBtn')?.addEventListener('click', () => openNcertDrills('organic'));
   document.getElementById('launchInorgDrillBtn')?.addEventListener('click', () => openNcertDrills('inorganic'));
+  document.getElementById('launchStmtDrillBtn')?.addEventListener('click', () => openStatementDrills('all'));
   initRoughSheetEvents();
   document.getElementById('cbtPrevBtn').addEventListener('click', () => gotoCbtIndex(cbt.index - 1));
   document.getElementById('cbtSaveNextBtn').addEventListener('click', () => {
@@ -5056,6 +5622,7 @@ function init() {
       if (!state.starredCards || typeof state.starredCards !== 'object') state.starredCards = {};
       if (!state.snProgress || typeof state.snProgress !== 'object') state.snProgress = {};
       if (!state.ncertDrillProgress || typeof state.ncertDrillProgress !== 'object') state.ncertDrillProgress = {};
+      if (!state.statementProgress || typeof state.statementProgress !== 'object') state.statementProgress = {};
       if (persistLocal) localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
       applyTheme();
       applyLanguage();

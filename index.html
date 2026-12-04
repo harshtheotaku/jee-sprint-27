@@ -265,6 +265,15 @@
             <p>Salt analysis precipitates, coordination complexes, VSEPR/MOT &amp; d/f-block traps straight from NCERT.</p>
             <button class="btn btn-secondary btn-sm" id="launchInorgDrillBtn" type="button">Practice Traps →</button>
           </div>
+          <div class="practice-studio-card">
+            <div class="ps-card-top">
+              <span class="tag maths">NTA NEW · 150 Qs</span>
+              <span class="pill-muted" id="stmtDrillStatPill">PCM</span>
+            </div>
+            <h3>Statement I/II &amp; Assertion-Reason</h3>
+            <p>Master NTA's #1 2024–2026 conceptual trap format with NCERT line-by-line Physics, Chem &amp; Maths checks.</p>
+            <button class="btn btn-secondary btn-sm" id="launchStmtDrillBtn" type="button">Start Sniper →</button>
+          </div>
         </div>
 
         <div class="dash-grid">
@@ -481,6 +490,7 @@
               <p class="subtitle" id="fcDeckMeta">Tap card or press <kbd>Space</kbd> to flip · Keys <kbd>1</kbd>–<kbd>4</kbd> rate · <kbd>Z</kbd> undo · <kbd>S</kbd> star</p>
             </div>
             <div class="header-actions">
+              <button class="btn btn-secondary btn-sm" id="fcAudioToggleBtn" type="button" title="Hands-Free Audio Recall (Reads Front → pauses → flips &amp; reads Back)">🔊 Listen</button>
               <button class="btn btn-ghost btn-sm" id="fcUndoBtn" disabled title="Undo last rating (Z)">↩ Undo</button>
               <button class="btn btn-secondary btn-sm" id="fcOpenChapterNoteBtn" hidden>Read Notes</button>
               <button class="btn btn-secondary" id="cramModeBtn">Mode: Due Queue</button>
@@ -524,6 +534,7 @@
             <div class="header-actions">
               <div class="segmented" id="pyqBankModeToggle">
                 <button class="seg-btn active" data-bank="verified">Verified NTA PYQs</button>
+                <button class="seg-btn" data-bank="statements">Statement I/II &amp; A-R</button>
                 <button class="seg-btn" data-bank="ncert">NCERT Reagent &amp; Trap Drills</button>
                 <button class="seg-btn" data-bank="drills">Extra Speed Drills</button>
               </div>
@@ -554,6 +565,7 @@
 
           <div id="pyqChapterGrid" class="chapter-deck-grid"></div>
           <div id="ncertDrillStage" hidden></div>
+          <div id="statementDrillStage" hidden></div>
         </div>
 
         <!-- Mode B: Interactive Chapter PYQ Practice Runner -->
@@ -701,6 +713,16 @@
                 <span class="pill-muted">Approximate Jan-session percentile bands</span>
               </div>
               <div id="mocksDetailChart" class="chart-box"></div>
+            </div>
+            <div class="card span-2">
+              <div class="card-head" style="flex-wrap:wrap;gap:8px;">
+                <div>
+                  <h2>Subject Trajectory (P / C / M) &amp; Negative-Mark Leak</h2>
+                  <p class="subtitle">Track which subject is pulling your score up and how many marks leak to −1 penalties.</p>
+                </div>
+                <span class="pill-muted" id="mocksLeakSummaryPill">Log 1+ mock</span>
+              </div>
+              <div id="mocksSubjectLeakChart" class="chart-box"></div>
             </div>
           </div>
           <div class="card table-card" style="margin-top: 18px;">
