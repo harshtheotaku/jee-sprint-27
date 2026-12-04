@@ -405,7 +405,14 @@ function renderRichText(raw) {
 
 function renderLoadingBox(targetEl, label = 'Loading…') {
   if (!targetEl) return;
-  targetEl.innerHTML = `<div class="card empty-state" style="padding:36px 20px;display:flex;align-items:center;justify-content:center;gap:10px;"><span class="sync-dot syncing"></span><span>${escapeHTML(label)}</span></div>`;
+  targetEl.innerHTML = `
+    <div class="card skeleton-shell" role="status" aria-live="polite">
+      <div class="skel-row"><span class="skel-bar w-40"></span><span class="skel-bar w-20"></span></div>
+      <div class="skel-bar w-75"></div>
+      <div class="skel-bar w-55"></div>
+      <div class="skel-meta"><span class="sync-dot syncing"></span><span>${escapeHTML(label)}</span></div>
+    </div>
+  `;
 }
 
 const ERROR_TYPES = [
@@ -1803,7 +1810,7 @@ function renderStudyHeatmap() {
     <div class="heatmap-cells">
       ${days.map(d => {
         const tip = `${d.iso}: ${d.entry.mins || 0}m · ${d.entry.cards || 0} cards · ${d.entry.pyqs || 0} PYQs`;
-        return `<span class="hm-cell lvl-${d.lvl} ${d.iso === today ? 'is-today' : ''}" title="${escapeHTML(tip)}"></span>`;
+        return `<span class="hm-cell lvl-${d.lvl} ${d.iso === today ? 'is-today' : ''}" data-hm-tip="${escapeHTML(tip)}" title="${escapeHTML(tip)}"></span>`;
       }).join('')}
     </div>
     <div class="heatmap-legend">
@@ -1815,6 +1822,9 @@ function renderStudyHeatmap() {
       </div>
     </div>
   `;
+  wrap.querySelectorAll('[data-hm-tip]').forEach(cell => {
+    cell.addEventListener('click', () => showToast(cell.dataset.hmTip));
+  });
 }
 
 // ==================== SMART STUDY PLANNER & BACKLOG MANAGER ====================
@@ -4236,7 +4246,11 @@ function recordCurrentQuestionTime() {
 }
 
 function updateCbtTimerDisplay() {
-  if (cbt) document.getElementById('cbtTimerDisplay').textContent = formatTime(cbt.remainingSecs);
+  if (!cbt) return;
+  const el = document.getElementById('cbtTimerDisplay');
+  if (!el) return;
+  el.textContent = formatTime(cbt.remainingSecs);
+  el.classList.toggle('cbt-timer-low', cbt.remainingSecs <= 600);
 }
 
 function gotoCbtIndex(newIndex) {
@@ -4323,6 +4337,8 @@ function renderCbtPalette() {
   }
   const mobBtn = document.getElementById('cbtMobilePalBtn');
   if (mobBtn) mobBtn.textContent = `${isHi() ? 'सूची' : 'Palette'} (${answered}/${qs.length})`;
+  const pFill = document.getElementById('cbtProgressFill');
+  if (pFill) pFill.style.width = `${qs.length ? Math.round((answered / qs.length) * 100) : 0}%`;
 }
 
 function doExitCbtMockNow() {
