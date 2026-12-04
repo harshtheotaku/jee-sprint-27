@@ -6625,3 +6625,13 @@ html {
 .reduce-motion .cbt-timer.cbt-timer-low {
   animation: none !important;
 }
+
+/* ==================== UX WAVE P: PYQ EXAM MODE PILLS ==================== */
+.pyq-num-pill.exam-ans {
+  background: var(--primary);
+  color: var(--primary-ink);
+  border-color: var(--primary);
+}
+.pyq-num-pill.exam-ans.active {
+  box-shadow: 0 0 0 2px var(--surface), 0 0 0 4px var(--primary);
+}

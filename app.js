@@ -2369,13 +2369,13 @@ function renderShortNoteReader() {
     <div class="sn-sticky-toc">
       <div class="sn-toc-links">
         <a class="sn-toc-pill" href="#snSecTopics">${isHi() ? 'कॉन्सेप्ट्स' : 'Concepts'} (${topics.length})</a>
-        ${hasLab ? `<a class="sn-toc-pill" href="#snSecLab">${isHi() ? 'इंटरैक्टिव लैब' : 'Interactive Lab'}</a>` : ''}
         ${compare ? `<a class="sn-toc-pill" href="#snSecCompare">${isHi() ? 'तुलना टेबल' : 'Compare Table'}</a>` : ''}
         <a class="sn-toc-pill" href="#snSecFormulas">${isHi() ? 'सूत्र' : 'Formulas'} (${(loc.formulas || []).length})</a>
         <a class="sn-toc-pill" href="#snSecTricks">${isHi() ? 'ट्रिक्स & PYQ' : 'Tricks & Traps'}</a>
         ${pyqPatterns.length ? `<a class="sn-toc-pill" href="#snSecPatterns">${isHi() ? 'PYQ पैटर्न' : 'Blueprints'} (${pyqPatterns.length})</a>` : ''}
         ${workedExamples.length ? `<a class="sn-toc-pill" href="#snSecWorked">${isHi() ? 'हल उदाहरण' : 'Examples'} (${workedExamples.length})</a>` : ''}
         ${checkCards.length ? `<a class="sn-toc-pill" href="#snSecCheck">${isHi() ? 'स्व-परीक्षण' : '3-Card Check'}</a>` : ''}
+        ${hasLab ? `<a class="sn-toc-pill" href="#snSecLab">${isHi() ? 'इंटरैक्टिव लैब' : 'Interactive Lab'}</a>` : ''}
       </div>
       <div style="display:flex;gap:6px;align-items:center;">
         <button class="sn-toc-pill ${ui.snBlur ? 'active' : ''}" id="snToggleBlurBtn" type="button">
@@ -2389,8 +2389,6 @@ function renderShortNoteReader() {
         </button>
       </div>
     </div>
-
-    ${hasLab ? `<div class="concept-lab-card" id="snSecLab"><div class="empty-state" style="padding:20px;">Loading Interactive Monochrome Concept Lab…</div></div>` : ''}
 
     ${diagHtml ? `<div class="sn-diagrams-row">${diagHtml}</div>` : ''}
 
@@ -2557,6 +2555,8 @@ function renderShortNoteReader() {
         </div>
       </div>
     ` : ''}
+
+    ${hasLab ? `<div class="concept-lab-card" id="snSecLab" style="margin-top:18px;"><div class="empty-state" style="padding:20px;">Loading Interactive Monochrome Concept Lab…</div></div>` : ''}
 
     <div class="card vault-scratchpad-card" id="snSecScratchpad" style="margin-top:18px;">
       <div class="card-head">
@@ -6553,6 +6553,11 @@ async function openChapterPyq(chapterId, yearFilter = 'all') {
   ui.pyqIndex = 0;
   ui.pyqSelectedOpt = null;
   ui.pyqChecked = false;
+  ui.pyqPracticeMode = ui.pyqPracticeMode || 'practice';
+  ui.pyqExamAnswers = {};
+  ui.pyqExamSubmitted = false;
+  ui.pyqExamStartedAt = Date.now();
+  ui.pyqExamEndedAt = null;
   ui.pyqLoadedList = [];
   switchView('pyq');
 
@@ -6639,24 +6644,36 @@ function renderPyqRunner() {
     </div>
   `;
 
+  const isExamMode = ui.pyqPracticeMode === 'exam';
+  const examAnsMap = ui.pyqExamAnswers || {};
+  const examAnsweredCount = filtered.filter(item => examAnsMap[item.id] !== undefined && examAnsMap[item.id] !== '').length;
+
   const headerHtml = `
     <div class="pyq-runner-head">
       <div>
         <button class="btn btn-ghost btn-sm" id="pyqBackBtn" style="padding-left:0;margin-bottom:4px;">${t('pyqBackBtn', '← All 63 Chapters')}</button>
         <h2 style="font-size:21px;">${escapeHTML(chName(ui.pyqActiveChapterId))}</h2>
         <p style="font-size:12.5px;color:var(--ink-secondary);margin-top:2px;">
-          ${ui.pyqBank === 'verified'
-            ? `${all.length} verified real NTA JEE Main PYQs · exact shift, date &amp; year shown`
-            : `${all.length} chapter speed practice drills`}
+          ${isExamMode
+            ? (isHi() ? `एग्जाम मोड · सभी उत्तर सबमिट करने के बाद परिणाम व समाधान दिखेंगे (${examAnsweredCount}/${filtered.length} उत्तर दिए)` : `Exam Mode · Answers & solutions unlock after submitting the full test (${examAnsweredCount}/${filtered.length} answered)`)
+            : (ui.pyqBank === 'verified'
+              ? `${all.length} verified real NTA JEE Main PYQs · pick option & click Submit Answer`
+              : `${all.length} chapter speed practice drills · pick option & click Submit Answer`)}
         </p>
       </div>
       <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;">
+        <div class="segmented" id="pyqPracticeExamToggle" role="tablist" aria-label="PYQ Mode">
+          <button type="button" class="seg-btn ${!isExamMode ? 'active' : ''}" data-pyq-pmode="practice">${isHi() ? 'अभ्यास मोड' : 'Practice Mode'}</button>
+          <button type="button" class="seg-btn ${isExamMode ? 'active' : ''}" data-pyq-pmode="exam">${isHi() ? 'एग्जाम मोड' : 'Exam Mode'}</button>
+        </div>
         <button class="btn btn-ghost btn-sm" id="pyqToggleRunnerBankBtn" type="button">
           ${ui.pyqBank === 'verified' ? 'Switch to Speed Drills' : 'Switch to Verified NTA PYQs'}
         </button>
         <button class="btn btn-secondary btn-sm" id="pyqRoughSheetBtn" type="button" title="Toggle Rough Sheet Scratchpad (R)">Rough Sheet (R)</button>
-        <span class="fc-stats">${chSolved}/${all.length} · ${chAcc}% · ${chScore >= 0 ? '+' : ''}${chScore}</span>
-        <button class="btn btn-primary btn-sm" id="pyqLaunchCbtBtn">${t('pyqTimedBtn', 'Timed CBT')}</button>
+        ${!isExamMode ? `<span class="fc-stats">${chSolved}/${all.length} · ${chAcc}% · ${chScore >= 0 ? '+' : ''}${chScore}</span>` : `<span class="fc-stats">${examAnsweredCount}/${filtered.length} ${isHi() ? 'हल' : 'answered'}</span>`}
+        ${isExamMode && !ui.pyqExamSubmitted
+          ? `<button class="btn btn-primary btn-sm" id="pyqSubmitExamTopBtn" type="button">${isHi() ? 'टेस्ट सबमिट करें' : 'Submit Exam'} (${examAnsweredCount}/${filtered.length})</button>`
+          : `<button class="btn btn-primary btn-sm" id="pyqLaunchCbtBtn">${t('pyqTimedBtn', 'Timed CBT')}</button>`}
         <button class="btn btn-secondary btn-sm" onclick="window.__openShortNote('${ui.pyqActiveChapterId}')">${isHi() ? 'शॉर्ट नोट्स' : 'Short Notes'}</button>
       </div>
     </div>
@@ -6672,10 +6689,101 @@ function renderPyqRunner() {
     return;
   }
 
-  const saved = prog[q.id];
-  const isRevealed = ui.pyqChecked || !!saved;
-  const userAns = saved ? saved.userAnswer : ui.pyqSelectedOpt;
   const letters = ['A', 'B', 'C', 'D'];
+
+  // ==================== EXAM MODE SUBMITTED RESULTS VIEW ====================
+  if (isExamMode && ui.pyqExamSubmitted) {
+    let correct = 0, wrong = 0, skipped = 0;
+    const rows = filtered.map((item, idx) => {
+      const uVal = examAnsMap[item.id];
+      const hasAns = uVal !== undefined && uVal !== '';
+      let st = 'skipped', marks = 0;
+      if (hasAns) {
+        const ok = item.type === 'mcq' ? uVal === item.answer : isNumericalMatch(uVal, item.answer);
+        if (ok) { st = 'correct'; marks = 4; correct++; }
+        else { st = 'wrong'; marks = -1; wrong++; }
+      } else {
+        skipped++;
+      }
+      return { item, idx, uVal, st, marks };
+    });
+    const score = correct * 4 - wrong;
+    const maxScore = filtered.length * 4;
+    const attempted = correct + wrong;
+    const acc = attempted ? Math.round((correct / attempted) * 100) : 0;
+    const elapsedSecs = Math.max(1, Math.round(((ui.pyqExamEndedAt || Date.now()) - (ui.pyqExamStartedAt || Date.now())) / 1000));
+
+    el.innerHTML = headerHtml + `
+      <div class="card pyq-exam-result-card" style="margin-bottom:18px;">
+        <div class="card-head" style="flex-wrap:wrap;gap:10px;">
+          <div>
+            <span class="tag tier1" style="margin-bottom:6px;display:inline-flex;">EXAM MODE RESULT</span>
+            <h2 style="font-size:22px;">${score} / ${maxScore} <span style="font-size:14px;font-weight:600;color:var(--ink-secondary);">(${acc}% accuracy · ${formatTime(elapsedSecs)})</span></h2>
+          </div>
+          <div style="display:flex;gap:8px;flex-wrap:wrap;">
+            <button type="button" class="btn btn-secondary btn-sm" id="pyqRetakeExamBtn">↺ ${isHi() ? 'फिर से टेस्ट दें' : 'Retake Exam'}</button>
+            <button type="button" class="btn btn-primary btn-sm" id="pyqBackToPracticeBtn">${isHi() ? 'प्रैक्टिस मोड पर लौटें' : 'Switch to Practice Mode'}</button>
+          </div>
+        </div>
+        <div class="cbt-submit-grid" style="margin-bottom:0;">
+          <div class="cbt-sub-stat"><span>${isHi() ? 'सही (+4)' : 'Correct (+4)'}</span><strong style="color:var(--success);">${correct}</strong></div>
+          <div class="cbt-sub-stat"><span>${isHi() ? 'गलत (−1)' : 'Wrong (−1)'}</span><strong style="color:var(--danger);">${wrong}</strong></div>
+          <div class="cbt-sub-stat"><span>${isHi() ? 'छोड़े गए' : 'Skipped'}</span><strong>${skipped}</strong></div>
+          <div class="cbt-sub-stat"><span>${isHi() ? 'कुल स्कोर' : 'Total Score'}</span><strong>${score} / ${maxScore}</strong></div>
+        </div>
+      </div>
+
+      <div class="review-list">
+        ${rows.map(({ item, idx, uVal, st, marks }) => {
+          const uDisp = st === 'skipped'
+            ? (isHi() ? 'अनुत्तरित' : 'Unattempted')
+            : (item.type === 'mcq' && item.options ? `(${letters[uVal]}) ${item.options[uVal]}` : uVal);
+          const cDisp = item.type === 'mcq' && item.options ? `(${letters[item.answer]}) ${item.options[item.answer]}` : item.answer;
+          const imgTag = item.image ? `<img class="cbt-q-img" src="${escapeHTML(item.image)}" alt="Question diagram" loading="lazy" />` : '';
+          const badge = item.examTag ? `NTA JEE Main · ${item.examTag}` : (item.shift || item.year || '');
+          return `
+            <div class="review-item ${st}">
+              <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;">
+                <div style="display:flex;gap:6px;align-items:center;flex-wrap:wrap;">
+                  <span class="pill-muted">Q${idx + 1}</span>
+                  ${badge ? `<span class="pyq-nta-badge">${escapeHTML(String(badge))}</span>` : ''}
+                  <span class="pill-muted">${escapeHTML(item.diff || 'Moderate')}</span>
+                </div>
+                <strong style="font-family:'JetBrains Mono',monospace;">${marks > 0 ? '+4' : marks < 0 ? '−1' : '0'}</strong>
+              </div>
+              <div style="font-weight:600;">${renderRichText(item.question)}${imgTag}</div>
+              <div style="font-size:13px;color:var(--ink-secondary);">${isHi() ? 'आपका उत्तर' : 'Your Answer'}: <strong>${renderRichText(String(uDisp))}</strong> | ${isHi() ? 'सही उत्तर' : 'Correct'}: <strong>${renderRichText(String(cDisp))}</strong></div>
+              <div class="review-solution"><strong>${isHi() ? 'समाधान' : 'Solution'}:</strong> ${renderRichText(item.solution)}</div>
+            </div>
+          `;
+        }).join('')}
+      </div>
+    `;
+    renderMath(el);
+    wirePyqRunnerCommon();
+    document.getElementById('pyqRetakeExamBtn')?.addEventListener('click', () => {
+      ui.pyqExamAnswers = {};
+      ui.pyqExamSubmitted = false;
+      ui.pyqExamStartedAt = Date.now();
+      ui.pyqExamEndedAt = null;
+      ui.pyqIndex = 0;
+      renderPyqRunner();
+    });
+    document.getElementById('pyqBackToPracticeBtn')?.addEventListener('click', () => {
+      ui.pyqPracticeMode = 'practice';
+      ui.pyqExamSubmitted = false;
+      ui.pyqSelectedOpt = null;
+      ui.pyqChecked = false;
+      renderPyqRunner();
+    });
+    return;
+  }
+
+  const saved = isExamMode ? null : prog[q.id];
+  const isRevealed = !isExamMode && (ui.pyqChecked || !!saved);
+  const userAns = isExamMode
+    ? (examAnsMap[q.id] !== undefined ? examAnsMap[q.id] : null)
+    : (saved ? saved.userAnswer : ui.pyqSelectedOpt);
   let isRight = false;
   if (isRevealed && userAns !== null && userAns !== undefined) {
     isRight = q.type === 'mcq' ? userAns === q.answer : isNumericalMatch(userAns, q.answer);
@@ -6684,8 +6792,14 @@ function renderPyqRunner() {
   const stripHtml = `
     <div class="pyq-q-strip" id="pyqNumStrip">
       ${filtered.map((item, idx) => {
-        const st = prog[item.id]?.status;
-        const cls = `${st === 'correct' ? 'ok' : st === 'wrong' ? 'bad' : ''} ${idx === ui.pyqIndex ? 'active' : ''}`;
+        let cls = '';
+        if (isExamMode) {
+          const hasAns = examAnsMap[item.id] !== undefined && examAnsMap[item.id] !== '';
+          cls = `${hasAns ? 'exam-ans' : ''} ${idx === ui.pyqIndex ? 'active' : ''}`;
+        } else {
+          const st = prog[item.id]?.status;
+          cls = `${st === 'correct' ? 'ok' : st === 'wrong' ? 'bad' : ''} ${idx === ui.pyqIndex ? 'active' : ''}`;
+        }
         return `<button class="pyq-num-pill ${cls}" data-pyq-jump="${idx}">${idx + 1}</button>`;
       }).join('')}
     </div>
@@ -6706,7 +6820,7 @@ function renderPyqRunner() {
         }
         if (!isRevealed && elimSet[idx]) cls += ' opt-eliminated';
         return `<div class="opt-elim-row">
-          <button class="pyq-opt ${cls}" data-pyq-opt="${idx}" ${isRevealed ? 'disabled' : ''} title="${isRevealed ? '' : 'Click to answer · Right-click to eliminate'}">
+          <button class="pyq-opt ${cls}" data-pyq-opt="${idx}" ${isRevealed ? 'disabled' : ''} title="${isRevealed ? '' : 'Click to select · Right-click to eliminate'}">
             <span class="pyq-opt-letter">${letters[idx]}</span>
             <span>${renderRichText(opt)}</span>
           </button>
@@ -6720,7 +6834,7 @@ function renderPyqRunner() {
         <input type="text" inputmode="decimal" id="pyqNumInput" class="field-input cbt-num-input"
           value="${userAns !== null && userAns !== undefined ? escapeHTML(String(userAns)) : ''}"
           placeholder="${isHi() ? 'संख्यात्मक उत्तर लिखें...' : 'Enter numerical answer...'}" ${isRevealed ? 'disabled' : ''} />
-        ${!isRevealed ? `<button class="btn btn-primary" id="pyqCheckNumBtn">${t('pyqCheckBtn', 'Check Answer')}</button>` : ''}
+        ${!isExamMode && !isRevealed ? `<button class="btn btn-primary" id="pyqCheckNumBtn">${isHi() ? 'उत्तर सबमिट करें' : 'Submit Answer'}</button>` : ''}
       </div>
     `;
   }
@@ -6755,6 +6869,7 @@ function renderPyqRunner() {
           <span class="pill-muted">Q${ui.pyqIndex + 1} / ${filtered.length}</span>
           <span class="tag tier2">${q.type !== 'mcq' ? (isHi() ? 'संख्यात्मक' : 'Numerical') : 'MCQ'} · +4/−1</span>
           <span class="pill-muted">${escapeHTML(q.diff || 'Moderate')}</span>
+          ${isExamMode ? `<span class="tag tier1">EXAM MODE</span>` : ''}
         </div>
         <div style="display:flex;gap:6px;align-items:center;">
           <button type="button" class="btn btn-ghost btn-sm" data-open-rough="1" title="Open Rough Sheet (R)">Rough (R)</button>
@@ -6767,14 +6882,19 @@ function renderPyqRunner() {
       ${inputHtml}
       ${solHtml}
       <div class="pyq-card-footer">
-        <button class="btn btn-secondary" id="pyqPrevBtn" ${ui.pyqIndex === 0 ? 'disabled' : ''}>← ${isHi() ? 'पिछला' : 'Previous'}</button>
-        <div style="display:flex;gap:8px;">
-          ${!isRevealed && q.type === 'mcq' ? `<button class="btn btn-primary" id="pyqCheckMcqBtn" ${userAns === null ? 'disabled' : ''}>${t('pyqCheckBtn', 'Check Answer')}</button>` : ''}
-          <button class="btn btn-primary" id="pyqNextBtn" ${ui.pyqIndex >= filtered.length - 1 ? 'disabled' : ''}>${isHi() ? 'अगला प्रश्न →' : 'Next Question →'}</button>
+        <div style="display:flex;gap:8px;flex-wrap:wrap;">
+          <button class="btn btn-secondary" id="pyqPrevBtn" ${ui.pyqIndex === 0 ? 'disabled' : ''}>← ${isHi() ? 'पिछला' : 'Previous'}</button>
+          ${isExamMode && userAns !== null && userAns !== '' ? `<button class="btn btn-ghost" id="pyqExamClearBtn" type="button">${isHi() ? 'हटाएँ' : 'Clear'}</button>` : ''}
+        </div>
+        <div style="display:flex;gap:8px;flex-wrap:wrap;">
+          ${!isExamMode && !isRevealed && q.type === 'mcq' ? `<button class="btn btn-primary" id="pyqCheckMcqBtn" ${userAns === null ? 'disabled' : ''}>${isHi() ? 'उत्तर सबमिट करें' : 'Submit Answer'}</button>` : ''}
+          ${isExamMode ? `<button class="btn btn-secondary" id="pyqSubmitExamBtn" type="button">${isHi() ? 'पूरा टेस्ट सबमिट करें' : 'Submit Full Test'} (${examAnsweredCount}/${filtered.length})</button>` : ''}
+          <button class="btn ${(!isExamMode && !isRevealed && q.type === 'mcq') ? 'btn-secondary' : 'btn-primary'}" id="pyqNextBtn" ${ui.pyqIndex >= filtered.length - 1 ? 'disabled' : ''}>${isExamMode ? (isHi() ? 'सेव व अगला →' : 'Save & Next →') : (isHi() ? 'अगला प्रश्न →' : 'Next Question →')}</button>
         </div>
       </div>
       <div class="fc-kbd-bar" style="margin-top:12px;">
-        <span><kbd>A</kbd>–<kbd>D</kbd> Answer</span>
+        <span><kbd>A</kbd>–<kbd>D</kbd> Select</span>
+        <span><kbd>Enter</kbd> ${isExamMode ? 'Next' : 'Submit'}</span>
         <span><kbd>←</kbd> <kbd>→</kbd> Prev / Next</span>
         <span><kbd>B</kbd> Save</span>
         <span><kbd>R</kbd> Rough Sheet</span>
@@ -6784,6 +6904,45 @@ function renderPyqRunner() {
 
   renderMath(el);
   wirePyqRunnerCommon();
+
+  const submitWholePyqExam = () => {
+    const doGrade = () => {
+      let solvedCnt = 0;
+      filtered.forEach(item => {
+        const uVal = examAnsMap[item.id];
+        if (uVal !== undefined && uVal !== '') {
+          const ok = item.type === 'mcq' ? uVal === item.answer : isNumericalMatch(uVal, item.answer);
+          state.pyqProgress[item.id] = { chapterId: item.chapterId, status: ok ? 'correct' : 'wrong', userAnswer: uVal };
+          solvedCnt++;
+        }
+      });
+      if (solvedCnt) logStudyActivity({ pyqs: solvedCnt, mins: Math.max(1, Math.round((Date.now() - (ui.pyqExamStartedAt || Date.now())) / 60000)) });
+      saveState();
+      ui.pyqExamSubmitted = true;
+      ui.pyqExamEndedAt = Date.now();
+      closeModal(true);
+      renderPyqRunner();
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    };
+    const unans = filtered.length - examAnsweredCount;
+    openModal(`
+      <h2 style="margin-bottom:4px;">${isHi() ? 'पूरा PYQ टेस्ट सबमिट करें?' : 'Submit Chapter Exam?'}</h2>
+      <p class="subtitle" style="margin-bottom:14px;">${escapeHTML(chName(ui.pyqActiveChapterId))} · <strong>${examAnsweredCount} / ${filtered.length}</strong> ${isHi() ? 'उत्तर दिए' : 'answered'}${unans ? ` · ${unans} ${isHi() ? 'अनुत्तरित' : 'unanswered'}` : ''}</p>
+      <div class="modal-actions">
+        <button type="button" class="btn btn-secondary" id="pyqExamSubCancel">${isHi() ? '← टेस्ट पर लौटें' : '← Keep Solving'}</button>
+        <button type="button" class="btn btn-primary" id="pyqExamSubConfirm">${isHi() ? 'सबमिट करें व परिणाम देखें →' : 'Submit & View Results →'}</button>
+      </div>
+    `);
+    document.getElementById('pyqExamSubCancel')?.addEventListener('click', () => closeModal());
+    document.getElementById('pyqExamSubConfirm')?.addEventListener('click', doGrade);
+  };
+
+  document.getElementById('pyqSubmitExamBtn')?.addEventListener('click', submitWholePyqExam);
+  document.getElementById('pyqSubmitExamTopBtn')?.addEventListener('click', submitWholePyqExam);
+  document.getElementById('pyqExamClearBtn')?.addEventListener('click', () => {
+    delete ui.pyqExamAnswers[q.id];
+    renderPyqRunner();
+  });
 
   document.getElementById('pyqDiffSelect')?.addEventListener('change', (e) => {
     ui.pyqDiffFilter = e.target.value;
@@ -6796,15 +6955,16 @@ function renderPyqRunner() {
   });
   document.getElementById('pyqNextUnsolvedBtn')?.addEventListener('click', () => {
     const start = ui.pyqIndex + 1;
-    let nextIdx = filtered.findIndex((x, i) => i >= start && !prog[x.id]);
-    if (nextIdx === -1) nextIdx = filtered.findIndex(x => !prog[x.id]);
+    const isUn = (x) => isExamMode ? (examAnsMap[x.id] === undefined || examAnsMap[x.id] === '') : !prog[x.id];
+    let nextIdx = filtered.findIndex((x, i) => i >= start && isUn(x));
+    if (nextIdx === -1) nextIdx = filtered.findIndex(isUn);
     if (nextIdx >= 0) {
       ui.pyqIndex = nextIdx;
       ui.pyqSelectedOpt = null;
       ui.pyqChecked = false;
       renderPyqRunner();
     } else {
-      showToast(isHi() ? 'इस फ़िल्टर के सभी प्रश्न हल हो चुके हैं!' : 'All questions in this filter are solved!');
+      showToast(isHi() ? 'इस फ़िल्टर के सभी प्रश्न हल हो चुके हैं!' : 'All questions in this filter are answered!');
     }
   });
   el.querySelectorAll('[data-open-rough]').forEach(b => b.addEventListener('click', toggleRoughSheet));
@@ -6827,14 +6987,18 @@ function renderPyqRunner() {
 
   el.querySelectorAll('[data-pyq-opt]').forEach(b => {
     b.addEventListener('click', () => {
-      ui.pyqSelectedOpt = Number(b.dataset.pyqOpt);
-      // Instant check on click for fast Marks-App practice feel!
-      const ok = ui.pyqSelectedOpt === q.answer;
-      state.pyqProgress[q.id] = { chapterId: q.chapterId, status: ok ? 'correct' : 'wrong', userAnswer: ui.pyqSelectedOpt };
-      logStudyActivity({ pyqs: 1 });
-      ui.pyqChecked = true;
-      saveState();
-      renderPyqRunner();
+      if (isRevealed) return;
+      const picked = Number(b.dataset.pyqOpt);
+      if (ui.pyqEliminated?.[q.id]?.[picked]) delete ui.pyqEliminated[q.id][picked];
+      if (isExamMode) {
+        if (!ui.pyqExamAnswers) ui.pyqExamAnswers = {};
+        ui.pyqExamAnswers[q.id] = picked;
+        renderPyqRunner();
+      } else {
+        // Practice Mode: select ONLY — student clicks "Submit Answer" to check!
+        ui.pyqSelectedOpt = picked;
+        renderPyqRunner();
+      }
     });
     b.addEventListener('contextmenu', (e) => {
       if (isRevealed) return;
@@ -6846,6 +7010,17 @@ function renderPyqRunner() {
       renderPyqRunner();
     });
   });
+
+  document.getElementById('pyqCheckMcqBtn')?.addEventListener('click', () => {
+    if (ui.pyqSelectedOpt === null || ui.pyqSelectedOpt === undefined) return;
+    const ok = ui.pyqSelectedOpt === q.answer;
+    state.pyqProgress[q.id] = { chapterId: q.chapterId, status: ok ? 'correct' : 'wrong', userAnswer: ui.pyqSelectedOpt };
+    logStudyActivity({ pyqs: 1 });
+    ui.pyqChecked = true;
+    saveState();
+    renderPyqRunner();
+  });
+
   el.querySelectorAll('[data-pyq-elim]').forEach(b => b.addEventListener('click', (e) => {
     e.stopPropagation();
     const idx = Number(b.dataset.pyqElim);
@@ -6855,19 +7030,34 @@ function renderPyqRunner() {
     renderPyqRunner();
   }));
 
-  document.getElementById('pyqCheckNumBtn')?.addEventListener('click', () => {
-    const val = document.getElementById('pyqNumInput')?.value.trim();
-    if (!val) return;
-    const ok = isNumericalMatch(val, q.answer);
-    state.pyqProgress[q.id] = { chapterId: q.chapterId, status: ok ? 'correct' : 'wrong', userAnswer: val };
-    logStudyActivity({ pyqs: 1 });
-    ui.pyqChecked = true;
-    saveState();
-    renderPyqRunner();
-  });
+  if (isExamMode) {
+    document.getElementById('pyqNumInput')?.addEventListener('input', (e) => {
+      if (!ui.pyqExamAnswers) ui.pyqExamAnswers = {};
+      const val = e.target.value.trim();
+      if (val === '') delete ui.pyqExamAnswers[q.id];
+      else ui.pyqExamAnswers[q.id] = val;
+      // Refresh pill state without stealing input focus
+      const pill = el.querySelector(`[data-pyq-jump="${ui.pyqIndex}"]`);
+      if (pill) pill.classList.toggle('exam-ans', val !== '');
+    });
+  } else {
+    document.getElementById('pyqCheckNumBtn')?.addEventListener('click', () => {
+      const val = document.getElementById('pyqNumInput')?.value.trim();
+      if (!val) return;
+      const ok = isNumericalMatch(val, q.answer);
+      state.pyqProgress[q.id] = { chapterId: q.chapterId, status: ok ? 'correct' : 'wrong', userAnswer: val };
+      logStudyActivity({ pyqs: 1 });
+      ui.pyqChecked = true;
+      saveState();
+      renderPyqRunner();
+    });
+  }
 
   document.getElementById('pyqNumInput')?.addEventListener('keydown', (e) => {
-    if (e.key === 'Enter') document.getElementById('pyqCheckNumBtn')?.click();
+    if (e.key === 'Enter') {
+      if (isExamMode) document.getElementById('pyqNextBtn')?.click();
+      else document.getElementById('pyqCheckNumBtn')?.click();
+    }
   });
 
   document.getElementById('pyqRetryBtn')?.addEventListener('click', () => {
@@ -6905,9 +7095,30 @@ function wirePyqRunnerCommon() {
     ui.pyqMode = 'browser';
     renderPyqView();
   });
+  document.querySelectorAll('#pyqPracticeExamToggle [data-pyq-pmode]').forEach(btn => {
+    btn.addEventListener('click', () => {
+      const next = btn.dataset.pyqPmode;
+      if (ui.pyqPracticeMode === next) return;
+      ui.pyqPracticeMode = next;
+      ui.pyqSelectedOpt = null;
+      ui.pyqChecked = false;
+      if (next === 'exam') {
+        ui.pyqExamAnswers = {};
+        ui.pyqExamSubmitted = false;
+        ui.pyqExamStartedAt = Date.now();
+        ui.pyqExamEndedAt = null;
+        ui.pyqIndex = 0;
+        showToast(isHi() ? 'एग्जाम मोड शुरू — सबमिट करने पर परिणाम दिखेगा!' : 'Exam Mode active — results & solutions unlock on Submit!');
+      } else {
+        ui.pyqExamSubmitted = false;
+      }
+      renderPyqRunner();
+    });
+  });
   document.querySelectorAll('#pyqYearTabs .seg-btn').forEach(b => b.addEventListener('click', () => {
     ui.pyqYearFilter = b.dataset.yf;
     ui.pyqIndex = 0; ui.pyqSelectedOpt = null; ui.pyqChecked = false;
+    if (ui.pyqPracticeMode === 'exam') { ui.pyqExamAnswers = {}; ui.pyqExamSubmitted = false; ui.pyqExamStartedAt = Date.now(); }
     renderPyqRunner();
   }));
   document.getElementById('pyqLaunchCbtBtn')?.addEventListener('click', () => {
@@ -8130,6 +8341,12 @@ function bindEvents() {
         if (optMap[lk] !== undefined) {
           const optBtn = document.querySelector(`#pyqRunnerView [data-pyq-opt="${optMap[lk]}"]:not(:disabled)`);
           if (optBtn) { e.preventDefault(); optBtn.click(); return; }
+        }
+        if (e.key === 'Enter') {
+          const subBtn = document.getElementById('pyqCheckMcqBtn');
+          if (subBtn && !subBtn.disabled) { e.preventDefault(); subBtn.click(); return; }
+          const nb = document.getElementById('pyqNextBtn');
+          if (nb && !nb.disabled) { e.preventDefault(); nb.click(); return; }
         }
         if (e.key === 'ArrowRight') {
           const nb = document.getElementById('pyqNextBtn');
