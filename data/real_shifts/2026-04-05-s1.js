@@ -71,7 +71,7 @@ export const SHIFT_PAPER = {
       "examTag": "05 Apr 2026 · Shift 1",
       "diff": "Easy",
       "type": "mcq",
-      "question": "When one moves from a point 16 km below the earth's surface to a point 16 km above the earth's surface, the change in $g$ is approximately $\\alpha$\\%. The value of $\\alpha$ is _______.\\n(Take radius of the earth $= 6400$ km.)",
+      "question": "When one moves from a point 16 km below the earth's surface to a point 16 km above the earth's surface, the change in $g$ is approximately $\\alpha$\\%. The value of $\\alpha$ is _______.\n(Take radius of the earth $= 6400$ km.)",
       "options": [
         "0.12",
         "0.25",
@@ -93,7 +93,7 @@ export const SHIFT_PAPER = {
       "examTag": "05 Apr 2026 · Shift 1",
       "diff": "Moderate",
       "type": "mcq",
-      "question": "Three masses $m_1 = 4$ kg, $m_2 = 4$ kg and $m_3 = 6$ kg are suspended from a fixed smooth frictionless pulley as shown in the figure below. The value of $T_1/T_2$ is _______.\\n(take $g = 10$ m/s$^2$)\\n[Figure: a fixed pulley; mass $m_1$ hangs from the left string (tension $T_1$); on the right, mass $m_2$ hangs from the main string (tension $T_1$ above it) and mass $m_3$ is suspended below $m_2$ by a second string of tension $T_2$.]",
+      "question": "Three masses $m_1 = 4$ kg, $m_2 = 4$ kg and $m_3 = 6$ kg are suspended from a fixed smooth frictionless pulley as shown in the figure below. The value of $T_1/T_2$ is _______.\n(take $g = 10$ m/s$^2$)\n[Figure: a fixed pulley; mass $m_1$ hangs from the left string (tension $T_1$); on the right, mass $m_2$ hangs from the main string (tension $T_1$ above it) and mass $m_3$ is suspended below $m_2$ by a second string of tension $T_2$.]",
       "options": [
         "$5/3$",
         "$2/3$",
@@ -115,7 +115,7 @@ export const SHIFT_PAPER = {
       "examTag": "05 Apr 2026 · Shift 1",
       "diff": "Moderate",
       "type": "mcq",
-      "question": "A wedge $Y$ of mass 10 kg with all frictionless surfaces has its inclined surface making $37^\\circ$ with the horizontal. A block $X$ of mass 2 kg is placed at the highest point of the wedge as shown in the figure and is at rest. At $t = 0$ the wedge ($Y$) is pulled toward the right with a constant force $f = 24$ N. Taking the block $X$ to be at rest at $t = 0$, the time taken by it to slide down 8.8 m on the slope, while $Y$ is on the move, is _______ s.\\n(take $\\tan(37^\\circ) = 3/4$ and $g = 10$ m/s$^2$)\\n[Figure: a right-triangle wedge $Y$ with a $37^\\circ$ incline; block $X$ sits at the top of the incline; a horizontal force $f = 24$ N pulls the wedge to the right.]",
+      "question": "A wedge $Y$ of mass 10 kg with all frictionless surfaces has its inclined surface making $37^\\circ$ with the horizontal. A block $X$ of mass 2 kg is placed at the highest point of the wedge as shown in the figure and is at rest. At $t = 0$ the wedge ($Y$) is pulled toward the right with a constant force $f = 24$ N. Taking the block $X$ to be at rest at $t = 0$, the time taken by it to slide down 8.8 m on the slope, while $Y$ is on the move, is _______ s.\n(take $\\tan(37^\\circ) = 3/4$ and $g = 10$ m/s$^2$)\n[Figure: a right-triangle wedge $Y$ with a $37^\\circ$ incline; block $X$ sits at the top of the incline; a horizontal force $f = 24$ N pulls the wedge to the right.]",
       "options": [
         "2",
         "4",
@@ -203,7 +203,7 @@ export const SHIFT_PAPER = {
       "examTag": "05 Apr 2026 · Shift 1",
       "diff": "Hard",
       "type": "mcq",
-      "question": "Refer to the figure given below. The values of $I_1$, $I_2$ and $I_3$ are _______.\\n[Figure: a diamond (bridge) circuit with top vertex T and bottom vertex B. Top-left edge: $4\\,\\Omega$; bottom-left edge: $4\\,\\Omega$ carrying $I_3$ from the left vertex L to B. Middle vertical branch T-B: two $2\\,\\Omega$ resistors in series with midpoint M. Horizontal branch L-M: a 10 V battery (positive terminal toward L) in series with $1\\,\\Omega$, carrying $I_1$ from M toward L. Right branch T-B: a wire carrying $I_2$ upward (toward T) in series with a 5 V battery (positive terminal toward T).]",
+      "question": "Refer to the figure given below. The values of $I_1$, $I_2$ and $I_3$ are _______.\n[Figure: a diamond (bridge) circuit with top vertex T and bottom vertex B. Top-left edge: $4\\,\\Omega$; bottom-left edge: $4\\,\\Omega$ carrying $I_3$ from the left vertex L to B. Middle vertical branch T-B: two $2\\,\\Omega$ resistors in series with midpoint M. Horizontal branch L-M: a 10 V battery (positive terminal toward L) in series with $1\\,\\Omega$, carrying $I_1$ from M toward L. Right branch T-B: a wire carrying $I_2$ upward (toward T) in series with a 5 V battery (positive terminal toward T).]",
       "options": [
         "$I_1 = 2.5$ A, $I_2 = 1.875$ A, $I_3 = 1.875$ A",
         "$I_1 = 1.875$ A, $I_2 = 2.5$ A, $I_3 = 1.875$ A",
@@ -225,7 +225,7 @@ export const SHIFT_PAPER = {
       "examTag": "05 Apr 2026 · Shift 1",
       "diff": "Moderate",
       "type": "mcq",
-      "question": "An electron of mass $m$ is moving in an electric field $\\vec{E} = -2E_0\\hat{i}$ ($E_0 =$ constant $> 0$), with an initial velocity $\\vec{V} = v_0\\hat{j}$ ($v_0 =$ constant $> 0$). If $\\lambda_0 = \\dfrac{h}{4mv_0}$, its de Broglie wavelength at time $t$ is _______.\\n($e =$ charge of electron)",
+      "question": "An electron of mass $m$ is moving in an electric field $\\vec{E} = -2E_0\\hat{i}$ ($E_0 =$ constant $> 0$), with an initial velocity $\\vec{V} = v_0\\hat{j}$ ($v_0 =$ constant $> 0$). If $\\lambda_0 = \\dfrac{h}{4mv_0}$, its de Broglie wavelength at time $t$ is _______.\n($e =$ charge of electron)",
       "options": [
         "$\\dfrac{4\\lambda_0}{\\left[1 - \\dfrac{E_0 e}{2m}\\dfrac{t}{v_0}\\right]}$",
         "$\\dfrac{4\\lambda_0}{\\left[1 + \\dfrac{E_0 e}{2m}\\dfrac{t}{v_0}\\right]}$",
@@ -247,7 +247,7 @@ export const SHIFT_PAPER = {
       "examTag": "05 Apr 2026 · Shift 1",
       "diff": "Easy",
       "type": "mcq",
-      "question": "In the hydrogen atom, the electron makes a transition from a higher orbit ($i$) to a lower orbit ($f$). The ratio of the radii of the orbits is given by $r_i : r_f = 16 : 4$. The wavelength of the photon emitted due to this transition is _______ nm.\\n(Given Rydberg constant $= 1.0973 \\times 10^7$/m)",
+      "question": "In the hydrogen atom, the electron makes a transition from a higher orbit ($i$) to a lower orbit ($f$). The ratio of the radii of the orbits is given by $r_i : r_f = 16 : 4$. The wavelength of the photon emitted due to this transition is _______ nm.\n(Given Rydberg constant $= 1.0973 \\times 10^7$/m)",
       "options": [
         "121",
         "242",
@@ -291,7 +291,7 @@ export const SHIFT_PAPER = {
       "examTag": "05 Apr 2026 · Shift 1",
       "diff": "Moderate",
       "type": "mcq",
-      "question": "Refer to the figure given below. Current between terminals $A$ and $B$ is _______ A.\\n[Figure: three identical rows connected in parallel between A (left) and B (right). Each row consists of three 5 V batteries (each with $+$ on the left) alternating with three $3\\,\\Omega$ resistors: $+5$V$\\,-$ $3\\Omega$ $+5$V$\\,-$ $3\\Omega$ $+5$V$\\,-$ $3\\Omega$. A fourth branch directly between A and B consists of three $3\\,\\Omega$ resistors in series.]",
+      "question": "Refer to the figure given below. Current between terminals $A$ and $B$ is _______ A.\n[Figure: three identical rows connected in parallel between A (left) and B (right). Each row consists of three 5 V batteries (each with $+$ on the left) alternating with three $3\\,\\Omega$ resistors: $+5$V$\\,-$ $3\\Omega$ $+5$V$\\,-$ $3\\Omega$ $+5$V$\\,-$ $3\\Omega$. A fourth branch directly between A and B consists of three $3\\,\\Omega$ resistors in series.]",
       "options": [
         "12.5",
         "1.25",
@@ -357,7 +357,7 @@ export const SHIFT_PAPER = {
       "examTag": "05 Apr 2026 · Shift 1",
       "diff": "Easy",
       "type": "mcq",
-      "question": "A light source having wavelength 331 nm is used to generate photoelectrons whose stopping potential is 0.2 V. The work function of the metal used in the experiment is $\\alpha \\times 10^{-19}$ J. The value of $\\alpha$ is _______.\\n($h = 6.62 \\times 10^{-34}$ J s, $e = 1.6 \\times 10^{-19}$ C and $c = 3 \\times 10^8$ m/s)",
+      "question": "A light source having wavelength 331 nm is used to generate photoelectrons whose stopping potential is 0.2 V. The work function of the metal used in the experiment is $\\alpha \\times 10^{-19}$ J. The value of $\\alpha$ is _______.\n($h = 6.62 \\times 10^{-34}$ J s, $e = 1.6 \\times 10^{-19}$ C and $c = 3 \\times 10^8$ m/s)",
       "options": [
         "3.68",
         "4.68",
@@ -401,7 +401,7 @@ export const SHIFT_PAPER = {
       "examTag": "05 Apr 2026 · Shift 1",
       "diff": "Moderate",
       "type": "mcq",
-      "question": "Two wires as shown in the figure below are made of steel and have breaking stress $12 \\times 10^8$ N/m$^2$. The area of cross-section of the upper wire is $0.008$ cm$^2$ and of the lower wire is $0.004$ cm$^2$. The maximum mass that can be added to the pan without breaking any wire is _______ kg.\\n(take $g = 10$ m/s$^2$)\\n[Figure: from the ceiling hangs the upper wire, then a 30 kg block, then the lower wire, then a 10 kg block, then the pan.]",
+      "question": "Two wires as shown in the figure below are made of steel and have breaking stress $12 \\times 10^8$ N/m$^2$. The area of cross-section of the upper wire is $0.008$ cm$^2$ and of the lower wire is $0.004$ cm$^2$. The maximum mass that can be added to the pan without breaking any wire is _______ kg.\n(take $g = 10$ m/s$^2$)\n[Figure: from the ceiling hangs the upper wire, then a 30 kg block, then the lower wire, then a 10 kg block, then the pan.]",
       "options": [
         "56",
         "38",
@@ -445,7 +445,7 @@ export const SHIFT_PAPER = {
       "examTag": "05 Apr 2026 · Shift 1",
       "diff": "Easy",
       "type": "mcq",
-      "question": "For the given logic circuit, which of the following input combinations will make both LED-1 and LED-2 glow?\\n[Figure: inputs A and B feed an OR gate. The OR output drives LED-1 (to ground through a resistor) and also one input of a middle AND gate whose other input is C. The output of the middle AND gate and input A feed a final AND gate, whose output drives LED-2 (to ground through a resistor).]",
+      "question": "For the given logic circuit, which of the following input combinations will make both LED-1 and LED-2 glow?\n[Figure: inputs A and B feed an OR gate. The OR output drives LED-1 (to ground through a resistor) and also one input of a middle AND gate whose other input is C. The output of the middle AND gate and input A feed a final AND gate, whose output drives LED-2 (to ground through a resistor).]",
       "options": [
         "$A = 0$, $B = 1$, $C = 1$",
         "$A = 1$, $B = 0$, $C = 0$",
@@ -483,7 +483,7 @@ export const SHIFT_PAPER = {
       "examTag": "05 Apr 2026 · Shift 1",
       "diff": "Easy",
       "type": "num",
-      "question": "From 18 m height above the ground a ball is dropped from rest. The height above the ground at which the magnitude of velocity equals the magnitude of acceleration (in the same set of units) due to gravity is _______ m.\\n(Take $g = 10$ m/s$^2$ and neglect air resistance.)",
+      "question": "From 18 m height above the ground a ball is dropped from rest. The height above the ground at which the magnitude of velocity equals the magnitude of acceleration (in the same set of units) due to gravity is _______ m.\n(Take $g = 10$ m/s$^2$ and neglect air resistance.)",
       "answer": "13.0",
       "solution": "Numerically $|v| = |g| = 10$, so $v = 10$ m/s at the required point. If the ball has fallen a distance $S$, $v^2 = 2gS$, i.e. $100 = 2 \\times 10 \\times S$, so $S = 5$ m. Height above ground: $h = 18 - S = 18 - 5 = 13$ m."
     },
@@ -499,7 +499,7 @@ export const SHIFT_PAPER = {
       "examTag": "05 Apr 2026 · Shift 1",
       "diff": "Easy",
       "type": "num",
-      "question": "A transverse wave on a string is described by $y = 3\\sin(36t + 0.018x + \\pi/4)$, where $x, y$ are in cm and $t$ in seconds. The least distance between two successive crests in the wave is _______ cm. (Nearest integer)\\n($\\pi = 3.14$)",
+      "question": "A transverse wave on a string is described by $y = 3\\sin(36t + 0.018x + \\pi/4)$, where $x, y$ are in cm and $t$ in seconds. The least distance between two successive crests in the wave is _______ cm. (Nearest integer)\n($\\pi = 3.14$)",
       "answer": "349.0",
       "solution": "Comparing with $y = A\\sin(\\omega t + kx + \\phi_0)$: wave number $k = 0.018$ rad/cm. Successive crests are one wavelength apart: $\\lambda = \\dfrac{2\\pi}{k} = \\dfrac{2 \\times 3.14}{0.018} = \\dfrac{6.28}{0.018} = 348.89$ cm. Nearest integer: 349 cm."
     },
@@ -531,7 +531,7 @@ export const SHIFT_PAPER = {
       "examTag": "05 Apr 2026 · Shift 1",
       "diff": "Moderate",
       "type": "num",
-      "question": "In the given circuit below, inductance values of $L_1$, $L_2$ and $L_3$ are the same. The magnetic energy stored in the entire circuit is ($U_t$) and that stored in the $L_2$ inductor is ($U_l$). $U_t/U_l$ is _______.\\n(Ignore the mutual inductance, if any.)\\n[Figure: current enters from the left and passes through $L_1$, then splits into two parallel branches — $L_2$ on top and $L_3$ below — which recombine and exit to the right. All three inductances are equal.]",
+      "question": "In the given circuit below, inductance values of $L_1$, $L_2$ and $L_3$ are the same. The magnetic energy stored in the entire circuit is ($U_t$) and that stored in the $L_2$ inductor is ($U_l$). $U_t/U_l$ is _______.\n(Ignore the mutual inductance, if any.)\n[Figure: current enters from the left and passes through $L_1$, then splits into two parallel branches — $L_2$ on top and $L_3$ below — which recombine and exit to the right. All three inductances are equal.]",
       "answer": "6.0",
       "solution": "Let each inductance be $L$ and the total current through $L_1$ be $I$. $L_2$ and $L_3$ are in parallel with equal inductance, so the current splits equally: $I/2$ through each. Total stored energy: $U_t = \\tfrac{1}{2}LI^2 + \\tfrac{1}{2}L(I/2)^2 + \\tfrac{1}{2}L(I/2)^2 = \\tfrac{1}{2}LI^2\\left(1 + \\tfrac{1}{4} + \\tfrac{1}{4}\\right) = \\tfrac{3}{4}LI^2$. Energy in $L_2$: $U_l = \\tfrac{1}{2}L(I/2)^2 = \\tfrac{1}{8}LI^2$. $\\dfrac{U_t}{U_l} = \\dfrac{3/4}{1/8} = 6$."
     },
@@ -1221,7 +1221,7 @@ export const SHIFT_PAPER = {
       "examTag": "05 Apr 2026 · Shift 1",
       "diff": "Easy",
       "type": "mcq",
-      "question": "The mean deviation about the mean for the data \\n\\n$x_i$: 5, 7, 9, 10, 12, 15 \\n$f_i$: 8, 6, 2, 2, 2, 6 \\n\\nis equal to:",
+      "question": "The mean deviation about the mean for the data \n\n$x_i$: 5, 7, 9, 10, 12, 15 \n$f_i$: 8, 6, 2, 2, 2, 6 \n\\nis equal to:",
       "options": [
         "$\\frac{40}{13}$",
         "$\\frac{42}{13}$",

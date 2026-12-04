@@ -8,24 +8,26 @@ A fast, 100% free, offline-first PWA in **Apple Monochrome & Titanium** for **JE
 
 ## Core Features
 
-### 1. Real NTA JEE Main CBT Papers (15 Full 75-Q Shifts · 3 Hours) & Deep Exam Analyzer
-- **15 Verbatim Full-Length NTA Shift Papers** (1,125 real 2025–2026 NTA questions + 131 localized diagram assets, 60 MCQs + 15 Numericals each, 180 min) + direct **Open NTA Portal ↗** (`nta.ac.in/Quiz`) + **Custom Timed CBT Builder**.
+### 1. Real NTA JEE Main CBT Papers (28 Full 75-Q Shifts · 3 Hours) & Deep Exam Analyzer
+- **28 Verbatim Full-Length NTA Shift Papers** (**2,100** real 2025–2026 NTA questions + **417** localized diagram & option PNGs — all 10 shifts of Jan 2025, all 9 shifts of Apr 2025, and 9 shifts of Apr 2026, 60 MCQs + 15 Numericals each, 180 min) + direct **Open NTA Portal ↗** (`nta.ac.in/Quiz`) + **Custom Timed CBT Builder**.
 - **Post-CBT Deep Exam Analyzer:**
   - **4-Quadrant Pacing Diagnosis** (*Fast & Accurate ≤90s*, *Slow & Accurate >2m*, *Silly Rush ≤35s*, *Time-Sink Traps >2m*) + avg sec/correct vs wrong.
   - **Interactive Per-Question Time Heatmap** (`Q1..Q75`) — click any bar to jump straight to that question's solution.
-  - **1-Click "↺ Retry Missed/Skipped Qs"** focused CBT re-attempt.
-  - **1-Click "+ Push Top Weak to Planner"** & **1-Click "Import Wrong Qs → Mistake Notebook & Flashcards"**.
+  - **Multi-Subject Score Trajectory (P / C / M) & `−1` Negative-Mark Leak SVG Chart**.
+  - **1-Click "↺ Retry Missed/Skipped Qs"**, **1-Click "+ Push Top Weak to Planner"**, and **1-Click "Import Wrong Qs → Mistake Notebook & Flashcards"**.
 - **In-Exam Monochrome Rough Sheet (`R` shortcut):** Smooth Pointer-Events scratchpad canvas (mouse, touch, Apple Pencil/stylus) with Fine/Bold pen, Eraser, dot-grid toggle, Undo, and Clear — available inside both CBT Mode and PYQ Practice.
 
-### 2. Verified Shift-Tagged NTA PYQ Bank (1,159 Real PYQs) + High-Speed Practice Studio
-- **1,159 Verified NTA JEE Main PYQs** spanning all **63/63 chapters** (`min 7`, up to `34` per chapter), displaying the exact **Shift, Date & Year** above every question, plus optional **6,600+ Extra Speed Drills**.
+### 2. Verified Shift-Tagged NTA PYQ Bank (2,134 Real PYQs) + High-Speed Practice Studio
+- **2,134 Verified NTA JEE Main PYQs** spanning all **63/63 chapters** (`min 9`, up to `65` per chapter), displaying the exact **Shift, Date & Year** above every question, plus optional **6,600+ Extra Speed Drills**.
 - **Daily 10-Q Adaptive NTA Sprint:** One-click 20-min timed sprint (3 Phy + 4 Chem + 3 Math) automatically drawn from your weakest & due-for-revision chapters.
+- **150 NTA Statement I/II & Assertion-Reason Sniper:** Modern 2024–2026 NTA conceptual trap trainer across Physics (60), Chemistry (65), and Maths (25) with exact NCERT line justifications.
 - **110 NCERT Rapid-Fire Drills:**
   - **60 Organic Reagent Conversion Drills (`A → [?] → B`)** — Rosenmund, Etard, DIBAL-H, Clemmensen vs Wolff-Kishner, Aldol/Cannizzaro, Diazonium hub, etc.
   - **50 Inorganic Colour, Coordination, VSEPR & Salt Analysis Traps** — exact NCERT chapter notes, streak counter, and unmastered filter.
 
-### 3. Unified Chapter Revision Vaults (63/63 Chapters · 100% Worked Examples)
+### 3. Unified Chapter Revision Vaults (63/63 Chapters · 8 Live Concept Labs)
 - **One-Shot Short Notes** for all 63 chapters with direct **PW JEE Wallah One-Shot YouTube Lecture Links** (`2027 → 2026` verified mapping).
+- **8 Interactive Monochrome Physics & Maths Concept Labs** (zero-dependency HTML5 Retina canvases embedded inside Short Notes): *Projectile Motion*, *Thin Lens & Mirror Ray Tracer*, *SHM Phasor Sync*, *Series LCR AC Resonance*, *YDSE Interference Fringes*, *Photoelectric Stopping Potential*, *Unified Conics Eccentricity Morph*, and *Definite Integral & King's Property Area*.
 - **126 Step-by-Step Worked JEE Main Examples** (**2 per chapter across all 63/63 chapters**) with strategy, numbered steps, exact answer, and JEE trap alerts.
 - **18 Strictly Monochrome SVG Concept Roadmaps & Reaction Webs** + **34 Comparison Tables** + **40 Inline Vector Diagrams** (light & OLED dark mode compatible).
 - **Mastery Bar & Auto-Synced Scratchpad:** Track `Lecture · Notes · PYQs · DPP`, Confidence (`1–5`), spaced revision dates, personal notes, and **1-click A4 Print/PDF Chapter Cheatsheet**.
@@ -36,10 +38,11 @@ A fast, 100% free, offline-first PWA in **Apple Monochrome & Titanium** for **JE
 
 ### 5. Focused Flashcards (Essential ~14/ch Default + Full 36/ch + 3 Pinned JEE Essential Decks)
 - **3 Pinned JEE Essential Decks (75 cards):** *Dimensions & SI Units (25)*, *Most-Asked Physical Constants (22)*, *NCERT Chemistry Colours, Tests & Exceptions (28)*.
-- **SM-2 Spaced Repetition** with `Essential (~14/ch)` default vs `Full (36/ch)` toggle, Due Queue vs Cram All, Undo (`Z`), Star (`S`), keyboard shortcuts, and swipe gestures.
+- **SM-2 Spaced Repetition** with `Essential (~14/ch)` default vs `Full (36/ch)` toggle, **Hands-Free Audio Recall (`🔊 Listen` via Web Speech API)**, Due Queue vs Cram All, Undo (`Z`), Star (`S`), keyboard shortcuts, and swipe gestures.
 
-### 6. Smart Study Planner, Backlog Rebalancer & Real-Time Auto-Sync
+### 6. Smart Study Planner, Reverse Gap Planner & Real-Time Auto-Sync
 - **Auto-Updating 14-Day Timetable:** Live-regenerates whenever you change Daily Study Hours, Boost Weakest Subject, or Strategy Mode; labels blocks **Study** or **Revise** with **Already Done ✓**.
+- **Target-Percentile Reverse Gap Planner:** Pick your target (`97.0%` → `99.9%ile`) to see exact mark gap, Top 8 Highest-ROI unmastered chapters to close it, and 1-click queue into your Planner.
 - **Backlog Rebalancer**, **Spaced Revision Radar (`1d → 3d → 7d → 15d`)**, **90-Day Study Heatmap**, **Marks → Percentile & AIR Predictor**, **Global Quick Jump (`⌘K`)**, **Collapsible Mobile Sidebar**, **Offline PWA (`sw.js`)**, and **Automatic Cloud Sync** (Supabase Realtime + Google & Email Login).
 
 ---

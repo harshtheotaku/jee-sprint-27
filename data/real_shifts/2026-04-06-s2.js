@@ -181,7 +181,7 @@ export const SHIFT_PAPER = {
       "examTag": "06 Apr 2026 · Shift 2",
       "diff": "Easy",
       "type": "mcq",
-      "question": "Figure represents the extension $(\\Delta l)$ of a wire of length $1$ meter, suspended from the ceiling of the room at one end with a load $W$ connected to the other end. If the cross-sectional area of the wire is $10^{-5}\\ \\mathrm{m^2}$ then the Young's modulus of the wire is __________ $\\mathrm{N/m^2}$.\\n[Graph: $\\Delta l\\ (\\times 10^{-4}\\,\\mathrm{m})$ vs $W\\ (\\mathrm{N})$ is a straight line through the origin, reaching $\\Delta l = 6\\times 10^{-4}\\,\\mathrm{m}$ at $W = 60\\,\\mathrm{N}$.]",
+      "question": "Figure represents the extension $(\\Delta l)$ of a wire of length $1$ meter, suspended from the ceiling of the room at one end with a load $W$ connected to the other end. If the cross-sectional area of the wire is $10^{-5}\\ \\mathrm{m^2}$ then the Young's modulus of the wire is __________ $\\mathrm{N/m^2}$.\n[Graph: $\\Delta l\\ (\\times 10^{-4}\\,\\mathrm{m})$ vs $W\\ (\\mathrm{N})$ is a straight line through the origin, reaching $\\Delta l = 6\\times 10^{-4}\\,\\mathrm{m}$ at $W = 60\\,\\mathrm{N}$.]",
       "options": [
         "$1.0\\times 10^{11}$",
         "$2.0\\times 10^{10}$",
@@ -357,7 +357,7 @@ export const SHIFT_PAPER = {
       "examTag": "06 Apr 2026 · Shift 2",
       "diff": "Easy",
       "type": "mcq",
-      "question": "The energy released if hydrogen atoms are combined to form $^{4}_{2}\\mathrm{He}$ is __________ MeV.\\n(Take binding energies per nucleon of $^{2}_{1}\\mathrm{H}$ and $^{4}_{2}\\mathrm{He}$ as $1.1\\ \\mathrm{MeV}$ and $7.2\\ \\mathrm{MeV}$, respectively)",
+      "question": "The energy released if hydrogen atoms are combined to form $^{4}_{2}\\mathrm{He}$ is __________ MeV.\n(Take binding energies per nucleon of $^{2}_{1}\\mathrm{H}$ and $^{4}_{2}\\mathrm{He}$ as $1.1\\ \\mathrm{MeV}$ and $7.2\\ \\mathrm{MeV}$, respectively)",
       "options": [
         "6.1",
         "24.4",
@@ -401,7 +401,7 @@ export const SHIFT_PAPER = {
       "examTag": "06 Apr 2026 · Shift 2",
       "diff": "Moderate",
       "type": "mcq",
-      "question": "Refer to the logic circuit given below. For two inputs $(A = 1, B = 1)$ and $(A = 0, B = 1)$, output $(Y)$ will be __________.\\n[Circuit: input A passes through a NOT gate; the NOT output feeds the upper input of a 2-input OR gate and also (via a wire crossing B's line with a bridge, i.e. no connection) the upper input of a 2-input AND gate. Input B feeds the lower input of the OR gate and the lower input of the AND gate. The OR output feeds the upper input of a 2-input NOR gate, the AND output feeds the lower input of the NOR gate, and the NOR output is $Y$.]",
+      "question": "Refer to the logic circuit given below. For two inputs $(A = 1, B = 1)$ and $(A = 0, B = 1)$, output $(Y)$ will be __________.\n[Circuit: input A passes through a NOT gate; the NOT output feeds the upper input of a 2-input OR gate and also (via a wire crossing B's line with a bridge, i.e. no connection) the upper input of a 2-input AND gate. Input B feeds the lower input of the OR gate and the lower input of the AND gate. The OR output feeds the upper input of a 2-input NOR gate, the AND output feeds the lower input of the NOR gate, and the NOR output is $Y$.]",
       "options": [
         "1, 0 respectively",
         "0, 1 respectively",
@@ -423,7 +423,7 @@ export const SHIFT_PAPER = {
       "examTag": "06 Apr 2026 · Shift 2",
       "diff": "Easy",
       "type": "mcq",
-      "question": "The velocity at which $6\\ \\mathrm{kg}$ mass (shown in figure) strikes the ground when it is released from a height of $6\\ \\mathrm{m}$ above the ground is __________ m/s. Assume pulley is massless and string is light and inextensible. (Take $g = 10\\ \\mathrm{m/s^2}$)\\n[Figure: a fixed pulley; a $6\\ \\mathrm{kg}$ block hangs $6\\ \\mathrm{m}$ above the ground on the left; a $2\\ \\mathrm{kg}$ block rests on the ground on the right, connected by the string over the pulley.]",
+      "question": "The velocity at which $6\\ \\mathrm{kg}$ mass (shown in figure) strikes the ground when it is released from a height of $6\\ \\mathrm{m}$ above the ground is __________ m/s. Assume pulley is massless and string is light and inextensible. (Take $g = 10\\ \\mathrm{m/s^2}$)\n[Figure: a fixed pulley; a $6\\ \\mathrm{kg}$ block hangs $6\\ \\mathrm{m}$ above the ground on the left; a $2\\ \\mathrm{kg}$ block rests on the ground on the right, connected by the string over the pulley.]",
       "options": [
         "7.74",
         "7.20",
@@ -445,7 +445,7 @@ export const SHIFT_PAPER = {
       "examTag": "06 Apr 2026 · Shift 2",
       "diff": "Moderate",
       "type": "mcq",
-      "question": "In a Young double slit experiment, the wavelength of incident light is $6000\\ \\text{\\AA}$, the separation between slits $S_1$ and $S_2$ is $5\\ \\mathrm{cm}$ and the distance between slits plane and screen is $50\\ \\mathrm{cm}$, as shown in the figure below. If the resultant intensity at $P$ is equal to the intensity due to individual slits, the path difference between interfering waves is __________ $\\text{\\AA}$.\\n[Figure: the source $S$ lies on the central axis (equidistant from $S_1$ and $S_2$); the screen is $50\\ \\mathrm{cm}$ from the slit plane; $P$ is a point on the screen.]",
+      "question": "In a Young double slit experiment, the wavelength of incident light is $6000\\ \\text{\\AA}$, the separation between slits $S_1$ and $S_2$ is $5\\ \\mathrm{cm}$ and the distance between slits plane and screen is $50\\ \\mathrm{cm}$, as shown in the figure below. If the resultant intensity at $P$ is equal to the intensity due to individual slits, the path difference between interfering waves is __________ $\\text{\\AA}$.\n[Figure: the source $S$ lies on the central axis (equidistant from $S_1$ and $S_2$); the screen is $50\\ \\mathrm{cm}$ from the slit plane; $P$ is a point on the screen.]",
       "options": [
         "4000",
         "3000",
@@ -547,7 +547,7 @@ export const SHIFT_PAPER = {
       "examTag": "06 Apr 2026 · Shift 2",
       "diff": "Easy",
       "type": "mcq",
-      "question": "Which of the following contain the same number of atoms ?\\n(Given : Molar mass in g mol$^{-1}$ of H, He, O and S is 1, 4, 16 and 32 respectively)\\nA. 2 g of O$_{2}$ gas\\nB. 4 g of SO$_{2}$ gas\\nC. 1400 mL of O$_{2}$ at STP\\nD. 0.05 L of He at STP\\nE. 0.0625 mol of H$_{2}$ gas\\nChoose the correct answer from the options given below :",
+      "question": "Which of the following contain the same number of atoms ?\n(Given : Molar mass in g mol$^{-1}$ of H, He, O and S is 1, 4, 16 and 32 respectively)\\nA. 2 g of O$_{2}$ gas\\nB. 4 g of SO$_{2}$ gas\\nC. 1400 mL of O$_{2}$ at STP\\nD. 0.05 L of He at STP\\nE. 0.0625 mol of H$_{2}$ gas\\nChoose the correct answer from the options given below :",
       "options": [
         "A and B only",
         "B and C only",
@@ -569,7 +569,7 @@ export const SHIFT_PAPER = {
       "examTag": "06 Apr 2026 · Shift 2",
       "diff": "Easy",
       "type": "mcq",
-      "question": "The Bohr radius of a hydrogen like species is 70.53 pm. The species and the stationary state (n) are respectively\\n(Given : Hydrogen atom Bohr radius is 52.9 pm)",
+      "question": "The Bohr radius of a hydrogen like species is 70.53 pm. The species and the stationary state (n) are respectively\n(Given : Hydrogen atom Bohr radius is 52.9 pm)",
       "options": [
         "Li$^{2+}$, 3",
         "He$^{+}$, 3",
@@ -987,7 +987,7 @@ export const SHIFT_PAPER = {
       "examTag": "06 Apr 2026 · Shift 2",
       "diff": "Easy",
       "type": "num",
-      "question": "An excess of AgNO$_{3}$ is added to 100 mL of a 0.05 M solution of tetraaquadichloridochromium(III) chloride. The number of moles of AgCl precipitated will be _______ $\\times 10^{-3}$.\\n(Nearest integer)",
+      "question": "An excess of AgNO$_{3}$ is added to 100 mL of a 0.05 M solution of tetraaquadichloridochromium(III) chloride. The number of moles of AgCl precipitated will be _______ $\\times 10^{-3}$.\n(Nearest integer)",
       "answer": "5.0",
       "solution": "Tetraaquadichloridochromium(III) chloride is [Cr(H$_{2}$O)$_{4}$Cl$_{2}$]Cl: two chlorides are in the coordination sphere (non-ionisable), only one Cl$^-$ is outside and precipitates with Ag$^+$. Moles of complex = $0.100 \\times 0.05 = 0.005$ mol. Moles of AgCl = $1 \\times 0.005 = 5 \\times 10^{-3}$ mol."
     },
@@ -1035,7 +1035,7 @@ export const SHIFT_PAPER = {
       "examTag": "06 Apr 2026 · Shift 2",
       "diff": "Moderate",
       "type": "num",
-      "question": "In a closed flask at 600 K, one mole of X$_{2}$Y$_{4}$(g) attains equilibrium as given below :\\nX$_{2}$Y$_{4}$(g) $\\rightleftharpoons$ 2XY$_{2}$(g)\\nAt equilibrium, 75% X$_{2}$Y$_{4}$(g) was dissociated and the total pressure is 1 atm. The magnitude of $\\Delta_{r}$G$^{\\circ}$ (in kJ mol$^{-1}$) at this temperature is _______. (Nearest Integer)\\n(Given : R $=$ 8.3 J mol$^{-1}$ K$^{-1}$; ln 10 $=$ 2.3, log 2 $=$ 0.3, log 3 $=$ 0.48, log 5 $=$ 0.69, log 7 $=$ 0.84)",
+      "question": "In a closed flask at 600 K, one mole of X$_{2}$Y$_{4}$(g) attains equilibrium as given below :\\nX$_{2}$Y$_{4}$(g) $\\rightleftharpoons$ 2XY$_{2}$(g)\\nAt equilibrium, 75% X$_{2}$Y$_{4}$(g) was dissociated and the total pressure is 1 atm. The magnitude of $\\Delta_{r}$G$^{\\circ}$ (in kJ mol$^{-1}$) at this temperature is _______. (Nearest Integer)\n(Given : R $=$ 8.3 J mol$^{-1}$ K$^{-1}$; ln 10 $=$ 2.3, log 2 $=$ 0.3, log 3 $=$ 0.48, log 5 $=$ 0.69, log 7 $=$ 0.84)",
       "answer": "8.0",
       "solution": "At equilibrium: $n(X_2Y_4) = 1 - 0.75 = 0.25$, $n(XY_2) = 2 \\times 0.75 = 1.5$; total $= 1.75$ mol. With $P_{tot} = 1$ atm: $p_{X_2Y_4} = 0.25/1.75 = 1/7$, $p_{XY_2} = 1.5/1.75 = 6/7$. $K_p = \\frac{(6/7)^2}{1/7} = \\frac{36}{7}$. $\\ln K_p = \\ln 36 - \\ln 7 = 2(\\ln 2 + \\ln 3) - \\ln 7 = 2(2.3)(0.3+0.48) - (2.3)(0.84) = 3.588 - 1.932 = 1.656$. $|\\Delta_rG^\\circ| = RT\\ln K_p = 8.3 \\times 600 \\times 1.656 = 8247$ J mol$^{-1} = 8.25$ kJ mol$^{-1} \\approx 8$ kJ mol$^{-1}$."
     },
@@ -1133,7 +1133,7 @@ export const SHIFT_PAPER = {
       "examTag": "06 Apr 2026 · Shift 2",
       "diff": "Moderate",
       "type": "mcq",
-      "question": "The sum of all possible values of $\\theta \\in [0, 2\\pi]$, for which the system of equations:\\n$x\\cos 3\\theta-8y-12z=0$\\n$x\\cos 2\\theta+3y+3z=0$\\n$x+y+3z=0$\\nhas a non-trivial solution, is equal to:",
+      "question": "The sum of all possible values of $\\theta \\in [0, 2\\pi]$, for which the system of equations:\n$x\\cos 3\\theta-8y-12z=0$\n$x\\cos 2\\theta+3y+3z=0$\n$x+y+3z=0$\\nhas a non-trivial solution, is equal to:",
       "options": [
         "$\\pi$",
         "$2\\pi$",
@@ -1441,7 +1441,7 @@ export const SHIFT_PAPER = {
       "examTag": "06 Apr 2026 · Shift 2",
       "diff": "Hard",
       "type": "mcq",
-      "question": "Let $f:\\mathbf{R}\\to\\mathbf{R}$ be such that $f(xy)=f(x)f(y)$, for all $x,y\\in\\mathbf{R}$ and $f(0)\\ne 0$. Let $g:[1,\\infty)\\to\\mathbf{R}$ be a differentiable function such that\\n$$x^2g(x)=\\int_1^x\\left(t^2f(t)-tg(t)\\right)\\,dt.$$\\nThen $g(2)$ is equal to:",
+      "question": "Let $f:\\mathbf{R}\\to\\mathbf{R}$ be such that $f(xy)=f(x)f(y)$, for all $x,y\\in\\mathbf{R}$ and $f(0)\\ne 0$. Let $g:[1,\\infty)\\to\\mathbf{R}$ be a differentiable function such that\n$$x^2g(x)=\\int_1^x\\left(t^2f(t)-tg(t)\\right)\\,dt.$$\\nThen $g(2)$ is equal to:",
       "options": [
         "$\\dfrac{13}{8}$",
         "$\\dfrac{11}{16}$",

@@ -547,7 +547,7 @@ export const SHIFT_PAPER = {
       "examTag": "08 Apr 2026 · Shift 2",
       "diff": "Easy",
       "type": "mcq",
-      "question": "Match List - I with List - II.\\n\\nList - I: Mass of substance | List - II: Number of atoms\\nA. $1.8\\ \\mathrm{mg}$ water | I. $2 \\times 10^{-4} \\times N_A$\\nB. $9.8\\ \\mathrm{mg}$ sulphuric acid | II. $1.5 \\times 10^{-4} \\times N_A$\\nC. $1.8\\ \\mathrm{mg}$ carbon | III. $3 \\times 10^{-4} \\times N_A$\\nD. $5.85\\ \\mathrm{mg}$ salt (NaCl) | IV. $7 \\times 10^{-4} \\times N_A$\\n\\nChoose the correct answer from the options given below:",
+      "question": "Match List - I with List - II.\n\\nList - I: Mass of substance | List - II: Number of atoms\\nA. $1.8\\ \\mathrm{mg}$ water | I. $2 \\times 10^{-4} \\times N_A$\\nB. $9.8\\ \\mathrm{mg}$ sulphuric acid | II. $1.5 \\times 10^{-4} \\times N_A$\\nC. $1.8\\ \\mathrm{mg}$ carbon | III. $3 \\times 10^{-4} \\times N_A$\\nD. $5.85\\ \\mathrm{mg}$ salt (NaCl) | IV. $7 \\times 10^{-4} \\times N_A$\n\\nChoose the correct answer from the options given below:",
       "options": [
         "A-IV, B-III, C-I, D-II",
         "A-III, B-II, C-IV, D-I",
@@ -569,7 +569,7 @@ export const SHIFT_PAPER = {
       "examTag": "08 Apr 2026 · Shift 2",
       "diff": "Easy",
       "type": "mcq",
-      "question": "Given below are two statements:\\nGiven: Molar mass of C, H, O, Cl are $12$, $1$, $16$ and $35.5\\ \\mathrm{g\\ mol^{-1}}$, respectively\\n\\nStatement I: In $30\\%$ (w/w) solution of methanol in $\\mathrm{CCl_4}$ (at T K), the mole fraction of $\\mathrm{CCl_4}$ is equal to $0.33$.\\nStatement II: Mixture of methanol and $\\mathrm{CCl_4}$ shows positive deviation from Raoult's law.\\n\\nIn the light of the above statements, choose the correct answer from the options given below:",
+      "question": "Given below are two statements:\\nGiven: Molar mass of C, H, O, Cl are $12$, $1$, $16$ and $35.5\\ \\mathrm{g\\ mol^{-1}}$, respectively\n\\nStatement I: In $30\\%$ (w/w) solution of methanol in $\\mathrm{CCl_4}$ (at T K), the mole fraction of $\\mathrm{CCl_4}$ is equal to $0.33$.\\nStatement II: Mixture of methanol and $\\mathrm{CCl_4}$ shows positive deviation from Raoult's law.\n\\nIn the light of the above statements, choose the correct answer from the options given below:",
       "options": [
         "Both Statement I and Statement II are true",
         "Both Statement I and Statement II are false",
@@ -613,7 +613,7 @@ export const SHIFT_PAPER = {
       "examTag": "08 Apr 2026 · Shift 2",
       "diff": "Moderate",
       "type": "mcq",
-      "question": "Which of the following statements are not correct?\\nA. For water, magnitude of $K_b$ is more than the magnitude of $K_f$.\\nB. The elevation in boiling point of water when a non-volatile solute is added to it is larger in magnitude than its depression in freezing point.\\nC. Osmotic pressure measurement is preferred over any other colligative property to determine molar mass of proteins and polymers.\\nD. The dimerised form of benzoic acid in benzene is $\\mathrm{C_6H_5-C(=O)-OH} \\cdots \\mathrm{O=C(OH)-C_6H_5}$ (H-bonded dimer).\\n\\nChoose the correct answer from the options given below:",
+      "question": "Which of the following statements are not correct?\\nA. For water, magnitude of $K_b$ is more than the magnitude of $K_f$.\\nB. The elevation in boiling point of water when a non-volatile solute is added to it is larger in magnitude than its depression in freezing point.\\nC. Osmotic pressure measurement is preferred over any other colligative property to determine molar mass of proteins and polymers.\\nD. The dimerised form of benzoic acid in benzene is $\\mathrm{C_6H_5-C(=O)-OH} \\cdots \\mathrm{O=C(OH)-C_6H_5}$ (H-bonded dimer).\n\\nChoose the correct answer from the options given below:",
       "options": [
         "A and B only",
         "A and D only",
@@ -635,7 +635,7 @@ export const SHIFT_PAPER = {
       "examTag": "08 Apr 2026 · Shift 2",
       "diff": "Moderate",
       "type": "mcq",
-      "question": "Consider the following reactions in which all the reactants and products are present in gaseous state\\n$$2xy \\rightleftharpoons x_2 + y_2 \\qquad K_1 = 2.5 \\times 10^5$$\\n$$xy + \\tfrac{1}{2}z_2 \\rightleftharpoons xyz \\qquad K_2 = 5 \\times 10^{-3}$$\\n\\nThe value of $K_3$ for the equilibrium $\\tfrac{1}{2}x_2 + \\tfrac{1}{2}y_2 + \\tfrac{1}{2}z_2 \\rightleftharpoons xyz$ is:",
+      "question": "Consider the following reactions in which all the reactants and products are present in gaseous state\n$$2xy \\rightleftharpoons x_2 + y_2 \\qquad K_1 = 2.5 \\times 10^5$$\n$$xy + \\tfrac{1}{2}z_2 \\rightleftharpoons xyz \\qquad K_2 = 5 \\times 10^{-3}$$\n\\nThe value of $K_3$ for the equilibrium $\\tfrac{1}{2}x_2 + \\tfrac{1}{2}y_2 + \\tfrac{1}{2}z_2 \\rightleftharpoons xyz$ is:",
       "options": [
         "$2.5 \\times 10^{-3}$",
         "$2.5 \\times 10^{3}$",
@@ -657,7 +657,7 @@ export const SHIFT_PAPER = {
       "examTag": "08 Apr 2026 · Shift 2",
       "diff": "Moderate",
       "type": "mcq",
-      "question": "Given at $298\\ \\mathrm{K}$: $E^\\ominus_{\\mathrm{Fe^{2+}}/\\mathrm{Fe}} = X\\ \\mathrm{Volt}$ and $E^\\ominus_{\\mathrm{Fe^{3+}}/\\mathrm{Fe}} = Y\\ \\mathrm{Volt}$\\n\\nThe $E^\\ominus_{\\mathrm{Fe^{3+}}/\\mathrm{Fe^{2+}}}$ in Volt at $298\\ \\mathrm{K}$ is given by:",
+      "question": "Given at $298\\ \\mathrm{K}$: $E^\\ominus_{\\mathrm{Fe^{2+}}/\\mathrm{Fe}} = X\\ \\mathrm{Volt}$ and $E^\\ominus_{\\mathrm{Fe^{3+}}/\\mathrm{Fe}} = Y\\ \\mathrm{Volt}$\n\\nThe $E^\\ominus_{\\mathrm{Fe^{3+}}/\\mathrm{Fe^{2+}}}$ in Volt at $298\\ \\mathrm{K}$ is given by:",
       "options": [
         "$2X - 3Y$",
         "$3Y - 2X$",
@@ -679,7 +679,7 @@ export const SHIFT_PAPER = {
       "examTag": "08 Apr 2026 · Shift 2",
       "diff": "Moderate",
       "type": "mcq",
-      "question": "Given below are two statements:\\n$R = 8.314\\ \\mathrm{J\\ K^{-1}\\ mol^{-1}}$ and $1\\ \\mathrm{cal} = 4.2\\ \\mathrm{J}$\\n\\nStatement I: When $E_a = 12.6\\ \\mathrm{kcal/mol}$, the room temperature rate constant is doubled by a $10^\\circ\\mathrm{C}$ increase in temperature ($298\\ \\mathrm{K}$ to $308\\ \\mathrm{K}$).\\nStatement II: For a first order reaction $\\mathrm{A} \\rightarrow \\mathrm{B}$, the plot of $t_{1/2}$ (y-axis) vs $[A]_0$ (x-axis) is a straight line passing through the origin. Here $[A]_0$ is the initial concentration of A and $t_{1/2}$ is the half life of the reaction.\\n\\nIn the light of the above statements, choose the correct answer from the options given below:",
+      "question": "Given below are two statements:\n$R = 8.314\\ \\mathrm{J\\ K^{-1}\\ mol^{-1}}$ and $1\\ \\mathrm{cal} = 4.2\\ \\mathrm{J}$\n\\nStatement I: When $E_a = 12.6\\ \\mathrm{kcal/mol}$, the room temperature rate constant is doubled by a $10^\\circ\\mathrm{C}$ increase in temperature ($298\\ \\mathrm{K}$ to $308\\ \\mathrm{K}$).\\nStatement II: For a first order reaction $\\mathrm{A} \\rightarrow \\mathrm{B}$, the plot of $t_{1/2}$ (y-axis) vs $[A]_0$ (x-axis) is a straight line passing through the origin. Here $[A]_0$ is the initial concentration of A and $t_{1/2}$ is the half life of the reaction.\n\\nIn the light of the above statements, choose the correct answer from the options given below:",
       "options": [
         "Both Statement I and Statement II are true",
         "Both Statement I and Statement II are false",
@@ -701,7 +701,7 @@ export const SHIFT_PAPER = {
       "examTag": "08 Apr 2026 · Shift 2",
       "diff": "Easy",
       "type": "mcq",
-      "question": "Match List - I with List - II.\\n\\nList - I: Electronic configuration of neutral atom (where n = 2) | List - II: 1st Ionization Energy ($\\mathrm{kJ\\ mol^{-1}}$)\\nA. $ns^2$ | I. 2080\\nB. $ns^2np^1$ | II. 899\\nC. $ns^2np^3$ | III. 800\\nD. $ns^2np^6$ | IV. 1402\\n\\nChoose the correct answer from the options given below:",
+      "question": "Match List - I with List - II.\n\\nList - I: Electronic configuration of neutral atom (where n = 2) | List - II: 1st Ionization Energy ($\\mathrm{kJ\\ mol^{-1}}$)\\nA. $ns^2$ | I. 2080\\nB. $ns^2np^1$ | II. 899\\nC. $ns^2np^3$ | III. 800\\nD. $ns^2np^6$ | IV. 1402\n\\nChoose the correct answer from the options given below:",
       "options": [
         "A-II, B-III, C-IV, D-I",
         "A-IV, B-III, C-II, D-I",
@@ -723,7 +723,7 @@ export const SHIFT_PAPER = {
       "examTag": "08 Apr 2026 · Shift 2",
       "diff": "Easy",
       "type": "mcq",
-      "question": "Find the correct statements related to group 15 hydrides.\\nA. Reducing nature increases from $\\mathrm{NH_3}$ to $\\mathrm{BiH_3}$\\nB. Tendency to donate lone pair of electrons decreases from $\\mathrm{NH_3}$ to $\\mathrm{BiH_3}$\\nC. The stability of hydrides decreases from $\\mathrm{NH_3}$ to $\\mathrm{BiH_3}$\\nD. HEH bond angle decreases from $\\mathrm{NH_3}$ to $\\mathrm{SbH_3}$ (E = Elements of group 15)\\n\\nChoose the correct answer from the options given below:",
+      "question": "Find the correct statements related to group 15 hydrides.\\nA. Reducing nature increases from $\\mathrm{NH_3}$ to $\\mathrm{BiH_3}$\\nB. Tendency to donate lone pair of electrons decreases from $\\mathrm{NH_3}$ to $\\mathrm{BiH_3}$\\nC. The stability of hydrides decreases from $\\mathrm{NH_3}$ to $\\mathrm{BiH_3}$\\nD. HEH bond angle decreases from $\\mathrm{NH_3}$ to $\\mathrm{SbH_3}$ (E = Elements of group 15)\n\\nChoose the correct answer from the options given below:",
       "options": [
         "A and B only",
         "B and C only",
@@ -745,7 +745,7 @@ export const SHIFT_PAPER = {
       "examTag": "08 Apr 2026 · Shift 2",
       "diff": "Moderate",
       "type": "mcq",
-      "question": "Given below are two statements:\\nStatement I: The number of pairs among $[\\mathrm{Ti^{4+}}, \\mathrm{V^{2+}}]$, $[\\mathrm{V^{2+}}, \\mathrm{Mn^{2+}}]$, $[\\mathrm{Mn^{2+}}, \\mathrm{Fe^{3+}}]$ and $[\\mathrm{V^{2+}}, \\mathrm{Cr^{2+}}]$ in which both ions are coloured is 3.\\nStatement II: The number of pairs among $[\\mathrm{La^{3+}}, \\mathrm{Yb^{2+}}]$, $[\\mathrm{Lu^{3+}}, \\mathrm{Ce^{4+}}]$ and $[\\mathrm{Ac^{3+}}, \\mathrm{Lr^{3+}}]$ in which both are diamagnetic is 3.\\n\\nIn the light of the above statements, choose the correct answer from the options given below:",
+      "question": "Given below are two statements:\\nStatement I: The number of pairs among $[\\mathrm{Ti^{4+}}, \\mathrm{V^{2+}}]$, $[\\mathrm{V^{2+}}, \\mathrm{Mn^{2+}}]$, $[\\mathrm{Mn^{2+}}, \\mathrm{Fe^{3+}}]$ and $[\\mathrm{V^{2+}}, \\mathrm{Cr^{2+}}]$ in which both ions are coloured is 3.\\nStatement II: The number of pairs among $[\\mathrm{La^{3+}}, \\mathrm{Yb^{2+}}]$, $[\\mathrm{Lu^{3+}}, \\mathrm{Ce^{4+}}]$ and $[\\mathrm{Ac^{3+}}, \\mathrm{Lr^{3+}}]$ in which both are diamagnetic is 3.\n\\nIn the light of the above statements, choose the correct answer from the options given below:",
       "options": [
         "Both Statement I and Statement II are correct",
         "Both Statement I and Statement II are incorrect",
@@ -767,7 +767,7 @@ export const SHIFT_PAPER = {
       "examTag": "08 Apr 2026 · Shift 2",
       "diff": "Moderate",
       "type": "mcq",
-      "question": "Given below are two statements for catalytic properties of transition metals.\\nStatement I: First row transition metals which act as catalyst utilise their 3d electrons only for formation of bonds between reactant molecules and atoms on the surface of catalyst.\\nStatement II: There is increase in the concentration of reactants on the surface of catalyst which strengthens the bonds in reacting molecules.\\n\\nIn the light of the above statements, choose the correct answer from the options given below:",
+      "question": "Given below are two statements for catalytic properties of transition metals.\\nStatement I: First row transition metals which act as catalyst utilise their 3d electrons only for formation of bonds between reactant molecules and atoms on the surface of catalyst.\\nStatement II: There is increase in the concentration of reactants on the surface of catalyst which strengthens the bonds in reacting molecules.\n\\nIn the light of the above statements, choose the correct answer from the options given below:",
       "options": [
         "Both Statement I and Statement II are correct",
         "Both Statement I and Statement II are incorrect",
@@ -789,7 +789,7 @@ export const SHIFT_PAPER = {
       "examTag": "08 Apr 2026 · Shift 2",
       "diff": "Easy",
       "type": "mcq",
-      "question": "Given below are two statements:\\nStatement I: Vapours of the liquid with higher boiling point condense before vapours of the liquid with lower boiling points in fractional distillation.\\nStatement II: The vapours rising up in the fractionating column become richer in high boiling component of the mixture.\\n\\nIn the light of the above statements, choose the correct answer from the options given below:",
+      "question": "Given below are two statements:\\nStatement I: Vapours of the liquid with higher boiling point condense before vapours of the liquid with lower boiling points in fractional distillation.\\nStatement II: The vapours rising up in the fractionating column become richer in high boiling component of the mixture.\n\\nIn the light of the above statements, choose the correct answer from the options given below:",
       "options": [
         "Both Statement I and Statement II are true",
         "Both Statement I and Statement II are false",
@@ -833,7 +833,7 @@ export const SHIFT_PAPER = {
       "examTag": "08 Apr 2026 · Shift 2",
       "diff": "Moderate",
       "type": "mcq",
-      "question": "The total number of aromatic compounds/species from the following is ______.\\n\\nStructures (in order): p-benzoquinone; tropylium cation $\\mathrm{C_7H_7^{+}}$; phenanthrene; 1,2-dihydronaphthalene; cyclobutadiene dication $\\mathrm{C_4H_4^{2+}}$; cyclohexadienyl anion $\\mathrm{C_6H_7^{-}}$.",
+      "question": "The total number of aromatic compounds/species from the following is ______.\n\\nStructures (in order): p-benzoquinone; tropylium cation $\\mathrm{C_7H_7^{+}}$; phenanthrene; 1,2-dihydronaphthalene; cyclobutadiene dication $\\mathrm{C_4H_4^{2+}}$; cyclohexadienyl anion $\\mathrm{C_6H_7^{-}}$.",
       "options": [
         "6",
         "4",
@@ -877,7 +877,7 @@ export const SHIFT_PAPER = {
       "examTag": "08 Apr 2026 · Shift 2",
       "diff": "Easy",
       "type": "mcq",
-      "question": "Given below are two statements:\\nStatement I: Due to increase in van der Waals forces, the order of boiling points is $\\mathrm{CH_3CH_2CH_2I} > \\mathrm{CH_3CH_2I} > \\mathrm{CH_3I}$.\\nStatement II: As p-dichlorobenzene (1,4-) is more symmetric, its melting point is higher than o-dichlorobenzene (1,2-), however its boiling point is lower than o-dichlorobenzene.\\n\\nIn the light of the above statements, choose the correct answer from the options given below:",
+      "question": "Given below are two statements:\\nStatement I: Due to increase in van der Waals forces, the order of boiling points is $\\mathrm{CH_3CH_2CH_2I} > \\mathrm{CH_3CH_2I} > \\mathrm{CH_3I}$.\\nStatement II: As p-dichlorobenzene (1,4-) is more symmetric, its melting point is higher than o-dichlorobenzene (1,2-), however its boiling point is lower than o-dichlorobenzene.\n\\nIn the light of the above statements, choose the correct answer from the options given below:",
       "options": [
         "Both Statement I and Statement II are true",
         "Both Statement I and Statement II are false",
@@ -899,7 +899,7 @@ export const SHIFT_PAPER = {
       "examTag": "08 Apr 2026 · Shift 2",
       "diff": "Hard",
       "type": "mcq",
-      "question": "Consider the following reaction. (Substrate shown as structure: a six-membered lactam — piperidin-2-one — with an N-substituent $\\mathrm{-CH(CH_3)-CHO}$.)\\n$$\\text{substrate} \\xrightarrow[\\text{(ii) NaOH(aq.), }\\Delta]{\\text{(i) NaBH}_4/\\text{MeOH}} \\xrightarrow{\\text{(iii) }\\mathrm{H_3O^{+}}} (P)$$\\n\\nThe major product (P) formed is: (four structures shown as options)",
+      "question": "Consider the following reaction. (Substrate shown as structure: a six-membered lactam — piperidin-2-one — with an N-substituent $\\mathrm{-CH(CH_3)-CHO}$.)\n$$\\text{substrate} \\xrightarrow[\\text{(ii) NaOH(aq.), }\\Delta]{\\text{(i) NaBH}_4/\\text{MeOH}} \\xrightarrow{\\text{(iii) }\\mathrm{H_3O^{+}}} (P)$$\n\\nThe major product (P) formed is: (four structures shown as options)",
       "options": [
         "Piperidine ring (lactam C=O reduced) bearing $\\mathrm{-CH(CH_3)CH_2OH}$ on N",
         "2-hydroxypiperidine bearing $\\mathrm{-CH(CH_3)CHO}$ on N (lactam partially reduced)",
@@ -921,7 +921,7 @@ export const SHIFT_PAPER = {
       "examTag": "08 Apr 2026 · Shift 2",
       "diff": "Moderate",
       "type": "mcq",
-      "question": "Which statements are True?\\nA. In Hoffmann bromamide degradation, 4 moles of NaOH and 2 moles of $\\mathrm{Br_2}$ are consumed per mole of an amide\\nB. Hoffmann bromamide reaction is not given by alkyl amides.\\nC. Primary amines can be synthesized by Hoffmann bromamide degradation.\\nD. Secondary amide on reaction with $\\mathrm{Br_2}$ and NaOH will give secondary amine.\\nE. The by-products of Hoffmann degradation are $\\mathrm{Na_2CO_3}$, NaBr and $\\mathrm{H_2O}$.\\n\\nChoose the correct answer from the options given below:",
+      "question": "Which statements are True?\\nA. In Hoffmann bromamide degradation, 4 moles of NaOH and 2 moles of $\\mathrm{Br_2}$ are consumed per mole of an amide\\nB. Hoffmann bromamide reaction is not given by alkyl amides.\\nC. Primary amines can be synthesized by Hoffmann bromamide degradation.\\nD. Secondary amide on reaction with $\\mathrm{Br_2}$ and NaOH will give secondary amine.\\nE. The by-products of Hoffmann degradation are $\\mathrm{Na_2CO_3}$, NaBr and $\\mathrm{H_2O}$.\n\\nChoose the correct answer from the options given below:",
       "options": [
         "A, C and E only",
         "B, C and D only",
@@ -943,7 +943,7 @@ export const SHIFT_PAPER = {
       "examTag": "08 Apr 2026 · Shift 2",
       "diff": "Easy",
       "type": "mcq",
-      "question": "The incorrect statement from the following with respect to carbohydrates is:\\n\\nAll monosaccharides are reducing sugars.\\n\\nThe monosaccharide units obtained from hydrolysis of oligosaccharides are always the same.\\n\\nStarch and cellulose are typical examples of polysaccharides, which are very high molecular weight compounds of more than ten monosaccharide units.\\n\\nOpen chain and cyclic structures co-exist at equilibrium that are responsible for certain properties as in the case of D-(+)-glucose.",
+      "question": "The incorrect statement from the following with respect to carbohydrates is:\n\\nAll monosaccharides are reducing sugars.\n\\nThe monosaccharide units obtained from hydrolysis of oligosaccharides are always the same.\n\\nStarch and cellulose are typical examples of polysaccharides, which are very high molecular weight compounds of more than ten monosaccharide units.\n\\nOpen chain and cyclic structures co-exist at equilibrium that are responsible for certain properties as in the case of D-(+)-glucose.",
       "options": [
         "All monosaccharides are reducing sugars.",
         "The monosaccharide units obtained from hydrolysis of oligosaccharides are always the same.",
@@ -987,7 +987,7 @@ export const SHIFT_PAPER = {
       "examTag": "08 Apr 2026 · Shift 2",
       "diff": "Moderate",
       "type": "num",
-      "question": "Number of paramagnetic complexes among the following is _______.\\n$$\\mathrm{[MnBr_4]^{2-}},\\ \\mathrm{[NiCl_4]^{2-}},\\ \\mathrm{[Ni(CN)_4]^{2-}},\\ \\mathrm{[Ni(CO)_4]},\\ \\mathrm{[CoF_6]^{3-}},\\ \\mathrm{[Fe(CN)_6]^{4-}},\\ \\mathrm{[Mn(CN)_6]^{3-}},\\ \\mathrm{[Ti(CN)_6]^{3-}},\\ \\mathrm{[Cu(H_2O)_6]^{2+}},\\ \\mathrm{[Co(C_2O_4)_3]^{3-}}$$",
+      "question": "Number of paramagnetic complexes among the following is _______.\n$$\\mathrm{[MnBr_4]^{2-}},\\ \\mathrm{[NiCl_4]^{2-}},\\ \\mathrm{[Ni(CN)_4]^{2-}},\\ \\mathrm{[Ni(CO)_4]},\\ \\mathrm{[CoF_6]^{3-}},\\ \\mathrm{[Fe(CN)_6]^{4-}},\\ \\mathrm{[Mn(CN)_6]^{3-}},\\ \\mathrm{[Ti(CN)_6]^{3-}},\\ \\mathrm{[Cu(H_2O)_6]^{2+}},\\ \\mathrm{[Co(C_2O_4)_3]^{3-}}$$",
       "answer": "6.0",
       "solution": "$\\mathrm{[MnBr_4]^{2-}}$: $\\mathrm{Mn^{II}}$, $d^5$, tetrahedral (weak $\\mathrm{Br^{-}}$) → 5 unpaired → paramagnetic. $\\mathrm{[NiCl_4]^{2-}}$: $\\mathrm{Ni^{II}}$, $d^8$, tetrahedral → 2 unpaired → paramagnetic. $\\mathrm{[Ni(CN)_4]^{2-}}$: $d^8$ square planar ($dsp^2$) → 0 unpaired → diamagnetic. $\\mathrm{[Ni(CO)_4]}$: $\\mathrm{Ni^0}$, $d^{10}$ → 0 unpaired → diamagnetic. $\\mathrm{[CoF_6]^{3-}}$: $\\mathrm{Co^{III}}$, $d^6$ octahedral, weak $\\mathrm{F^{-}}$ → $t_{2g}^4e_g^2$, 4 unpaired → paramagnetic. $\\mathrm{[Fe(CN)_6]^{4-}}$: $\\mathrm{Fe^{II}}$, $d^6$, strong $\\mathrm{CN^{-}}$ → $t_{2g}^6$, 0 unpaired → diamagnetic. $\\mathrm{[Mn(CN)_6]^{3-}}$: $\\mathrm{Mn^{III}}$, $d^4$, strong field → $t_{2g}^4$, 2 unpaired → paramagnetic. $\\mathrm{[Ti(CN)_6]^{3-}}$: $\\mathrm{Ti^{III}}$, $d^1$ → 1 unpaired → paramagnetic. $\\mathrm{[Cu(H_2O)_6]^{2+}}$: $\\mathrm{Cu^{II}}$, $d^9$ → 1 unpaired → paramagnetic. $\\mathrm{[Co(C_2O_4)_3]^{3-}}$: $\\mathrm{Co^{III}}$, $d^6$, oxalate is strong field → $t_{2g}^6$, 0 unpaired → diamagnetic. Total paramagnetic = 6."
     },
@@ -1019,7 +1019,7 @@ export const SHIFT_PAPER = {
       "examTag": "08 Apr 2026 · Shift 2",
       "diff": "Easy",
       "type": "num",
-      "question": "Consider two radiations of wavelengths\\n1. $\\lambda_1 = 2000\\ \\text{Å}$\\n2. $\\lambda_2 = 6000\\ \\text{Å}$\\n\\nThe ratio of the energies of these two radiations $\\left(\\frac{E_1}{E_2}\\right)$ is _______ (Nearest integer).",
+      "question": "Consider two radiations of wavelengths\n1. $\\lambda_1 = 2000\\ \\text{Å}$\n2. $\\lambda_2 = 6000\\ \\text{Å}$\n\\nThe ratio of the energies of these two radiations $\\left(\\frac{E_1}{E_2}\\right)$ is _______ (Nearest integer).",
       "answer": "3.0",
       "solution": "$E = hc/\\lambda$, so $\\frac{E_1}{E_2} = \\frac{\\lambda_2}{\\lambda_1} = \\frac{6000}{2000} = 3$ (nearest integer)."
     },
@@ -1035,7 +1035,7 @@ export const SHIFT_PAPER = {
       "examTag": "08 Apr 2026 · Shift 2",
       "diff": "Easy",
       "type": "num",
-      "question": "Consider the reaction\\n$$2\\,\\mathrm{H_2S(g)} + 3\\,\\mathrm{O_2(g)} \\rightarrow 2\\,\\mathrm{H_2O(l)} + 2\\,\\mathrm{SO_2(g)}$$\\nThe magnitude of enthalpy change for the reaction in $\\mathrm{kJ\\ mol^{-1}}$ is _______. (Nearest integer)\\n\\nGiven: $\\Delta_fH^\\ominus(\\mathrm{H_2S}) = -20.1\\ \\mathrm{kJ\\ mol^{-1}}$; $\\Delta_fH^\\ominus(\\mathrm{H_2O}) = -286.0\\ \\mathrm{kJ\\ mol^{-1}}$; $\\Delta_fH^\\ominus(\\mathrm{SO_2}) = -297.0\\ \\mathrm{kJ\\ mol^{-1}}$",
+      "question": "Consider the reaction\n$$2\\,\\mathrm{H_2S(g)} + 3\\,\\mathrm{O_2(g)} \\rightarrow 2\\,\\mathrm{H_2O(l)} + 2\\,\\mathrm{SO_2(g)}$$\\nThe magnitude of enthalpy change for the reaction in $\\mathrm{kJ\\ mol^{-1}}$ is _______. (Nearest integer)\n\\nGiven: $\\Delta_fH^\\ominus(\\mathrm{H_2S}) = -20.1\\ \\mathrm{kJ\\ mol^{-1}}$; $\\Delta_fH^\\ominus(\\mathrm{H_2O}) = -286.0\\ \\mathrm{kJ\\ mol^{-1}}$; $\\Delta_fH^\\ominus(\\mathrm{SO_2}) = -297.0\\ \\mathrm{kJ\\ mol^{-1}}$",
       "answer": "1126.0",
       "solution": "$\\Delta_rH^\\ominus = [2\\Delta_fH^\\ominus(\\mathrm{H_2O}) + 2\\Delta_fH^\\ominus(\\mathrm{SO_2})] - [2\\Delta_fH^\\ominus(\\mathrm{H_2S}) + 3\\Delta_fH^\\ominus(\\mathrm{O_2})]$. $= [2(-286.0) + 2(-297.0)] - [2(-20.1) + 0] = (-572.0 - 594.0) + 40.2 = -1125.8\\ \\mathrm{kJ\\,mol^{-1}}$. Magnitude $= 1125.8 \\rightarrow 1126$ (nearest integer)."
     },
@@ -1051,7 +1051,7 @@ export const SHIFT_PAPER = {
       "examTag": "08 Apr 2026 · Shift 2",
       "diff": "Moderate",
       "type": "num",
-      "question": "Solid carbon, CaO and $\\mathrm{CaCO_3}$ are mixed and allowed to attain equilibrium at T K.\\n$$\\mathrm{CaCO_3(s)} \\rightleftharpoons \\mathrm{CaO(s)} + \\mathrm{CO_2(g)} \\qquad K_{p_1} = 0.08\\ \\mathrm{atm}$$\\n$$\\mathrm{C(s)} + \\mathrm{CO_2(g)} \\rightleftharpoons 2\\,\\mathrm{CO(g)} \\qquad K_{p_2} = 2\\ \\mathrm{atm}$$\\nThe partial pressure of CO is _______ $\\times 10^{-1}$ atm",
+      "question": "Solid carbon, CaO and $\\mathrm{CaCO_3}$ are mixed and allowed to attain equilibrium at T K.\n$$\\mathrm{CaCO_3(s)} \\rightleftharpoons \\mathrm{CaO(s)} + \\mathrm{CO_2(g)} \\qquad K_{p_1} = 0.08\\ \\mathrm{atm}$$\n$$\\mathrm{C(s)} + \\mathrm{CO_2(g)} \\rightleftharpoons 2\\,\\mathrm{CO(g)} \\qquad K_{p_2} = 2\\ \\mathrm{atm}$$\\nThe partial pressure of CO is _______ $\\times 10^{-1}$ atm",
       "answer": "4.0",
       "solution": "$K_{p_1} = p_{\\mathrm{CO_2}} = 0.08\\ \\mathrm{atm}$ (pure solids $\\mathrm{CaCO_3}$, $\\mathrm{CaO}$ omitted). $K_{p_2} = \\frac{p_{\\mathrm{CO}}^2}{p_{\\mathrm{CO_2}}} = 2\\ \\mathrm{atm}$ → $p_{\\mathrm{CO}}^2 = 2 \\times 0.08 = 0.16$. $p_{\\mathrm{CO}} = \\sqrt{0.16} = 0.40\\ \\mathrm{atm} = 4 \\times 10^{-1}\\ \\mathrm{atm}$. The blank is 4."
     },
