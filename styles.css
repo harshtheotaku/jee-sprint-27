@@ -1345,7 +1345,9 @@ body.blur-mode .formula-math:not(.revealed):hover { filter: blur(5px); }
   display: flex;
   flex-direction: column;
 }
-body:has(#cbtOverlay:not([hidden])) .utility-dock {
+body:has(#cbtOverlay:not([hidden])) .utility-dock,
+body:has(#examEveOverlay:not([hidden])) .utility-dock,
+body:has(#roughSheetOverlay:not([hidden])) .utility-dock {
   display: none !important;
 }
 .cbt-overlay[hidden] { display: none; }
@@ -6909,4 +6911,35 @@ html {
   font-size: 14.5px;
   line-height: 1.58;
   color: var(--ink);
+}
+
+/* ==================== UX WAVE T: AUDIT POLISH & COMPACT MOBILE CHROME ==================== */
+@media (max-width: 640px) {
+  .utility-dock {
+    right: 10px;
+    gap: 5px;
+  }
+  .util-pill {
+    height: 32px;
+    padding: 0 10px;
+    font-size: 11px;
+  }
+  .util-pill.icon-only {
+    width: 32px;
+    padding: 0;
+  }
+  .daily-digest-strip {
+    padding: 14px 16px;
+  }
+  .daily-digest-strip .btn {
+    width: 100%;
+    justify-content: center;
+  }
+  .pyq-runner-head .segmented {
+    width: 100%;
+  }
+  .pyq-runner-head .segmented .seg-btn {
+    flex: 1;
+    justify-content: center;
+  }
 }
