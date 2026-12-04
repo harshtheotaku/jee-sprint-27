@@ -173,6 +173,7 @@
             <p data-i18n="heroDesc">28 full 75-Q NTA shift papers (CBT), 2,134 shift-tagged PYQs, 150 Statement I/II traps, 110 NCERT reagent drills, 8 live concept labs &amp; 63 chapter vaults — free, offline PWA, EN &amp; हिन्दी.</p>
             <div class="hero-actions">
               <button class="btn btn-hero-primary" data-jump="pyq" data-i18n="navPyq">Chapterwise PYQ Quiz</button>
+              <button class="btn btn-hero-glass" id="launchExamEveBtn" type="button">⚡ 30-Min Exam-Eve Cram</button>
               <button class="btn btn-hero-glass" data-jump="shortnotes" data-i18n="ctaShortNotes">Short Notes</button>
               <button class="btn btn-hero-glass" data-jump="flashcards" data-i18n="ctaCards">Chapter Flashcards</button>
               <button class="btn btn-hero-glass" data-jump="mocks" data-i18n="ctaMocks">NTA CBT Mock</button>
@@ -535,8 +536,9 @@
               <div class="segmented" id="pyqBankModeToggle">
                 <button class="seg-btn active" data-bank="verified">Verified NTA PYQs</button>
                 <button class="seg-btn" data-bank="statements">Statement I/II &amp; A-R</button>
-                <button class="seg-btn" data-bank="ncert">NCERT Reagent &amp; Trap Drills</button>
-                <button class="seg-btn" data-bank="drills">Extra Speed Drills</button>
+                <button class="seg-btn" data-bank="chains">Organic Chains (40)</button>
+                <button class="seg-btn" data-bank="ncert">NCERT Drills</button>
+                <button class="seg-btn" data-bank="drills">Extra Drills</button>
               </div>
               <span class="fc-stats" id="pyqOverallStats">0 solved · 0% acc</span>
             </div>
@@ -566,6 +568,7 @@
           <div id="pyqChapterGrid" class="chapter-deck-grid"></div>
           <div id="ncertDrillStage" hidden></div>
           <div id="statementDrillStage" hidden></div>
+          <div id="organicChainStage" hidden></div>
         </div>
 
         <!-- Mode B: Interactive Chapter PYQ Practice Runner -->
@@ -752,9 +755,14 @@
         <div class="subtab-panel" id="panel-mistake-log">
           <div class="dash-grid" style="margin-bottom: 18px;">
             <div class="card span-2">
-              <div class="card-head">
-                <h2>Where Are You Losing Marks?</h2>
-                <div class="toolbar-right">
+              <div class="card-head" style="flex-wrap:wrap;gap:10px;">
+                <div>
+                  <h2>Where Are You Losing Marks?</h2>
+                  <p class="subtitle">Turn open mistakes &amp; weak chapters straight into a targeted CBT drill or printable A4 error booklet.</p>
+                </div>
+                <div class="toolbar-right" style="flex-wrap:wrap;">
+                  <button class="btn btn-primary btn-sm" id="launchFixMistakesCbtBtn" type="button">↺ Launch "Fix My Mistakes" CBT</button>
+                  <button class="btn btn-secondary btn-sm" id="printErrorBookletBtn" type="button">Print A4 Error Booklet</button>
                   <select id="mistakeSubjectFilter" class="select-input">
                     <option value="all" data-i18n="all">All</option>
                     <option value="physics" data-i18n="physics">Physics</option>
@@ -904,6 +912,25 @@
       <canvas id="roughSheetCanvas"></canvas>
     </div>
   </div>
+
+  <!-- ==================== EXAM-EVE 30-MIN HYPER-CRAM OVERLAY ==================== -->
+  <div class="exam-eve-overlay" id="examEveOverlay" hidden role="dialog" aria-label="Exam-Eve 30-Minute Hyper-Cram Studio">
+    <div class="exam-eve-topbar">
+      <div class="exam-eve-brand">
+        <span class="tag tier1">EXAM-EVE · TOP 100</span>
+        <strong>Last 30 Minutes Hyper-Cram</strong>
+      </div>
+      <div class="exam-eve-right">
+        <span class="cbt-timer" id="examEveTimer">30:00</span>
+        <span class="fc-stats" id="examEveProgressPill">0 / 100 locked</span>
+        <button class="btn btn-secondary btn-sm" id="examEveCloseBtn" type="button">Exit (Esc)</button>
+      </div>
+    </div>
+    <div class="exam-eve-body" id="examEveBody"></div>
+  </div>
+
+  <!-- Dedicated Printable A4 Personal Error Booklet Host (Visible only in print booklet mode) -->
+  <div id="printBookletHost" class="print-booklet-host" hidden></div>
 
   <!-- ==================== MODALS & TOAST ==================== -->
   <div class="modal-backdrop" id="modalBackdrop" hidden>

@@ -4359,3 +4359,216 @@ body.blur-mode .fs-ncert-eq:not(.revealed) {
   color: var(--surface);
   border-color: var(--ink);
 }
+
+
+/* ============================================================================
+   ROUND 3: ORGANIC SYNTHESIS CHAINS, EXAM-EVE HYPER-CRAM & ERROR BOOKLET
+   ============================================================================ */
+.chain-stepper-wrap {
+  overflow-x: auto;
+  padding: 14px 12px;
+  background: var(--surface-subtle);
+  border: 1px solid var(--border-strong);
+  border-radius: 15px;
+}
+.chain-stepper {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: max-content;
+}
+.chain-node {
+  padding: 10px 14px;
+  border-radius: 12px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  min-width: 112px;
+  text-align: center;
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+.chain-node.start {
+  border-color: var(--ink);
+  font-weight: 600;
+}
+.chain-node.done {
+  border-color: var(--success);
+  background: var(--success-soft, rgba(36, 138, 61, 0.08));
+}
+.chain-node.active {
+  border: 2px solid var(--ink);
+  box-shadow: var(--shadow-sm);
+}
+.chain-node-lbl {
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 10.5px;
+  text-transform: uppercase;
+  color: var(--ink-muted);
+  font-weight: 700;
+}
+.chain-node-val {
+  font-size: 13.5px;
+  color: var(--ink);
+}
+.chain-arrow {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 3px;
+  padding: 0 4px;
+  max-width: 185px;
+  text-align: center;
+}
+.chain-arrow-reagent {
+  font-size: 11.5px;
+  color: var(--ink-secondary);
+  line-height: 1.3;
+}
+.chain-arrow-line {
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 15px;
+  color: var(--ink-muted);
+  line-height: 1;
+}
+
+/* Exam-Eve 30-Min Hyper-Cram Overlay */
+.exam-eve-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 1150;
+  background: var(--bg);
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  animation: fadeInRough 0.18s ease;
+}
+.exam-eve-overlay[hidden] { display: none !important; }
+.exam-eve-topbar {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 10px;
+  padding: 12px 22px;
+  background: var(--surface);
+  border-bottom: 1px solid var(--border);
+  flex-shrink: 0;
+}
+.exam-eve-brand,
+.exam-eve-right {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+.exam-eve-body {
+  flex: 1;
+  overflow-y: auto;
+  padding: 20px 22px 40px;
+  max-width: 880px;
+  width: 100%;
+  margin: 0 auto;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+.eve-cat-bar {
+  display: flex;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+.eve-card {
+  background: var(--surface);
+  border: 1px solid var(--border-strong);
+  border-radius: 22px;
+  padding: 28px 26px;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  box-shadow: var(--shadow-sm);
+}
+.eve-card-title {
+  font-size: 20px;
+  font-weight: 700;
+  color: var(--ink);
+  letter-spacing: -0.02em;
+}
+.eve-card-prompt {
+  font-size: 15px;
+  color: var(--ink-secondary);
+  line-height: 1.55;
+}
+.eve-answer-box {
+  background: var(--surface-subtle);
+  border: 1px solid var(--border-strong);
+  border-radius: 15px;
+  padding: 18px 20px;
+  font-size: 17px;
+  line-height: 1.65;
+  color: var(--ink);
+}
+.eve-trap-box {
+  background: var(--danger-soft, rgba(215, 0, 21, 0.08));
+  color: var(--danger);
+  border-radius: 12px;
+  padding: 11px 14px;
+  font-size: 13px;
+  line-height: 1.5;
+}
+.eve-actions {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 10px;
+  padding-top: 10px;
+  border-top: 1px solid var(--border);
+}
+
+/* Dedicated A4 Printable Personal Error Booklet */
+.print-booklet-host { display: none; }
+@media print {
+  body.printing-booklet .app-shell,
+  body.printing-booklet .cbt-overlay,
+  body.printing-booklet .exam-eve-overlay,
+  body.printing-booklet .rough-sheet-drawer,
+  body.printing-booklet .modal-backdrop {
+    display: none !important;
+  }
+  body.printing-booklet .print-booklet-host {
+    display: block !important;
+    background: #FFFFFF;
+    color: #000000;
+    padding: 0;
+  }
+  .pb-head {
+    border-bottom: 2px solid #000000;
+    padding-bottom: 10px;
+    margin-bottom: 16px;
+  }
+  .pb-head h1 { font-size: 18pt; margin-bottom: 4px; }
+  .pb-head p { font-size: 10pt; color: #444; }
+  .pb-sec-title {
+    font-size: 13pt;
+    font-weight: 700;
+    margin: 16px 0 8px;
+    border-bottom: 1px solid #CCC;
+    padding-bottom: 3px;
+  }
+  .pb-item {
+    border: 1px solid #D1D1D6;
+    border-radius: 6px;
+    padding: 8px 10px;
+    margin-bottom: 8px;
+    break-inside: avoid;
+    page-break-inside: avoid;
+    font-size: 10.5pt;
+    line-height: 1.45;
+  }
+}
+@media (max-width: 720px) {
+  .eve-card { padding: 18px 16px; }
+  .exam-eve-topbar { padding: 10px 14px; }
+  .exam-eve-body { padding: 14px 12px 28px; }
+}

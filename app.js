@@ -42,10 +42,16 @@ let CONCEPT_ROADMAPS = {};
 let NCERT_ORGANIC_DRILLS = [];
 let NCERT_INORGANIC_DRILLS = [];
 let STATEMENT_DRILLS = [];
+let ORGANIC_CHAINS = [];
+let EXAM_EVE_100 = [];
+let EXAM_EVE_CATEGORIES = [];
 let CONCEPT_LABS_MOD = null;
 const CONCEPT_LAB_CHAPTERS = new Set([
   'phy-kinematics', 'phy-ray-optics', 'phy-shm', 'phy-ac',
-  'phy-wave-optics', 'phy-modern', 'math-conics', 'math-def'
+  'phy-wave-optics', 'phy-modern', 'math-conics', 'math-def',
+  'phy-thermo', 'phy-capacitors', 'phy-waves', 'phy-electrostatics',
+  'phy-gravitation', 'chem-kinetics', 'chem-equilibrium',
+  'math-complex', 'math-vectors', 'math-prob'
 ]);
 
 const _loaded = {
@@ -61,6 +67,8 @@ const _loaded = {
   vaultPro: false,
   ncertDrills: false,
   statementDrills: false,
+  organicChains: false,
+  examEve: false,
   conceptLabs: false,
   planner: false,
   hiFont: false
@@ -254,6 +262,29 @@ async function ensureStatementDrills() {
   return _inflight.statementDrills;
 }
 
+async function ensureOrganicChains() {
+  if (_loaded.organicChains) return;
+  if (!_inflight.organicChains) {
+    _inflight.organicChains = import('./data/organic_chains.js').then(m => {
+      ORGANIC_CHAINS = m.ORGANIC_CHAINS || [];
+      _loaded.organicChains = true;
+    }).catch(() => { _loaded.organicChains = true; }).finally(() => { delete _inflight.organicChains; });
+  }
+  return _inflight.organicChains;
+}
+
+async function ensureExamEve() {
+  if (_loaded.examEve) return;
+  if (!_inflight.examEve) {
+    _inflight.examEve = import('./data/exam_eve_cram.js').then(m => {
+      EXAM_EVE_100 = m.EXAM_EVE_100 || [];
+      EXAM_EVE_CATEGORIES = m.EXAM_EVE_CATEGORIES || [];
+      _loaded.examEve = true;
+    }).catch(() => { _loaded.examEve = true; }).finally(() => { delete _inflight.examEve; });
+  }
+  return _inflight.examEve;
+}
+
 async function ensureConceptLabs() {
   if (_loaded.conceptLabs && CONCEPT_LABS_MOD) return CONCEPT_LABS_MOD;
   if (!_inflight.conceptLabs) {
@@ -316,7 +347,9 @@ function defaultState() {
     pyqBookmarks: {},  // { [qId]: true }
     dailySprintDoneDate: null,
     ncertDrillProgress: {}, // { [drillId]: 'correct' | 'wrong' }
-    statementProgress: {}   // { [stmtId]: 'correct' | 'wrong' }
+    statementProgress: {},  // { [stmtId]: 'correct' | 'wrong' }
+    chainProgress: {},      // { [chainId]: true }
+    examEveLocked: {}       // { [eveId]: true }
   };
 }
 
@@ -393,6 +426,21 @@ let ui = {
   stmtIndex: 0,
   stmtSelected: null,
   stmtStreak: 0,
+
+  // 40 Multi-Step Organic Synthesis Chains
+  chainCategory: 'all',
+  chainOnlyUnsolved: false,
+  chainIndex: 0,
+  chainStepIdx: 0,
+  chainStepSelected: null,
+
+  // Exam-Eve 30-Min Hyper-Cram Studio
+  eveCategory: 'all',
+  eveOnlyUnlocked: false,
+  eveIndex: 0,
+  eveRevealed: false,
+  eveRemainingSecs: 1800,
+  eveTimer: null,
 
   // Hands-Free Flashcard Audio Recall
   fcAudioOn: false,
@@ -3821,6 +3869,7 @@ function renderPyqBrowser() {
   const grid = document.getElementById('pyqChapterGrid');
   const ncertStage = document.getElementById('ncertDrillStage');
   const stmtStage = document.getElementById('statementDrillStage');
+  const chainStage = document.getElementById('organicChainStage');
   const pyqToolbar = document.querySelector('#pyqBrowserView .toolbar');
   const bankSub = document.getElementById('pyqBankSubtitle');
 
@@ -3828,6 +3877,7 @@ function renderPyqBrowser() {
     if (grid) grid.hidden = true;
     if (pyqToolbar) pyqToolbar.hidden = true;
     if (stmtStage) stmtStage.hidden = true;
+    if (chainStage) chainStage.hidden = true;
     if (ncertStage) ncertStage.hidden = false;
     if (bankSub) {
       bankSub.textContent = isHi()
@@ -3842,6 +3892,7 @@ function renderPyqBrowser() {
     if (grid) grid.hidden = true;
     if (pyqToolbar) pyqToolbar.hidden = true;
     if (ncertStage) ncertStage.hidden = true;
+    if (chainStage) chainStage.hidden = true;
     if (stmtStage) stmtStage.hidden = false;
     if (bankSub) {
       bankSub.textContent = isHi()
@@ -3852,10 +3903,26 @@ function renderPyqBrowser() {
     return;
   }
 
+  if (ui.pyqBank === 'chains') {
+    if (grid) grid.hidden = true;
+    if (pyqToolbar) pyqToolbar.hidden = true;
+    if (ncertStage) ncertStage.hidden = true;
+    if (stmtStage) stmtStage.hidden = true;
+    if (chainStage) chainStage.hidden = false;
+    if (bankSub) {
+      bankSub.textContent = isHi()
+        ? '40 बहु-चरणीय ऑर्गेनिक संश्लेषण शृंखलाएँ (A → B → C → D) — हर चरण को NCERT अभिकर्मकों के साथ हल करें।'
+        : '40 multi-step NCERT Organic Synthesis Chains (A → B → C → D) — solve each intermediate step interactively.';
+    }
+    renderOrganicChainTrainer();
+    return;
+  }
+
   if (grid) grid.hidden = false;
   if (pyqToolbar) pyqToolbar.hidden = false;
   if (ncertStage) ncertStage.hidden = true;
   if (stmtStage) stmtStage.hidden = true;
+  if (chainStage) chainStage.hidden = true;
 
   const byChapter = {};
   for (const p of progEntries) {
@@ -4296,6 +4363,448 @@ function wireStmtControls(filtered, currentItem = null) {
     ui.stmtSelected = null;
     renderStatementDrillTrainer();
   });
+}
+
+async function renderOrganicChainTrainer() {
+  const stage = document.getElementById('organicChainStage');
+  if (!stage) return;
+  if (!_loaded.organicChains) {
+    renderLoadingBox(stage, 'Loading 40 Multi-Step Organic Synthesis Chains…');
+    await ensureOrganicChains();
+  }
+  if (!ORGANIC_CHAINS.length) {
+    stage.innerHTML = `<div class="card empty-state">Organic synthesis chains are loading — try again in a moment.</div>`;
+    return;
+  }
+
+  const prog = state.chainProgress || {};
+  const cats = [...new Set(ORGANIC_CHAINS.map(c => c.category))];
+  const filtered = ORGANIC_CHAINS.filter(c => {
+    if (ui.chainCategory !== 'all' && c.category !== ui.chainCategory) return false;
+    if (ui.chainOnlyUnsolved && prog[c.id]) return false;
+    return true;
+  });
+  if (ui.chainIndex >= filtered.length) ui.chainIndex = Math.max(0, filtered.length - 1);
+  const chain = filtered[ui.chainIndex];
+  const solvedTotal = ORGANIC_CHAINS.filter(c => prog[c.id]).length;
+  const letters = ['A', 'B', 'C', 'D'];
+  const nodeLabels = ['(A)', '(B)', '(C)', '(D)'];
+
+  const topBar = `
+    <div class="ncert-drill-bar">
+      <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;">
+        <select id="chainCatSelect" class="select-input">
+          <option value="all">All Synthesis Tracks (${ORGANIC_CHAINS.length})</option>
+          ${cats.map(c => `<option value="${escapeHTML(c)}" ${ui.chainCategory === c ? 'selected' : ''}>${escapeHTML(c)}</option>`).join('')}
+        </select>
+        <button class="btn btn-secondary btn-sm ${ui.chainOnlyUnsolved ? 'active' : ''}" id="chainUnsolvedBtn" type="button">
+          ${ui.chainOnlyUnsolved ? 'Showing: Unsolved' : 'Filter: Unsolved'}
+        </button>
+        <button class="btn btn-ghost btn-sm" id="chainShuffleBtn" type="button">⇄ Random Chain</button>
+      </div>
+      <span class="fc-stats">${solvedTotal}/${ORGANIC_CHAINS.length} chains solved</span>
+    </div>
+  `;
+
+  if (!chain) {
+    stage.innerHTML = `<div class="ncert-drill-shell">${topBar}<div class="card empty-state" style="padding:36px 20px;">All chains in this filter are solved! Switch filter to revise again.</div></div>`;
+    wireChainControls(filtered);
+    return;
+  }
+
+  const stepIdx = Math.min(ui.chainStepIdx, chain.steps.length - 1);
+  const step = chain.steps[stepIdx];
+  const picked = ui.chainStepSelected;
+  const revealed = picked !== null;
+  const isRight = revealed && picked === step.answer;
+  const isLastStep = stepIdx === chain.steps.length - 1;
+
+  const stepperHtml = `
+    <div class="chain-stepper-wrap">
+      <div class="chain-stepper">
+        <div class="chain-node start">
+          <span class="chain-node-lbl">Start</span>
+          <span class="chain-node-val">${escapeHTML(chain.startCompound)}</span>
+        </div>
+        ${chain.steps.map((st, idx) => {
+          const isDone = idx < stepIdx || (idx === stepIdx && isRight);
+          const isCurr = idx === stepIdx && !isRight;
+          return `
+            <div class="chain-arrow">
+              <span class="chain-arrow-reagent">${escapeHTML(st.reagent)}</span>
+              <span class="chain-arrow-line">───▶</span>
+            </div>
+            <div class="chain-node ${isDone ? 'done' : isCurr ? 'active' : ''}">
+              <span class="chain-node-lbl">${isDone ? '✓ ' : ''}${nodeLabels[idx] || `Step ${idx + 1}`}</span>
+              <span class="chain-node-val">${isDone ? escapeHTML(st.product) : '?'}</span>
+            </div>
+          `;
+        }).join('')}
+      </div>
+    </div>
+  `;
+
+  stage.innerHTML = `
+    <div class="ncert-drill-shell">
+      ${topBar}
+      <div class="ncert-drill-card">
+        <div class="ncert-drill-meta">
+          <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;">
+            <span class="tag chemistry">${escapeHTML(chain.category)}</span>
+            <span class="tag tier2">${escapeHTML(chain.difficulty || 'Moderate')}</span>
+            <span class="pill-muted">Step ${stepIdx + 1} of ${chain.steps.length}</span>
+            ${prog[chain.id] ? `<span class="tag tier1">✓ Chain Solved</span>` : ''}
+          </div>
+          <span class="pill-muted" style="font-family:'JetBrains Mono',monospace;">Chain ${ui.chainIndex + 1} / ${filtered.length}</span>
+        </div>
+
+        <h3 style="font-size:17.5px;color:var(--ink);">${escapeHTML(chain.title)}</h3>
+        ${stepperHtml}
+
+        <div class="ncert-drill-prompt">${escapeHTML(step.ask)}</div>
+
+        <div class="ncert-opt-grid">
+          ${step.options.map((opt, idx) => {
+            let cls = '';
+            if (revealed) {
+              if (idx === step.answer) cls = 'correct';
+              else if (idx === picked) cls = 'wrong';
+            }
+            return `
+              <button type="button" class="ncert-opt-btn ${cls}" data-chain-opt="${idx}" ${revealed ? 'disabled' : ''}>
+                <span class="ncert-opt-badge">${letters[idx]}</span>
+                <span>${escapeHTML(opt)}</span>
+              </button>
+            `;
+          }).join('')}
+        </div>
+
+        ${revealed ? `
+          <div class="ncert-note-box">
+            <strong>${isRight ? '✓ Correct intermediate!' : `✕ Correct intermediate: (${letters[step.answer]}) ${escapeHTML(step.product)}`}</strong><br/>
+            ${escapeHTML(step.hint)}
+          </div>
+        ` : ''}
+
+        <div class="ncert-drill-foot">
+          <div style="display:flex;gap:8px;flex-wrap:wrap;">
+            <button class="btn btn-secondary btn-sm" id="chainPrevBtn" type="button" ${ui.chainIndex <= 0 ? 'disabled' : ''}>← Prev Chain</button>
+            ${revealed && !isLastStep ? `<button class="btn btn-primary btn-sm" id="chainNextStepBtn" type="button">Continue to Step ${stepIdx + 2} →</button>` : ''}
+            ${revealed && isLastStep ? `<button class="btn btn-primary btn-sm" id="chainNextChainBtn" type="button">Next Chain →</button>` : ''}
+            ${!revealed ? `<button class="btn btn-ghost btn-sm" id="chainSkipBtn" type="button">Skip Chain →</button>` : ''}
+          </div>
+          <button class="btn btn-ghost btn-sm" onclick="window.__openShortNote('${chain.chapterId}')">Open Chapter Notes →</button>
+        </div>
+      </div>
+    </div>
+  `;
+
+  renderMath(stage);
+  wireChainControls(filtered, chain);
+}
+
+function wireChainControls(filtered, currentChain = null) {
+  const stage = document.getElementById('organicChainStage');
+  if (!stage) return;
+  document.getElementById('chainCatSelect')?.addEventListener('change', (e) => {
+    ui.chainCategory = e.target.value;
+    ui.chainIndex = 0; ui.chainStepIdx = 0; ui.chainStepSelected = null;
+    renderOrganicChainTrainer();
+  });
+  document.getElementById('chainUnsolvedBtn')?.addEventListener('click', () => {
+    ui.chainOnlyUnsolved = !ui.chainOnlyUnsolved;
+    ui.chainIndex = 0; ui.chainStepIdx = 0; ui.chainStepSelected = null;
+    renderOrganicChainTrainer();
+  });
+  document.getElementById('chainShuffleBtn')?.addEventListener('click', () => {
+    ui.chainIndex = filtered.length ? Math.floor(Math.random() * filtered.length) : 0;
+    ui.chainStepIdx = 0; ui.chainStepSelected = null;
+    renderOrganicChainTrainer();
+  });
+  stage.querySelectorAll('[data-chain-opt]').forEach(btn => {
+    btn.addEventListener('click', () => {
+      if (!currentChain || ui.chainStepSelected !== null) return;
+      const choice = Number(btn.dataset.chainOpt);
+      ui.chainStepSelected = choice;
+      const step = currentChain.steps[ui.chainStepIdx];
+      if (choice === step.answer && ui.chainStepIdx === currentChain.steps.length - 1) {
+        if (!state.chainProgress || typeof state.chainProgress !== 'object') state.chainProgress = {};
+        state.chainProgress[currentChain.id] = true;
+        logStudyActivity({ mins: 2, pyqs: currentChain.steps.length, subject: 'chemistry' });
+        saveState();
+      }
+      renderOrganicChainTrainer();
+    });
+  });
+  document.getElementById('chainNextStepBtn')?.addEventListener('click', () => {
+    ui.chainStepIdx++;
+    ui.chainStepSelected = null;
+    renderOrganicChainTrainer();
+  });
+  const advanceChain = () => {
+    if (!filtered.length) return;
+    ui.chainIndex = (ui.chainIndex + 1) % filtered.length;
+    ui.chainStepIdx = 0; ui.chainStepSelected = null;
+    renderOrganicChainTrainer();
+  };
+  document.getElementById('chainNextChainBtn')?.addEventListener('click', advanceChain);
+  document.getElementById('chainSkipBtn')?.addEventListener('click', advanceChain);
+  document.getElementById('chainPrevBtn')?.addEventListener('click', () => {
+    if (ui.chainIndex > 0) { ui.chainIndex--; ui.chainStepIdx = 0; ui.chainStepSelected = null; renderOrganicChainTrainer(); }
+  });
+}
+
+// ==================== EXAM-EVE 30-MIN HYPER-CRAM STUDIO ====================
+async function openExamEveMode() {
+  const overlay = document.getElementById('examEveOverlay');
+  const body = document.getElementById('examEveBody');
+  if (!overlay || !body) return;
+  overlay.hidden = false;
+  document.body.style.overflow = 'hidden';
+  if (!_loaded.examEve) {
+    renderLoadingBox(body, 'Loading Top-100 Must-Not-Forget Exam-Eve Pack…');
+    await ensureExamEve();
+  }
+  if (!ui.eveTimer) {
+    ui.eveRemainingSecs = 1800;
+    const tEl = document.getElementById('examEveTimer');
+    if (tEl) tEl.textContent = formatTime(ui.eveRemainingSecs);
+    ui.eveTimer = setInterval(() => {
+      ui.eveRemainingSecs = Math.max(0, ui.eveRemainingSecs - 1);
+      const el = document.getElementById('examEveTimer');
+      if (el) el.textContent = formatTime(ui.eveRemainingSecs);
+      if (ui.eveRemainingSecs === 0) { clearInterval(ui.eveTimer); ui.eveTimer = null; showToast('30-Minute Exam-Eve Cram Complete! You are ready.'); }
+    }, 1000);
+  }
+  renderExamEveBody();
+}
+
+function closeExamEveMode() {
+  const overlay = document.getElementById('examEveOverlay');
+  if (overlay) overlay.hidden = true;
+  if (ui.eveTimer) { clearInterval(ui.eveTimer); ui.eveTimer = null; }
+  if (!cbt) document.body.style.overflow = '';
+}
+
+function renderExamEveBody() {
+  const body = document.getElementById('examEveBody');
+  if (!body) return;
+  if (!EXAM_EVE_100.length) {
+    body.innerHTML = `<div class="card empty-state">Top-100 Exam-Eve Pack is still loading — try again shortly.</div>`;
+    return;
+  }
+  const locked = state.examEveLocked || {};
+  const lockedCount = EXAM_EVE_100.filter(x => locked[x.id]).length;
+  const pill = document.getElementById('examEveProgressPill');
+  if (pill) pill.textContent = `${lockedCount} / ${EXAM_EVE_100.length} locked`;
+
+  const list = EXAM_EVE_100.filter(item => {
+    if (ui.eveCategory !== 'all' && item.category !== ui.eveCategory) return false;
+    if (ui.eveOnlyUnlocked && locked[item.id]) return false;
+    return true;
+  });
+  if (ui.eveIndex >= list.length) ui.eveIndex = Math.max(0, list.length - 1);
+  const item = list[ui.eveIndex];
+
+  const catBar = `
+    <div class="eve-cat-bar">
+      <button type="button" class="btn btn-sm ${ui.eveCategory === 'all' ? 'btn-primary' : 'btn-secondary'}" data-eve-cat="all">All (${EXAM_EVE_100.length})</button>
+      ${EXAM_EVE_CATEGORIES.map(c => `<button type="button" class="btn btn-sm ${ui.eveCategory === c ? 'btn-primary' : 'btn-secondary'}" data-eve-cat="${escapeHTML(c)}">${escapeHTML(c)}</button>`).join('')}
+      <button type="button" class="btn btn-sm ${ui.eveOnlyUnlocked ? 'btn-primary' : 'btn-ghost'}" id="eveFilterUnlockedBtn">${ui.eveOnlyUnlocked ? 'Showing: Need Review' : 'Only Need Review'}</button>
+    </div>
+  `;
+
+  if (!item) {
+    body.innerHTML = catBar + `<div class="card empty-state" style="padding:40px 20px;"><h2>100% Locked In!</h2><p>Every single fact in this filter is mastered. Reset filter or switch category.</p></div>`;
+    wireExamEveEvents(list);
+    return;
+  }
+
+  body.innerHTML = `
+    ${catBar}
+    <div class="eve-card">
+      <div class="ncert-drill-meta">
+        <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;">
+          <span class="tag ${item.subject}">${subjLabel(item.subject)}</span>
+          <span class="pill-muted">${escapeHTML(item.category)}</span>
+          ${locked[item.id] ? `<span class="tag tier1">✓ Locked In</span>` : ''}
+        </div>
+        <span class="pill-muted" style="font-family:'JetBrains Mono',monospace;">Fact ${ui.eveIndex + 1} / ${list.length}</span>
+      </div>
+      <div class="eve-card-title">${escapeHTML(item.title)}</div>
+      <div class="eve-card-prompt">${escapeHTML(item.prompt)}</div>
+      ${ui.eveRevealed ? `
+        <div class="eve-answer-box">${renderRichText(item.answer)}</div>
+        ${item.trap ? `<div class="eve-trap-box"><strong>JEE Trap Alert:</strong> ${escapeHTML(item.trap)}</div>` : ''}
+      ` : `
+        <button type="button" class="btn btn-primary" id="eveRevealBtn" style="align-self:flex-start;">Reveal Answer (Space)</button>
+      `}
+      <div class="eve-actions">
+        <div style="display:flex;gap:8px;">
+          <button type="button" class="btn btn-secondary btn-sm" id="evePrevBtn" ${ui.eveIndex <= 0 ? 'disabled' : ''}>← Prev</button>
+          <button type="button" class="btn btn-secondary btn-sm" id="eveNextBtn">Next →</button>
+        </div>
+        <div style="display:flex;gap:8px;flex-wrap:wrap;">
+          <button type="button" class="btn btn-ghost btn-sm" id="eveNeedReviewBtn">↺ Review Again (A)</button>
+          <button type="button" class="btn btn-primary btn-sm" id="eveLockInBtn">✓ Locked In (G)</button>
+        </div>
+      </div>
+    </div>
+  `;
+  renderMath(body);
+  wireExamEveEvents(list, item);
+}
+
+function wireExamEveEvents(list, currentItem = null) {
+  const body = document.getElementById('examEveBody');
+  if (!body) return;
+  body.querySelectorAll('[data-eve-cat]').forEach(btn => {
+    btn.addEventListener('click', () => {
+      ui.eveCategory = btn.dataset.eveCat;
+      ui.eveIndex = 0; ui.eveRevealed = false;
+      renderExamEveBody();
+    });
+  });
+  document.getElementById('eveFilterUnlockedBtn')?.addEventListener('click', () => {
+    ui.eveOnlyUnlocked = !ui.eveOnlyUnlocked;
+    ui.eveIndex = 0; ui.eveRevealed = false;
+    renderExamEveBody();
+  });
+  document.getElementById('eveRevealBtn')?.addEventListener('click', () => { ui.eveRevealed = true; renderExamEveBody(); });
+  document.getElementById('evePrevBtn')?.addEventListener('click', () => {
+    if (ui.eveIndex > 0) { ui.eveIndex--; ui.eveRevealed = false; renderExamEveBody(); }
+  });
+  const nextEve = () => {
+    if (!list.length) return;
+    ui.eveIndex = (ui.eveIndex + 1) % list.length;
+    ui.eveRevealed = false;
+    renderExamEveBody();
+  };
+  document.getElementById('eveNextBtn')?.addEventListener('click', nextEve);
+  document.getElementById('eveLockInBtn')?.addEventListener('click', () => {
+    if (!currentItem) return;
+    if (!state.examEveLocked || typeof state.examEveLocked !== 'object') state.examEveLocked = {};
+    state.examEveLocked[currentItem.id] = true;
+    saveState();
+    nextEve();
+  });
+  document.getElementById('eveNeedReviewBtn')?.addEventListener('click', () => {
+    if (!currentItem) return;
+    if (state.examEveLocked) delete state.examEveLocked[currentItem.id];
+    saveState();
+    nextEve();
+  });
+}
+
+// ==================== FIX-MY-MISTAKES CBT & A4 ERROR BOOKLET ====================
+async function launchFixMyMistakesCbt() {
+  showToast('Assembling your personal "Fix My Mistakes" CBT test…');
+  await ensureRealPyqs();
+  const seen = new Set();
+  const picked = [];
+
+  // 1) Wrong questions from past CBT mock reports
+  for (const rep of (state.mockReports || [])) {
+    for (const q of (rep.questionResults || [])) {
+      if (q.status === 'wrong' && !seen.has(q.id)) {
+        seen.add(q.id);
+        picked.push({
+          id: q.id, subject: q.subject, chapterId: q.chapterId, chapter: q.chapter,
+          type: q.type, examTag: q.examTag, image: q.image,
+          question: q.question, options: q.options, answer: q.correctAnswer, solution: q.solution
+        });
+      }
+    }
+  }
+  // 2) Wrong verified NTA PYQs from pyqProgress
+  const wrongPyqIds = new Set(Object.entries(state.pyqProgress || {}).filter(([, p]) => p?.status === 'wrong').map(([id]) => id));
+  for (const rq of REAL_VERIFIED_PYQS) {
+    if (wrongPyqIds.has(rq.id) && !seen.has(rq.id)) {
+      seen.add(rq.id);
+      picked.push(rq);
+    }
+  }
+  // 3) Top up to 15 questions with real NTA PYQs from weakest / low-confidence chapters
+  if (picked.length < 15) {
+    const weakChIds = new Set(SYLLABUS_DATA.filter(c => (getChapterState(c.id).confidence || 3) <= 2 || c.weight === 1).map(c => c.id));
+    const extras = REAL_VERIFIED_PYQS.filter(q => !seen.has(q.id) && weakChIds.has(q.chapterId));
+    for (let i = extras.length - 1; i > 0; i--) {
+      const j = Math.floor(Math.random() * (i + 1));
+      [extras[i], extras[j]] = [extras[j], extras[i]];
+    }
+    for (const ex of extras) {
+      if (picked.length >= 15) break;
+      seen.add(ex.id);
+      picked.push(ex);
+    }
+  }
+  const finalQs = picked.slice(0, 25);
+  if (!finalQs.length) {
+    showToast('No mistake questions found yet.');
+    return;
+  }
+  launchCbtSession({
+    id: `fix-mistakes-${Date.now()}`,
+    title: `Fix My Mistakes CBT (${finalQs.length} Targeted Qs)`,
+    durationMinutes: Math.max(15, Math.round(finalQs.length * 2.4)),
+    totalMarks: finalQs.length * 4,
+    questions: finalQs
+  });
+}
+
+async function printPersonalErrorBooklet() {
+  await ensureFormulaSheets();
+  const host = document.getElementById('printBookletHost');
+  if (!host) return;
+  const openMistakes = (state.mistakes || []).filter(m => !m.resolved);
+  const weakChs = SYLLABUS_DATA.filter(c => (getChapterState(c.id).confidence || 3) <= 2);
+  const starredFormulas = [];
+  for (const sheet of getAllFormulaSheetsList()) {
+    for (const it of (sheet.items || [])) {
+      if (state.bookmarks?.[it.key]) starredFormulas.push({ sheet: sheet.title, ...it });
+    }
+  }
+
+  host.hidden = false;
+  host.innerHTML = `
+    <div class="pb-head">
+      <h1>JEE Sprint '27 — Personal Error &amp; Weak-Chapter Booklet</h1>
+      <p>Generated ${todayISO()} · ${openMistakes.length} Open Mistakes · ${starredFormulas.length} Starred Formulas · ${weakChs.length} Weak Chapters</p>
+    </div>
+    <h2 class="pb-sec-title">1. Open Mistakes &amp; Fixes (${openMistakes.length})</h2>
+    ${openMistakes.length ? openMistakes.map((m, i) => `
+      <div class="pb-item">
+        <strong>#${i + 1} [${subjLabel(m.subject)} · ${escapeHTML(m.chapter)} · ${escapeHTML(m.type)}]</strong><br/>
+        <div>${renderRichText(m.question)}</div>
+        <div style="margin-top:4px;"><strong>Fix:</strong> ${renderRichText(m.fix)}</div>
+      </div>
+    `).join('') : `<div class="pb-item">Zero open mistakes logged!</div>`}
+
+    <h2 class="pb-sec-title">2. Starred Formulas to Memorize (${starredFormulas.length})</h2>
+    ${starredFormulas.length ? starredFormulas.map(f => `
+      <div class="pb-item">
+        <strong>${escapeHTML(f.label)}</strong> <em>(${escapeHTML(f.sheet)})</em><br/>
+        <div>${renderRichText(f.formula || (f.lines || []).map(l => l.eq).join('\n'))}</div>
+      </div>
+    `).join('') : `<div class="pb-item">Star any formula in Formula Sheets (★) and it will automatically appear here.</div>`}
+
+    <h2 class="pb-sec-title">3. Weakest Chapters (Confidence ≤ 2/5)</h2>
+    ${weakChs.length ? weakChs.map(c => `
+      <div class="pb-item"><strong>${escapeHTML(c.name)}</strong> (${subjLabel(c.subject)} · Tier ${c.weight}) — ${escapeHTML(c.topic)}</div>
+    `).join('') : `<div class="pb-item">No chapters marked confidence ≤ 2/5.</div>`}
+  `;
+  renderMath(host);
+  document.body.classList.add('printing-booklet');
+  setTimeout(() => {
+    window.print();
+    const cleanup = () => {
+      document.body.classList.remove('printing-booklet');
+      host.hidden = true;
+      window.removeEventListener('afterprint', cleanup);
+    };
+    window.addEventListener('afterprint', cleanup);
+    setTimeout(cleanup, 1500);
+  }, 150);
 }
 
 async function openChapterPyq(chapterId, yearFilter = 'all') {
@@ -5407,6 +5916,10 @@ function bindEvents() {
   document.getElementById('launchOrgDrillBtn')?.addEventListener('click', () => openNcertDrills('organic'));
   document.getElementById('launchInorgDrillBtn')?.addEventListener('click', () => openNcertDrills('inorganic'));
   document.getElementById('launchStmtDrillBtn')?.addEventListener('click', () => openStatementDrills('all'));
+  document.getElementById('launchExamEveBtn')?.addEventListener('click', () => openExamEveMode());
+  document.getElementById('examEveCloseBtn')?.addEventListener('click', closeExamEveMode);
+  document.getElementById('launchFixMistakesCbtBtn')?.addEventListener('click', () => launchFixMyMistakesCbt());
+  document.getElementById('printErrorBookletBtn')?.addEventListener('click', () => printPersonalErrorBooklet());
   initRoughSheetEvents();
   document.getElementById('cbtPrevBtn').addEventListener('click', () => gotoCbtIndex(cbt.index - 1));
   document.getElementById('cbtSaveNextBtn').addEventListener('click', () => {
@@ -5451,12 +5964,23 @@ function bindEvents() {
   document.addEventListener('keydown', (e) => {
     const tag = (e.target && e.target.tagName) ? e.target.tagName.toLowerCase() : '';
     const isTyping = tag === 'input' || tag === 'textarea' || tag === 'select' || e.target?.isContentEditable;
+    const eveOverlay = document.getElementById('examEveOverlay');
+    const inEve = eveOverlay && !eveOverlay.hidden;
+
     if (e.key === 'Escape') {
       const rs = document.getElementById('roughSheetOverlay');
       if (rs && !rs.hidden) { closeRoughSheet(); return; }
+      if (inEve) { closeExamEveMode(); return; }
       if (!document.getElementById('modalBackdrop').hidden) closeModal();
       else closeMobileSidebar();
       return;
+    }
+    if (inEve && !isTyping && !e.metaKey && !e.ctrlKey && !e.altKey) {
+      if (e.key === ' ') { e.preventDefault(); document.getElementById('eveRevealBtn')?.click(); return; }
+      if (e.key === 'g' || e.key === 'G') { e.preventDefault(); document.getElementById('eveLockInBtn')?.click(); return; }
+      if (e.key === 'a' || e.key === 'A') { e.preventDefault(); document.getElementById('eveNeedReviewBtn')?.click(); return; }
+      if (e.key === 'ArrowRight') { e.preventDefault(); document.getElementById('eveNextBtn')?.click(); return; }
+      if (e.key === 'ArrowLeft') { e.preventDefault(); document.getElementById('evePrevBtn')?.click(); return; }
     }
     if (!isTyping && !e.metaKey && !e.ctrlKey && !e.altKey && (e.key === 'r' || e.key === 'R')) {
       const inExam = !!cbt || (ui.view === 'pyq' && ui.pyqMode === 'runner');
