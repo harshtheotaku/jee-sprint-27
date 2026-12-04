@@ -21,24 +21,26 @@ A fast, 100% free, offline-first PWA in **Apple Monochrome & Titanium** for **JE
 - **2,134 Verified NTA JEE Main PYQs** spanning all **63/63 chapters** (`min 9`, up to `65` per chapter), displaying the exact **Shift, Date & Year** above every question, plus optional **6,600+ Extra Speed Drills**.
 - **Daily 10-Q Adaptive NTA Sprint:** One-click 20-min timed sprint (3 Phy + 4 Chem + 3 Math) automatically drawn from your weakest & due-for-revision chapters.
 - **150 NTA Statement I/II & Assertion-Reason Sniper:** Modern 2024–2026 NTA conceptual trap trainer across Physics (60), Chemistry (65), and Maths (25) with exact NCERT line justifications.
+- **60 NTA Match-the-List (List-I ↔ List-II) Matrix Drills:** Side-by-side column matching across Physics (20), Chemistry (20), and Maths (20) with row-by-row explanations.
 - **40 Multi-Step Organic Synthesis Chains (`A → B → C → D`, 136 steps):** Interactive step-by-step NCERT reaction chain solver covering Diazonium, Carbonyl/Aldol, Alcohols/Ethers, Grignard, Hydrocarbons, and Amines.
 - **110 NCERT Rapid-Fire Drills:**
   - **60 Organic Reagent Conversion Drills (`A → [?] → B`)** — Rosenmund, Etard, DIBAL-H, Clemmensen vs Wolff-Kishner, Aldol/Cannizzaro, Diazonium hub, etc.
   - **50 Inorganic Colour, Coordination, VSEPR & Salt Analysis Traps** — exact NCERT chapter notes, streak counter, and unmastered filter.
 - **⚡ Exam-Eve "Last 30 Minutes" Hyper-Cram Studio:** Distraction-free 30-minute timer cycling the **Top 100 must-not-forget JEE facts** across 6 categories with keyboard shortcuts & mastery lock-in.
 
-### 3. Unified Chapter Revision Vaults (63/63 Chapters · 26 Live Concept Labs · 30 SVG Roadmaps)
-- **One-Shot Short Notes** for all 63 chapters with direct **PW JEE Wallah One-Shot YouTube Lecture Links** (`2027 → 2026` verified mapping).
+### 3. Unified Chapter Revision Vaults (63/63 Chapters — 100% Complete Coverage!)
+- **One-Shot Short Notes** for all **63/63** chapters with direct **PW JEE Wallah One-Shot YouTube Lecture Links** (`2027 → 2026` verified mapping).
+- **63/63 Strictly Monochrome SVG Concept Roadmaps (100%)** + **63/63 Side-by-Side Comparison Tables (100%)** + **40 Inline Vector Diagrams** (light & OLED dark mode compatible).
 - **189 NTA Most-Repeated Question Blueprints (3 per chapter across all 63/63 chapters):** Instant `Trigger → 5-Sec Shortcut` exam archetypes embedded directly in every Chapter Vault.
-- **26 Interactive Monochrome Physics, Chemistry & Maths Concept Labs** (zero-dependency HTML5 Retina canvases embedded inside Short Notes): *Projectile Motion*, *Rolling Race on Incline*, *Thin Lens & Mirror Ray Tracer*, *SHM Phasor*, *Standing Waves & Beats*, *Carnot/PV Thermo Cycle*, *2-Charge Electrostatics*, *RC Capacitor Transients*, *Wheatstone Bridge*, *Helical Motion in $\vec{B}$*, *Series LCR Resonance*, *YDSE Fringes*, *Photoelectric Effect*, *Zener Regulator & Logic Gates*, *Kepler Orbit & $g(r)$*, *Bohr Hydrogen Spectrum*, *0th/1st/2nd Order Kinetics*, *Acid-Base Titration & Buffer pH*, *Nernst Cell Potential*, *Quadratic Location of Roots*, *Argand Plane $n$-th Roots*, *Maxima/Minima & Tangents*, *Vector Dot/Cross/Projection*, *Unified Conics Eccentricity*, *Definite Integral & King's Property*, and *Binomial Distribution $B(n,p)$*.
-- **126 Step-by-Step Worked JEE Main Examples** (**2 per chapter across all 63/63 chapters**) with strategy, numbered steps, exact answer, and JEE trap alerts.
-- **30 Strictly Monochrome SVG Concept Roadmaps & Reaction Webs** + **34 Comparison Tables** + **40 Inline Vector Diagrams** (light & OLED dark mode compatible).
+- **126 Step-by-Step Worked JEE Main Examples (2 per chapter across all 63/63 chapters)** with strategy, numbered steps, exact answer, and JEE trap alerts.
+- **36 Interactive Monochrome Physics, Chemistry & Maths Concept Labs** (zero-dependency HTML5 Retina canvases embedded inside Short Notes — including *Vernier Calipers & Screw Gauge*, *Friction Regime*, *1D Collisions*, *Rolling Race*, *Torricelli Efflux*, *Motional EMF Rod*, *Thin Lens & Mirrors*, *SHM Phasor*, *Standing Waves & Beats*, *Carnot/PV Cycle*, *RC Transients*, *Wheatstone Bridge*, *Series LCR*, *YDSE Fringes*, *Photoelectric*, *Zener & Logic Gates*, *Kepler Orbit*, *Bohr Spectrum*, *3D VSEPR Geometry*, *Raoult Azeotropes*, *Kinetics Decay*, *Acid-Base Titration*, *Nernst Cell*, *2×2 Matrix Linear Transform*, *Two Circles Radical Axis*, *Unified Conics*, *Area Between Curves*, *Definite Integral*, *Binomial Distribution*, and more!).
 - **28-Shift Real Weightage & Blind-Spot ROI Matrix:** Computes live question frequency from all 2,134 actual 2025–2026 NTA shift questions vs. your current mastery to flag High-Yield Blind Spots.
 - **"Fix My Mistakes" Auto-CBT & Printable A4 Personal Error Booklet:** 1-click converts open mistakes & weak chapters into a timed CBT mini-test or clean A4 printable booklet.
 - **Mastery Bar & Auto-Synced Scratchpad:** Track `Lecture · Notes · PYQs · DPP`, Confidence (`1–5`), spaced revision dates, personal notes, and **1-click A4 Print/PDF Chapter Cheatsheet**.
 
-### 4. Clean NCERT Formula & Reaction Sheets (Distraction-Free Focus View)
+### 4. Clean NCERT Formula & Reaction Sheets (Distraction-Free Focus View + Active-Recall Quiz)
 - **Directory → Single-Sheet Focus Reader** across all 63 chapters + **8 NCERT Master Cheat Sheets** (Named Organic Reactions with multi-line `\xrightarrow{...}` arrows, Dimensions & Constants, Inorganic Exceptions, Mechanics, Optics, Coordinate, Algebra).
+- **⚡ "Quiz This Sheet" Active-Recall Mode:** 1-click turns ANY of the 71 formula sheets into an instant interactive equation-matching quiz.
 - Zero cramped pipe-separated strings — every base formula card uses clean multi-line KaTeX, Recall Blur mode, `★` bookmarking, `+ Card` flashcard export, and A4 PDF printing.
 
 ### 5. Focused Flashcards (Essential ~14/ch Default + Full 36/ch + 3 Pinned JEE Essential Decks)
